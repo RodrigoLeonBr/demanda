@@ -1,0 +1,11 @@
+services:
+  web:
+    build: ./docker
+    container_name: scda-web
+    ports:
+      - "127.0.0.1:8083:80"
+    volumes:
+      - .:/var/www/html
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

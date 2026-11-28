@@ -1,0 +1,82 @@
+-- Ajuste sobre a planilha v1.0: hash_sha256 deixa de ser UNIQUE global, para que o mesmo
+-- arquivo possa ser anexado a mais de uma demanda. O 409 da API de importação é checado no Service.
+CREATE TABLE IF NOT EXISTS documento (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  demanda_id BIGINT UNSIGNED NULL DEFAULT NULL,
+  contrato_id BIGINT UNSIGNED NULL DEFAULT NULL,
+  tipo_id INT UNSIGNED NULL DEFAULT NULL,
+  numero VARCHAR(60) NULL DEFAULT NULL,
+  data_documento DATE NULL DEFAULT NULL,
+  orgao_emissor VARCHAR(160) NULL DEFAULT NULL,
+  origem_armazenamento ENUM('disco','drive','externo') NOT NULL DEFAULT 'disco',
+  caminho_ou_file_id VARCHAR(500) NULL DEFAULT NULL,
+  nome_arquivo VARCHAR(255) NULL DEFAULT NULL,
+  mime VARCHAR(100) NULL DEFAULT NULL,
+  tamanho_bytes BIGINT UNSIGNED NULL DEFAULT NULL,
+  hash_sha256 CHAR(64) NULL DEFAULT NULL,
+  criado_por BIGINT UNSIGNED NULL DEFAULT NULL,
+  criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY ix_documento_hash_sha256 (hash_sha256),
+  KEY ix_documento_demanda_id (demanda_id),
+  KEY ix_documento_numero (numero),
+  KEY ix_documento_data_documento (data_documento),
+  KEY ix_documento_tipo_id (tipo_id),
+  KEY ix_documento_origem_armazenamento (origem_armazenamento),
+  KEY ix_documento_criado_por (criado_por),
+  KEY ix_documento_contrato_id (contrato_id),
+  CONSTRAINT fk_documento_demanda_id FOREIGN KEY (demanda_id) REFERENCES demanda (id) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT fk_documento_tipo_id FOREIGN KEY (tipo_id) REFERENCES tipo_demanda (id) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT fk_documento_criado_por FOREIGN KEY (criado_por) REFERENCES usuario (id) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS documento_indice (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  documento_id BIGINT UNSIGNED NOT NULL,
+  texto_extraido LONGTEXT NULL,
+  md_conteudo LONGTEXT NULL,
+  tsv_tabelas LONGTEXT NULL,
+  metadados_json JSON NULL,
+  vigencia_inicio DATE NULL DEFAULT NULL,
+  vigencia_fim DATE NULL DEFAULT NULL,
+  valor DECIMAL(15,2) NULL DEFAULT NULL,
+  dotacao VARCHAR(60) NULL DEFAULT NULL,
+  marcos_json JSON NULL,
+  versao SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+  indexado_em DATETIME NULL DEFAULT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_documento_indice_documento_id (documento_id),
+  KEY ix_documento_indice_vigencia_fim (vigencia_fim),
+  KEY ix_documento_indice_versao (versao),
+  KEY ix_documento_indice_indexado_em (indexado_em),
+  FULLTEXT KEY ft_documento_indice_conteudo (texto_extraido, md_conteudo),
+  CONSTRAINT fk_documento_indice_documento_id FOREIGN KEY (documento_id) REFERENCES documento (id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS contrato_convenio (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  numero VARCHAR(60) NOT NULL,
+  tipo ENUM('contrato','convenio','consorcio','termo_fomento','termo_colaboracao') NOT NULL,
+  objeto TEXT NULL,
+  vigencia_inicio DATE NULL DEFAULT NULL,
+  vigencia_fim DATE NULL DEFAULT NULL,
+  valor DECIMAL(15,2) NULL DEFAULT NULL,
+  dotacao VARCHAR(60) NULL DEFAULT NULL,
+  aditivos_json JSON NULL,
+  documento_id BIGINT UNSIGNED NULL DEFAULT NULL,
+  bloco_id INT UNSIGNED NULL DEFAULT NULL,
+  status ENUM('em_elaboracao','vigente','encerrado','rescindido') NOT NULL DEFAULT 'vigente',
+  criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  atualizado_em DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_contrato_convenio_numero_tipo (numero, tipo),
+  KEY ix_contrato_convenio_vigencia_fim (vigencia_fim),
+  KEY ix_contrato_convenio_status (status),
+  KEY ix_contrato_convenio_tipo (tipo),
+  KEY ix_contrato_convenio_documento_id (documento_id),
+  KEY ix_contrato_convenio_bloco_id (bloco_id),
+  CONSTRAINT fk_contrato_convenio_documento_id FOREIGN KEY (documento_id) REFERENCES documento (id) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT fk_contrato_convenio_bloco_id FOREIGN KEY (bloco_id) REFERENCES bloco (id) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE documento ADD CONSTRAINT fk_documento_contrato_id FOREIGN KEY (contrato_id) REFERENCES contrato_convenio (id) ON DELETE SET NULL ON UPDATE CASCADE;

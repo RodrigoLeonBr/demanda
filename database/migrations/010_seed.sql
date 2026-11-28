@@ -1,0 +1,45 @@
+INSERT INTO bloco (ordem, nome, descricao, cor, ativo) VALUES
+(1, 'Contratos', 'Instrumentos de contrato administrativo, aditivos, fiscalização e renovação.', '#1D4ED8', 1),
+(2, 'Convênios', 'Convênios com municípios, Estado e entidades, com plano de trabalho e prestação de contas.', '#0E7490', 1),
+(3, 'Consórcios', 'Consórcios intermunicipais: atas, rateios e obrigações da Secretaria.', '#7C3AED', 1),
+(4, 'Termos de Fomento e Colaboração', 'Parcerias com OSC pela Lei 13.019/2014, chamamentos e planos de trabalho.', '#BE185D', 1),
+(5, 'Prestação de Contas', 'Relatórios quadrimestrais, prestação de contas de convênios e prazos legais.', '#B45309', 1),
+(6, 'Câmara / Requerimentos', 'Requerimentos e indicações de vereadores, pedidos de informação e respostas.', '#047857', 1),
+(7, 'TCE / Tribunais de Contas', 'Ofícios, diligências, auditorias e respostas a tribunais de contas.', '#B91C1C', 1),
+(8, 'Conselho de Saúde', 'Pautas, resoluções, convocações e demandas do Conselho Municipal de Saúde.', '#4338CA', 1),
+(9, 'CIR — Região Metropolitana de Campinas', 'Pautas e deliberações da Comissão Intergestores Regional e da RMC.', '#0369A1', 1),
+(10, 'ETP e Termos de Referência', 'Estudos técnicos preliminares, termos de referência e pesquisa de preços.', '#4D7C0F', 1),
+(11, 'Planejamento e Planos', 'Planos municipais, PAS, relatórios anuais de gestão e instrumentos de planejamento.', '#6D28D9', 1),
+(12, 'Interno / Equipe', 'Demandas internas da Diretoria, rotinas de equipe e assuntos administrativos.', '#374151', 1);
+
+INSERT INTO tipo_demanda (nome, escopo, ativo, ordem) VALUES
+('Ofício', 'ambos', 1, 1),
+('Memorando', 'ambos', 1, 2),
+('Requerimento de Vereador', 'demanda', 1, 3),
+('Requerimento TCE', 'demanda', 1, 4),
+('Ata', 'documento', 1, 5),
+('Contrato', 'ambos', 1, 6),
+('Convênio', 'ambos', 1, 7),
+('Termo de Fomento', 'ambos', 1, 8),
+('Relatório Quadrimestral', 'ambos', 1, 9),
+('Relatório de Gestão', 'ambos', 1, 10),
+('ETP', 'ambos', 1, 11),
+('Termo de Referência', 'ambos', 1, 12),
+('Projeto ou Plano', 'ambos', 1, 13),
+('Demanda interna', 'demanda', 1, 14),
+('Reunião', 'demanda', 1, 15);
+
+INSERT INTO configuracao (chave, valor, tipo, descricao) VALUES
+('dias_estagnacao', '3', 'inteiro', 'Dias sem movimentação para marcar a demanda como travada'),
+('dias_prazo_atencao', '15', 'inteiro', 'Limite do semáforo de atenção'),
+('dias_prazo_critico', '3', 'inteiro', 'Limite do semáforo crítico'),
+('horario_digest', '07:00', 'texto', 'Horário do resumo diário'),
+('email_remetente', 'sistema@saudeamericana.com.br', 'texto', 'Remetente do digest'),
+('limite_tentativas_login', '5', 'inteiro', 'Tentativas antes do bloqueio'),
+('janela_bloqueio_min', '15', 'inteiro', 'Janela de contagem das tentativas'),
+('limite_mb_anexo', '10', 'inteiro', 'Tamanho máximo de anexo em disco'),
+('limite_itens_painel', '5', 'inteiro', 'Itens prioritários no Painel do Dia'),
+('api_ip_allowlist', '[]', 'json', 'IPs autorizados na API'),
+('api_limite_req_min', '60', 'inteiro', 'Requisições por minuto na API'),
+('retencao_log_meses', '12', 'inteiro', 'Retenção de logs de auditoria'),
+('fuso', 'America/Sao_Paulo', 'texto', 'Fuso da aplicação');

@@ -1,0 +1,6 @@
+.env
+/storage/*
+!/storage/.gitkeep
+# autoavaliação pessoal do PO: não versionar (PRD §1.4)
+/ResultadosFerramentaEspect_*.pdf
+/.claude/settings.local.json

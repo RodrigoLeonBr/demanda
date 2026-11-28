@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS controle_migracao (
+  versao VARCHAR(100) NOT NULL,
+  aplicada_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (versao)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
