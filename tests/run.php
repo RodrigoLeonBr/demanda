@@ -13,6 +13,7 @@ putenv('APP_ENV=teste');
 
 require __DIR__ . '/../app/bootstrap.php';
 require __DIR__ . '/assert.php';
+require __DIR__ . '/suporte.php';
 
 $admin = conectar(null);
 $admin->query("DROP DATABASE IF EXISTS `{$banco}`");

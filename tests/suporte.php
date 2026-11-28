@@ -1,0 +1,19 @@
+<?php
+declare(strict_types=1);
+
+use Http\Sessao;
+
+function criarUsuario(string $email, string $papel = 'servidor', string $senha = 'senha1234abcd', int $ativo = 1): int
+{
+    $hash = password_hash($senha, PASSWORD_ARGON2ID);
+    db()->prepare('INSERT INTO usuario (nome, email, senha_hash, papel, ativo) VALUES (?,?,?,?,?)')
+        ->execute(['Teste', $email, $hash, $papel, $ativo]);
+    return (int) db()->lastInsertId();
+}
+
+function sessaoVazia(): Sessao
+{
+    $dados = [];
+    return new Sessao($dados, static function (): void {
+    });
+}
