@@ -28,7 +28,7 @@ final class Acesso
     public static function podeVerBloco(array $usuario, int $blocoId): bool
     {
         if (($usuario['papel'] ?? '') === 'diretor') {
-            return self::blocoAtivo($blocoId);
+            return self::blocoExiste($blocoId);
         }
 
         if (self::ehAClassificar($blocoId)) {
@@ -53,7 +53,7 @@ final class Acesso
         }
 
         if (($usuario['papel'] ?? '') === 'diretor') {
-            return self::blocoAtivo($blocoId);
+            return self::blocoExiste($blocoId);
         }
 
         if (!self::podeVerBloco($usuario, $blocoId)) {
@@ -73,13 +73,12 @@ final class Acesso
         )->execute(['acesso', 0, 'negado', $caminho, $usuarioId, $ip !== '' ? $ip : null]);
     }
 
-    private static function blocoAtivo(int $blocoId): bool
+    private static function blocoExiste(int $blocoId): bool
     {
-        $st = db()->prepare('SELECT ativo FROM bloco WHERE id = ?');
+        $st = db()->prepare('SELECT 1 FROM bloco WHERE id = ?');
         $st->execute([$blocoId]);
-        $ativo = $st->fetchColumn();
 
-        return $ativo !== false && (int) $ativo === 1;
+        return $st->fetchColumn() !== false;
     }
 
     private static function ehAClassificar(int $blocoId): bool

@@ -48,6 +48,17 @@ final class Usuarios
         $updates = [];
         $params = [];
 
+        $papelPrevisto = (string) $atual['papel'];
+        if (array_key_exists('papel', $entrada)) {
+            $papelPedido = (string) $entrada['papel'];
+            if (in_array($papelPedido, ['diretor', 'servidor', 'consulta'], true)) {
+                $papelPrevisto = $papelPedido;
+            }
+        }
+        if ($papelPrevisto !== 'diretor' && isset($entrada['matriz']) && is_array($entrada['matriz'])) {
+            self::recusarEdicaoDeConsulta($entrada['matriz'], $papelPrevisto);
+        }
+
         if (array_key_exists('nome', $entrada)) {
             $nome = trim((string) $entrada['nome']);
             if ($nome !== '' && $nome !== $atual['nome']) {
@@ -119,6 +130,19 @@ final class Usuarios
         return ['aviso' => $aviso];
     }
 
+    /** @param array<int|string,mixed> $matriz */
+    private static function recusarEdicaoDeConsulta(array $matriz, string $papel): void
+    {
+        if ($papel !== 'consulta') {
+            return;
+        }
+        foreach ($matriz as $nivel) {
+            if ((string) $nivel === 'edicao') {
+                throw new \InvalidArgumentException(self::MSG_CONSULTA_NAO_EDITA);
+            }
+        }
+    }
+
     /** @param array<int,string> $matriz */
     private static function sincronizarMatriz(int $usuarioId, array $matriz, string $papel): void
     {
@@ -126,15 +150,7 @@ final class Usuarios
             "SELECT id FROM bloco WHERE ativo = 1 AND nome <> 'A classificar' ORDER BY ordem, nome"
         )->fetchAll(\PDO::FETCH_COLUMN);
 
-        if ($papel === 'consulta') {
-            foreach ($blocos as $blocoId) {
-                $blocoId = (int) $blocoId;
-                $nivel = (string) ($matriz[$blocoId] ?? $matriz[(string) $blocoId] ?? 'nenhum');
-                if ($nivel === 'edicao') {
-                    throw new \InvalidArgumentException(self::MSG_CONSULTA_NAO_EDITA);
-                }
-            }
-        }
+        self::recusarEdicaoDeConsulta($matriz, $papel);
 
         foreach ($blocos as $blocoId) {
             $blocoId = (int) $blocoId;

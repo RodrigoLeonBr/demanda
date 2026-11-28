@@ -68,3 +68,16 @@ function test_us010_consulta_post_rejeitado(): void
     ));
     igual(403, $r->status);
 }
+
+function test_us009_diretor_reabre_bloco_inativo(): void
+{
+    $bloco = criarBloco('Inativo diretor');
+    db()->prepare('UPDATE bloco SET ativo = 0 WHERE id = ?')->execute([$bloco]);
+    $diretor = ['id' => criarUsuario('dir@reabre.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    $servidor = ['id' => criarUsuario('srv@reabre.saudeamericana.com.br'), 'papel' => 'servidor'];
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$servidor['id'], $bloco, 'edicao']);
+    confere(Acesso::podeVerBloco($diretor, $bloco), 'diretor vê inativo');
+    confere(Acesso::podeEditar($diretor, $bloco), 'diretor edita inativo');
+    confere(!Acesso::podeVerBloco($servidor, $bloco), 'servidor não vê inativo');
+}

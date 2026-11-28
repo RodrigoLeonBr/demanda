@@ -1,6 +1,6 @@
 # Sprint 1 — registro de testes
 
-Saída de `docker exec scda-web php tests/run.php`: 55 teste(s), 0 falha(s) em 28/11/2026
+Saída de `docker exec scda-web php tests/run.php`: 56 teste(s), 0 falha(s) em 28/11/2026
 
 | História | Critério | Como verifiquei | Resultado | Data |
 |---|---|---|---|---|
@@ -26,6 +26,7 @@ Saída de `docker exec scda-web php tests/run.php`: 55 teste(s), 0 falha(s) em 2
 | US-008 | leitura não edita | `test_us008_leitura_nao_edita` | ok | 28/11/2026 |
 | US-009 | servidor bloco B 403 | `test_us009_servidor_bloco_b_403_e_registra` | ok | 28/11/2026 |
 | US-009 | diretor vê todos | `test_us009_diretor_ve_todos` | ok | 28/11/2026 |
+| US-009 | diretor reabre bloco inativo | `test_us009_diretor_reabre_bloco_inativo`: diretor vê e edita `ativo = 0`; servidor não | ok | 28/11/2026 |
 | US-009 | A classificar só diretor | `test_us009_a_classificar_so_diretor` | ok | 28/11/2026 |
 | US-010 | consulta POST rejeitado | `test_us010_consulta_post_rejeitado` | ok | 28/11/2026 |
 | US-060 | cadastro grava movimentação | `test_us060_cadastro_grava_movimentacao` | ok | 28/11/2026 |
