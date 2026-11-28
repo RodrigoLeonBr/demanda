@@ -155,3 +155,73 @@ function test_us003_login_ok_redireciona_para_hoje(): void
     ));
     igual([302, '/'], [$r->status, $r->cabecalhos['Location']]);
 }
+
+function test_r1_resposta_igual_email_inexistente(): void
+{
+    criarUsuario('existe@saudeamericana.com.br');
+    $a = corpoPedido('existe@saudeamericana.com.br');
+    $b = corpoPedido('naoexiste@saudeamericana.com.br');
+    igual($a, $b);
+    contem('Se o e-mail estiver cadastrado, enviamos o link de redefinição.', $a);
+}
+
+function test_r1_token_expira_30min(): void
+{
+    $id = criarUsuario('prazo@saudeamericana.com.br');
+    Services\Redefinicao::pedir('prazo@saudeamericana.com.br', '127.0.0.1', null);
+    $minutos = db()->prepare('SELECT TIMESTAMPDIFF(MINUTE, NOW(), expira_em) FROM redefinicao_senha WHERE usuario_id = ?');
+    $minutos->execute([$id]);
+    $delta = (int) $minutos->fetchColumn();
+    confere($delta >= 29 && $delta <= 30, "delta {$delta}");
+}
+
+function test_r2_politica_senha(): void
+{
+    $id = criarUsuario('pol@saudeamericana.com.br');
+    $token = tokenDa($id);
+    igual(
+        'A senha precisa de 12 caracteres, com letras e números.',
+        Services\Redefinicao::trocar($token, 'curta1', 'curta1')
+    );
+    igual(null, Services\Redefinicao::trocar($token, 'senha1234abcd', 'senha1234abcd'));
+}
+
+function test_r2_token_uso_unico(): void
+{
+    $id = criarUsuario('unico@saudeamericana.com.br');
+    $token = tokenDa($id);
+    igual(null, Services\Redefinicao::trocar($token, 'senha1234abcd', 'senha1234abcd'));
+    igual('Este link venceu ou já foi usado.', Services\Redefinicao::trocar($token, 'senha1234abcd', 'senha1234abcd'));
+}
+
+function test_r2_sessao_anterior_a_troca_cai(): void
+{
+    $id = criarUsuario('cai@saudeamericana.com.br');
+    $antiga = sessaoDe($id);
+    $antiga->put('entrada_em', '2020-01-01 00:00:00');
+    $token = tokenDa($id);
+    igual(null, Services\Redefinicao::trocar($token, 'senha1234abcd', 'senha1234abcd'));
+    igual(null, Services\Auth::usuarioAtual($antiga));
+}
+
+function corpoPedido(string $email): string
+{
+    $sessao = sessaoVazia();
+    $token = Services\Csrf::emitir($sessao);
+    return (new Http\Roteador(require RAIZ . '/app/rotas.php'))->despachar(new Http\Requisicao(
+        'POST',
+        '/senha/pedir',
+        [],
+        ['email' => $email, '_csrf' => $token],
+        ['REMOTE_ADDR' => '127.0.0.1'],
+        $sessao
+    ))->corpo;
+}
+
+function tokenDa(int $usuarioId): string
+{
+    $token = bin2hex(random_bytes(32));
+    db()->prepare('INSERT INTO redefinicao_senha (usuario_id, token_hash, expira_em) VALUES (?, ?, NOW() + INTERVAL 30 MINUTE)')
+        ->execute([$usuarioId, hash('sha256', $token)]);
+    return $token;
+}

@@ -7,5 +7,9 @@ return [
     'GET /saude' => [Controllers\Inicio::class, 'saude', ['publico' => true]],
     'GET /login' => [Controllers\Sessao::class, 'formulario', ['publico' => true]],
     'POST /login' => [Controllers\Sessao::class, 'entrar', ['publico' => true]],
+    'GET /senha/pedir' => [Controllers\Sessao::class, 'pedirFormulario', ['publico' => true]],
+    'POST /senha/pedir' => [Controllers\Sessao::class, 'pedir', ['publico' => true]],
+    'GET /senha/nova' => [Controllers\Sessao::class, 'novaFormulario', ['publico' => true]],
+    'POST /senha/nova' => [Controllers\Sessao::class, 'nova', ['publico' => true]],
     'POST /sair' => [Controllers\Sessao::class, 'sair', ['papel' => ['diretor', 'servidor', 'consulta']]],
 ];
