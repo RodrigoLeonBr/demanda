@@ -12,4 +12,6 @@ return [
     'GET /senha/nova' => [Controllers\Sessao::class, 'novaFormulario', ['publico' => true]],
     'POST /senha/nova' => [Controllers\Sessao::class, 'nova', ['publico' => true]],
     'POST /sair' => [Controllers\Sessao::class, 'sair', ['papel' => ['diretor', 'servidor', 'consulta']]],
+    'GET /blocos/{id}' => [Controllers\Blocos::class, 'ver', ['papel' => ['diretor', 'servidor', 'consulta'], 'bloco' => true]],
+    'POST /blocos/{id}' => [Controllers\Blocos::class, 'salvar', ['papel' => ['diretor', 'servidor'], 'bloco' => true]],
 ];

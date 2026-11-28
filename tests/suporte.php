@@ -28,3 +28,10 @@ function sessaoDe(int $usuarioId): Sessao
     return new Sessao($dados, static function (): void {
     });
 }
+
+function criarBloco(string $nome): int
+{
+    db()->prepare('INSERT INTO bloco (nome, sigla, cor, ordem, ativo) VALUES (?,?,?,?,1)')
+        ->execute([$nome, $nome, '#64748B', 50]);
+    return (int) db()->lastInsertId();
+}
