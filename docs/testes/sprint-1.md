@@ -38,8 +38,8 @@ Saída de `docker exec scda-web php tests/run.php`: 55 teste(s), 0 falha(s) em 2
 | Hub | administração só cadastros | `test_admin_so_tem_cadastros` | ok | 28/11/2026 |
 | US-075 | shell cinco destinos e Capturar | `test_us075_shell_tem_cinco_destinos_e_captura` (autenticado) | ok | 28/11/2026 |
 | RNF-01 | cookie de sessão em HTTP | `curl.exe -sI http://localhost:8083/login` → `Set-Cookie: PHPSESSID=…; path=/; HttpOnly; SameSite=Lax` (sem `Secure`) | ok | 28/11/2026 |
-| RNF-11 | foco visível 3 px | regra CSS mantida do Sprint 0 | ok | 28/11/2026 |
-| US-075 | login a 360 px claro | não medido nesta sessão | pendente medição | 28/11/2026 |
-| US-075 | login a 360 px escuro | não medido nesta sessão | pendente medição | 28/11/2026 |
-| US-075 | login/desktop 1440 px | não medido nesta sessão | pendente medição | 28/11/2026 |
-| RNF-11 | Tab real no login | não medido nesta sessão | pendente medição | 28/11/2026 |
+| RNF-11 | foco visível 3 px | regra `:focus-visible { outline: 3px solid }` no CSS; Tab injetado no login deixou `document.activeElement` em `BODY` | regra no CSS; teclado real não exercido | 28/11/2026 |
+| US-075 | login a 360 px claro | viewport 360×800, `scrollWidth` 360, rótulos E-mail e Senha, botão Entrar visível (altura 44), `h1` Space Grotesk, fundo `rgb(243, 245, 247)`, fontes Inter e Space Grotesk carregadas, nenhum recurso ≥ 400 | ok | 28/11/2026 |
+| US-075 | login a 360 px escuro | `prefers-color-scheme: dark`, `scrollWidth` 360, fundo `rgb(15, 22, 30)`, rótulos e botão Entrar visíveis | ok | 28/11/2026 |
+| US-075 | login a 1440 px claro e escuro | `scrollWidth` 1440 nos dois temas; formulário inteiro dentro da viewport (link até x=700); fundos `rgb(243, 245, 247)` e `rgb(15, 22, 30)` | ok | 28/11/2026 |
+| Hub | administração e formulário a 360 px | diretor temporário: `/admin` com Usuários, Blocos e Pessoas e órgãos, sem Operação, `scrollWidth` 360, Sair com `_csrf`; `/pessoas/novo` com os sete rótulos, CSRF e `scrollWidth` 360. Usuário removido depois | ok | 28/11/2026 |
