@@ -14,6 +14,22 @@ description: Use ao planejar, implementar, testar ou revisar qualquer parte do S
 
 Sprint sem plano detalhado: escreva-o primeiro com `superpowers:writing-plans`, usando o roadmap como spec, e só depois implemente.
 
+## No Cursor
+
+O `CLAUDE.md` e esta skill já entram na conversa. O plano foi escrito para o Claude Code: as skills `writing-plans`, `executing-plans`, `subagent-driven-development`, `verification-before-completion` e `finishing-a-development-branch` só carregam com o plugin Superpowers ativo (`/add-plugin superpowers`). Use o plugin do Cursor (o cache local está na 6.1.1). Não reinstale essas skills por `npx skills`: a cópia do Claude está na 5.0.7 e ficaria duplicada.
+
+O Sprint 0 é sequencial. Um subagente por tarefa, revisão da spec e depois do código. Não paralelizar as tasks.
+
+| No plano (Claude) | No Cursor |
+|---|---|
+| `preview_start` dos mockups, porta 8084 | `python -m http.server 8084 --bind 127.0.0.1 --directory tela` |
+| Browser pane, `resize_window`, `screenshot` | browser do Cursor: 360×800 e 1440 px, claro e escuro, screenshot |
+| `javascript_tool` | `Runtime.evaluate` no browser |
+| `read_console_messages` | console do browser |
+| Skill tool do Claude | ler o `SKILL.md` do plugin e seguir |
+
+Não acrescentar skill genérica de PHP, Laravel ou segurança. A regra de ameaça está no `CLAUDE.md` e no DoD abaixo. No fechamento do sprint, a revisão de diff de segurança é a skill `review-security`. Ponytail encolhe o diff; não dispensa `tests/run.php` no container nem a tela a 360 px. Caveman fica desligado: a resposta do projeto é em português.
+
 ## Comandos (sempre dentro do container; o PHP do Windows é 8.2 e não serve)
 
 ```powershell
