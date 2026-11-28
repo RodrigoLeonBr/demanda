@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+
+namespace Http;
+
+final class Requisicao
+{
+    public function __construct(
+        public readonly string $metodo,
+        public readonly string $caminho,
+        public readonly array $query = [],
+        public readonly array $corpo = [],
+        public readonly array $servidor = [],
+    ) {
+    }
+
+    public static function doAmbiente(): self
+    {
+        $caminho = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        return new self(
+            strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET'),
+            rtrim($caminho, '/') ?: '/',
+            $_GET,
+            $_POST,
+            $_SERVER,
+        );
+    }
+}

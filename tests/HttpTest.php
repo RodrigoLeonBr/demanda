@@ -1,0 +1,66 @@
+<?php
+declare(strict_types=1);
+
+use Http\Requisicao;
+use Http\Resposta;
+use Http\Roteador;
+
+final class ControllerFalso
+{
+    public function lista(Requisicao $req): Resposta
+    {
+        return new Resposta(200, 'lista q=' . ($req->query['q'] ?? ''));
+    }
+
+    public function ver(Requisicao $req, int $id): Resposta
+    {
+        return new Resposta(200, "id={$id}");
+    }
+}
+
+function roteadorFalso(): Roteador
+{
+    return new Roteador([
+        'GET /coisas' => [ControllerFalso::class, 'lista'],
+        'GET /coisas/{id}' => [ControllerFalso::class, 'ver'],
+    ]);
+}
+
+function test_http_rota_simples_com_query(): void
+{
+    $r = roteadorFalso()->despachar(new Requisicao('GET', '/coisas', ['q' => 'abc']));
+    igual(200, $r->status);
+    igual('lista q=abc', $r->corpo);
+}
+
+function test_http_parametro_numerico_vira_int(): void
+{
+    igual('id=42', roteadorFalso()->despachar(new Requisicao('GET', '/coisas/42'))->corpo);
+}
+
+function test_http_parametro_nao_numerico_e_404(): void
+{
+    igual(404, roteadorFalso()->despachar(new Requisicao('GET', '/coisas/abc'))->status);
+}
+
+function test_http_metodo_errado_e_404(): void
+{
+    igual(404, roteadorFalso()->despachar(new Requisicao('POST', '/coisas'))->status);
+}
+
+function test_http_404_usa_layout_em_portugues(): void
+{
+    $r = roteadorFalso()->despachar(new Requisicao('GET', '/nao-existe'));
+    igual(404, $r->status);
+    contem('Página não encontrada', $r->corpo);
+    contem('lang="pt-BR"', $r->corpo);
+}
+
+function test_http_json_e_redirecionar(): void
+{
+    $j = Resposta::json(['ok' => true, 'acentuação' => 'sim']);
+    igual('{"ok":true,"acentuação":"sim"}', $j->corpo);
+    igual('application/json; charset=utf-8', $j->cabecalhos['Content-Type']);
+    $r = Resposta::redirecionar('/');
+    igual([302, '/'], [$r->status, $r->cabecalhos['Location']]);
+}
