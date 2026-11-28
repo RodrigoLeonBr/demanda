@@ -1,0 +1,41 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.5 var(--fonte-texto); }
+h1, h2, h3 { font-family: var(--fonte-titulo); line-height: 1.2; margin: 0 0 12px; }
+h1 { font-size: 30px; }
+h2 { font-size: 20px; }
+a { color: var(--acao-texto); }
+a:hover { color: var(--acao-texto-hover); }
+:focus-visible { outline: 3px solid var(--acao-borda); outline-offset: 2px; }
+
+.pular { position: absolute; left: -9999px; }
+.pular:focus { left: 8px; top: 8px; z-index: 10; background: var(--superficie); padding: 8px 12px; }
+
+.conteudo { padding: 16px 16px 140px; max-width: 1100px; }
+.cartao { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-grande); padding: 16px; margin-bottom: 16px; }
+.texto-sec { color: var(--texto-sec); }
+.amostra { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.chip-bloco { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--texto-2); }
+.chip-bloco::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--bloco); }
+
+/* Navegação: barra inferior no celular */
+.nav { position: fixed; inset: auto 0 0 0; background: var(--superficie); border-top: 1px solid var(--borda); z-index: 5; }
+.nav ul { display: grid; grid-template-columns: repeat(5, 1fr); list-style: none; margin: 0; padding: 0; }
+.nav ul a { display: flex; align-items: center; justify-content: center; min-height: 56px; font-size: 12.5px; font-weight: 600; color: var(--texto-sec); text-decoration: none; }
+.nav ul a[aria-current="page"] { color: var(--acao-texto); box-shadow: inset 0 3px 0 var(--acao); }
+.nav-marca { display: none; }
+.capturar { position: fixed; right: 16px; bottom: 72px; min-height: 52px; padding: 0 20px; display: inline-flex; align-items: center;
+  border-radius: 999px; background: var(--acao); color: var(--sobre-escuro); font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px rgb(0 0 0 / .25); }
+.capturar:hover { color: var(--sobre-escuro); }
+
+/* Desktop: menu lateral fixo */
+@media (min-width: 1024px) {
+  .shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  .nav { position: sticky; top: 0; height: 100vh; border-top: 0; border-right: 1px solid var(--borda); padding: 20px 12px; display: flex; flex-direction: column; gap: 16px; }
+  .nav-marca { display: block; font: 700 22px var(--fonte-titulo); color: var(--texto); text-decoration: none; padding: 0 8px; }
+  .capturar { position: static; justify-content: center; box-shadow: none; }
+  .nav ul { display: flex; flex-direction: column; gap: 2px; }
+  .nav ul a { justify-content: flex-start; min-height: var(--toque); padding: 0 12px; border-radius: var(--raio); font-size: 14.5px; }
+  .nav ul a[aria-current="page"] { background: var(--info-fundo); box-shadow: none; }
+  .conteudo { padding: 32px 40px; }
+}

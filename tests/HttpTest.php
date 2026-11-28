@@ -83,3 +83,23 @@ function test_saude_confere_banco(): void
     igual(200, $r->status);
     igual(['ok' => true], json_decode($r->corpo, true));
 }
+
+function test_us075_shell_tem_cinco_destinos_e_captura(): void
+{
+    $html = roteadorReal()->despachar(new Requisicao('GET', '/'))->corpo;
+    foreach (['Hoje', 'Demandas', 'Deleguei', 'Recebi', 'Blocos', 'Capturar'] as $rotulo) {
+        contem(">{$rotulo}", $html);
+    }
+    contem('aria-current="page"', $html);
+    contem('/assets/css/tokens.css', $html);
+    contem('name="viewport"', $html);
+    confere(!str_contains($html, 'style="'), 'CSP proíbe style inline');
+}
+
+function test_tokens_e_fontes_existem(): void
+{
+    foreach (['css/tokens.css', 'css/app.css', 'fonts/inter-latin.woff2', 'fonts/space-grotesk-latin.woff2'] as $arquivo) {
+        confere(is_file(RAIZ . "/public/assets/{$arquivo}"), "falta public/assets/{$arquivo}");
+    }
+    igual('wOF2', substr((string) file_get_contents(RAIZ . '/public/assets/fonts/inter-latin.woff2'), 0, 4));
+}

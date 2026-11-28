@@ -1,0 +1,54 @@
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/assets/fonts/inter-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 500 700; font-display: swap; src: url('/assets/fonts/space-grotesk-latin.woff2') format('woff2'); }
+
+:root {
+  color-scheme: light;
+  --fundo:#F3F5F7; --superficie:#FFFFFF; --trilho:#E3E8ED; --borda:#DDE2E7; --divisor:#E6EAEE;
+  --texto:#142130; --texto-2:#2B3846; --texto-3:#3E4A57; --texto-sec:#4A5766; --texto-4:#5E6B79; --placeholder:#6B7785;
+  --controle-borda:#7A8694; --campo-borda:#8A95A2; --desabilitado-fundo:#D5DBE1; --desabilitado-texto:#56636F;
+  --neutro-fundo:#EEF1F4; --neutro-borda:#D5DBE1;
+  --acao:#1D4E89; --acao-texto:#1D4E89; --acao-texto-hover:#163C6A; --acao-borda:#1D4E89;
+  --inverso:#142130; --sobre-escuro:#FFFFFF;
+  --info-fundo:#E8EEF6; --info-texto:#1F3550; --info-borda:#C5D3E6;
+  --atencao-fundo:#FEF3C7; --atencao-texto:#854D0E; --atencao-borda:#F2D27A;
+  --critico-fundo:#FFE4CC; --critico-texto:#9A3412; --critico-borda:#F5B385; --critico-forte:#C2410C;
+  --atrasado:#B91C1C; --atrasado-texto:#B91C1C;
+  --b1:#2563EB; --b2:#0891B2; --b3:#0F766E; --b4:#4D7C0F; --b5:#7C3AED; --b6:#DB2777;
+  --b7:#4338CA; --b8:#15803D; --b9:#A21CAF; --b10:#8B6B4A; --b11:#1E3A8A; --b12:#64748B;
+  --fonte-texto: 'Inter', system-ui, sans-serif;
+  --fonte-titulo: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --raio: 10px; --raio-grande: 16px; --toque: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --fundo:#0F161E; --superficie:#18212B; --trilho:#0A1016; --borda:#2B3643; --divisor:#253040;
+    --texto:#E8EDF2; --texto-2:#D3DAE2; --texto-3:#BCC6D1; --texto-sec:#A9B4C0; --texto-4:#919DAA; --placeholder:#8592A0;
+    --controle-borda:#7F8B98; --campo-borda:#6F7C8A; --desabilitado-fundo:#2A3440; --desabilitado-texto:#919DAA;
+    --neutro-fundo:#232D38; --neutro-borda:#3A4654;
+    --acao:#2F6DB5; --acao-texto:#8DB8F2; --acao-texto-hover:#B7D2F7; --acao-borda:#6E9DDB;
+    --inverso:#5F6F84; --sobre-escuro:#FFFFFF;
+    --info-fundo:#15263A; --info-texto:#C7D8EE; --info-borda:#2C4566;
+    --atencao-fundo:#332709; --atencao-texto:#F4D47C; --atencao-borda:#6B5416;
+    --critico-fundo:#3A2113; --critico-texto:#FDBA8C; --critico-borda:#7C4320; --critico-forte:#F0803C;
+    --atrasado:#B42323; --atrasado-texto:#FF9B94;
+    --b1:#6B9BF2; --b2:#2CB7D8; --b3:#2FB3A5; --b4:#8CBF45; --b5:#AE8CF6; --b6:#F06AA8;
+    --b7:#9590F2; --b8:#4CC27A; --b9:#D56BDF; --b10:#C69C74; --b11:#7C9BE0; --b12:#9AA7BA;
+  }
+}
+
+/* Paleta de blocos: classe .bloco-N com N = bloco.paleta; .bloco-0 = neutro ("A classificar"). */
+.bloco-0 { --bloco: var(--texto-4); }
+.bloco-1 { --bloco: var(--b1); }  .bloco-2 { --bloco: var(--b2); }  .bloco-3 { --bloco: var(--b3); }
+.bloco-4 { --bloco: var(--b4); }  .bloco-5 { --bloco: var(--b5); }  .bloco-6 { --bloco: var(--b6); }
+.bloco-7 { --bloco: var(--b7); }  .bloco-8 { --bloco: var(--b8); }  .bloco-9 { --bloco: var(--b9); }
+.bloco-10 { --bloco: var(--b10); } .bloco-11 { --bloco: var(--b11); } .bloco-12 { --bloco: var(--b12); }
+
+/* Semáforo: sempre com texto junto da cor. */
+.sem { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; border: 1px solid transparent; }
+.sem-neutro    { background: var(--neutro-fundo); color: var(--texto-3); border-color: var(--neutro-borda); }
+.sem-sem-prazo { background: var(--neutro-fundo); color: var(--texto-3); border: 1px dashed var(--controle-borda); }
+.sem-atencao   { background: var(--atencao-fundo); color: var(--atencao-texto); border-color: var(--atencao-borda); }
+.sem-critico   { background: var(--critico-fundo); color: var(--critico-texto); border-color: var(--critico-borda); }
+.sem-atrasado  { background: var(--atrasado); color: #FFFFFF; }
