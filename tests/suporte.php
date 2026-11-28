@@ -35,3 +35,10 @@ function criarBloco(string $nome): int
         ->execute([$nome, $nome, '#64748B', 50]);
     return (int) db()->lastInsertId();
 }
+
+function criarDemanda(int $blocoId, ?int $pessoaId = null, string $status = 'entrada'): int
+{
+    db()->prepare('INSERT INTO demanda (titulo, bloco_id, canal_origem, solicitante_id, status) VALUES (?,?,?,?,?)')
+        ->execute(['Demanda teste', $blocoId, 'interno', $pessoaId, $status]);
+    return (int) db()->lastInsertId();
+}

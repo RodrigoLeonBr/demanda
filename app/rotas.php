@@ -14,4 +14,10 @@ return [
     'POST /sair' => [Controllers\Sessao::class, 'sair', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'GET /blocos/{id}' => [Controllers\Blocos::class, 'ver', ['papel' => ['diretor', 'servidor', 'consulta'], 'bloco' => true]],
     'POST /blocos/{id}' => [Controllers\Blocos::class, 'salvar', ['papel' => ['diretor', 'servidor'], 'bloco' => true]],
+    'GET /usuarios' => [Controllers\Usuarios::class, 'lista', ['papel' => ['diretor']]],
+    'GET /usuarios/novo' => [Controllers\Usuarios::class, 'novo', ['papel' => ['diretor']]],
+    'POST /usuarios' => [Controllers\Usuarios::class, 'criar', ['papel' => ['diretor']]],
+    'POST /usuarios/{id}/redefinir' => [Controllers\Usuarios::class, 'redefinir', ['papel' => ['diretor']]],
+    'GET /usuarios/{id}' => [Controllers\Usuarios::class, 'editar', ['papel' => ['diretor']]],
+    'POST /usuarios/{id}' => [Controllers\Usuarios::class, 'salvar', ['papel' => ['diretor']]],
 ];
