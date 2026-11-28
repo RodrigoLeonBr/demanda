@@ -6,13 +6,17 @@ namespace Controllers;
 use Http\Requisicao;
 use Http\Resposta;
 use Http\View;
+use Services\Auth;
 
 final class Inicio
 {
     // ponytail: página provisória do shell; o Painel do Dia substitui no Sprint 3.
     public function index(Requisicao $req): Resposta
     {
-        return Resposta::html(View::pagina('inicio', 'Hoje', [], 'hoje'));
+        return Resposta::html(View::pagina('inicio', 'Hoje', [
+            'usuario' => Auth::usuarioAtual($req->sessao),
+            'sessao' => $req->sessao,
+        ], 'hoje'));
     }
 
     public function saude(Requisicao $req): Resposta

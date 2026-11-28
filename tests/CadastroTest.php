@@ -94,3 +94,16 @@ function test_us061_pessoa_vinculada_so_desativa(): void
     $ativo->execute([$pessoa]);
     igual(1, (int) $ativo->fetchColumn());
 }
+
+function test_admin_so_tem_cadastros(): void
+{
+    $id = criarUsuario('dir@admin.saudeamericana.com.br', 'diretor');
+    $html = (new Roteador(require RAIZ . '/app/rotas.php'))->despachar(
+        new Requisicao('GET', '/admin', [], [], [], sessaoDe($id))
+    )->corpo;
+    contem('>Usuários', $html);
+    contem('>Blocos', $html);
+    contem('>Pessoas e órgãos', $html);
+    confere(!str_contains($html, 'Operação'), 'hub sem operação');
+    confere(!str_contains($html, 'style="'), 'sem style inline');
+}

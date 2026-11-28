@@ -25,6 +25,8 @@ final class Usuarios
 
         return Resposta::html(View::pagina('usuarios_lista', 'Usuários', [
             'usuarios' => $lista,
+            'usuario' => Auth::usuarioAtual($req->sessao),
+            'sessao' => $req->sessao,
         ], 'admin'));
     }
 
@@ -35,6 +37,8 @@ final class Usuarios
 
         return Resposta::html(View::pagina('usuarios_form', 'Novo usuário', [
             'usuario' => null,
+            'usuario_atual' => Auth::usuarioAtual($req->sessao),
+            'sessao' => $req->sessao,
             'matriz' => [],
             'blocos' => UsuariosService::blocosParaMatriz(),
             'csrf' => $csrf,
@@ -70,6 +74,8 @@ final class Usuarios
 
         return Resposta::html(View::pagina('usuarios_form', (string) $usuario['nome'], [
             'usuario' => $usuario,
+            'usuario_atual' => Auth::usuarioAtual($req->sessao),
+            'sessao' => $req->sessao,
             'matriz' => UsuariosService::matrizDo($id),
             'blocos' => UsuariosService::blocosParaMatriz(),
             'csrf' => $csrf,
@@ -126,6 +132,8 @@ final class Usuarios
 
         return Resposta::html(View::pagina('usuarios_form', (string) $usuario['nome'], [
             'usuario' => $usuario,
+            'usuario_atual' => Auth::usuarioAtual($req->sessao),
+            'sessao' => $req->sessao,
             'matriz' => $matriz !== [] ? $matriz : UsuariosService::matrizDo($id),
             'blocos' => UsuariosService::blocosParaMatriz(),
             'csrf' => $csrf,

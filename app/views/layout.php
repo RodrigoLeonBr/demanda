@@ -1,5 +1,5 @@
 <?php
-/** @var string $titulo @var string $conteudo @var string $ativo */
+/** @var string $titulo @var string $conteudo @var string $ativo @var ?array<string,mixed> $usuario @var ?\Http\Sessao $sessao */
 $destinos = [
     'hoje' => ['/', 'Hoje'],
     'demandas' => ['/demandas', 'Demandas'],
@@ -7,6 +7,8 @@ $destinos = [
     'recebi' => ['/recebi', 'Recebi'],
     'blocos' => ['/blocos', 'Blocos'],
 ];
+$csrfSair = $sessao !== null ? Services\Csrf::emitir($sessao) : '';
+$diretor = is_array($usuario) && ($usuario['papel'] ?? '') === 'diretor';
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -29,6 +31,19 @@ $destinos = [
         <li><a href="<?= e($href) ?>"<?= $chave === $ativo ? ' aria-current="page"' : '' ?>><?= e($rotulo) ?></a></li>
       <?php endforeach ?>
     </ul>
+    <?php if ($usuario !== null): ?>
+    <div class="nav-rodape">
+      <?php if ($diretor): ?>
+        <a class="nav-extra" href="/admin"<?= $ativo === 'admin' ? ' aria-current="page"' : '' ?>>Administração</a>
+      <?php endif ?>
+      <?php if ($sessao !== null): ?>
+        <form class="nav-sair" method="post" action="/sair">
+          <input type="hidden" name="_csrf" value="<?= e($csrfSair) ?>">
+          <button type="submit" class="nav-sair-btn">Sair</button>
+        </form>
+      <?php endif ?>
+    </div>
+    <?php endif ?>
   </nav>
   <main id="conteudo" class="conteudo"><?= $conteudo ?></main>
 </div>

@@ -27,6 +27,9 @@ a:hover { color: var(--acao-texto-hover); }
 .capturar { position: fixed; right: 16px; bottom: 72px; min-height: 52px; padding: 0 20px; display: inline-flex; align-items: center;
   border-radius: 999px; background: var(--acao); color: var(--sobre-escuro); font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px rgb(0 0 0 / .25); }
 .capturar:hover { color: var(--sobre-escuro); }
+.nav-rodape { display: none; }
+.lista-cadastros { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lista-cadastros a { font-weight: 600; text-decoration: none; min-height: var(--toque); display: flex; align-items: center; }
 
 /* Desktop: menu lateral fixo */
 @media (min-width: 1024px) {
@@ -37,7 +40,21 @@ a:hover { color: var(--acao-texto-hover); }
   .nav ul { display: flex; flex-direction: column; gap: 2px; }
   .nav ul a { justify-content: flex-start; min-height: var(--toque); padding: 0 12px; border-radius: var(--raio); font-size: 14.5px; }
   .nav ul a[aria-current="page"] { background: var(--info-fundo); box-shadow: none; }
+  .nav-rodape { display: flex; flex-direction: column; gap: 4px; margin-top: auto; padding: 0 4px; }
+  .nav-extra { display: flex; align-items: center; min-height: var(--toque); padding: 0 12px; border-radius: var(--raio); font-size: 14.5px; font-weight: 600; color: var(--texto-sec); text-decoration: none; }
+  .nav-extra[aria-current="page"] { color: var(--acao-texto); background: var(--info-fundo); }
+  .nav-sair { margin: 0; }
+  .nav-sair-btn { width: 100%; min-height: var(--toque); padding: 0 12px; border: 0; border-radius: var(--raio); background: transparent; color: var(--texto-sec); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+  .nav-sair-btn:hover { color: var(--acao-texto); }
   .conteudo { padding: 32px 40px; }
+}
+
+@media (max-width: 1023px) {
+  .nav-rodape { display: flex; align-items: center; gap: 8px; padding: 8px 12px 12px; border-top: 1px solid var(--borda); }
+  .nav-extra { font-size: 12.5px; font-weight: 600; color: var(--texto-sec); text-decoration: none; white-space: nowrap; }
+  .nav-extra[aria-current="page"] { color: var(--acao-texto); }
+  .nav-sair { flex: 1; display: flex; justify-content: flex-end; }
+  .nav-sair-btn { min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--raio); background: var(--acao); color: var(--sobre-escuro); font: inherit; font-weight: 700; cursor: pointer; }
 }
 
 .entrada { max-width: 420px; margin: 0 auto; }

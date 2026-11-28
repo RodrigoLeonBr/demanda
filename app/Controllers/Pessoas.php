@@ -23,6 +23,8 @@ final class Pessoas
             'tipoFiltro' => $tipoFiltro,
             'csrf' => $csrf,
             'erro' => (string) ($req->query['erro'] ?? ''),
+            'usuario' => Auth::usuarioAtual($req->sessao),
+            'sessao' => $req->sessao,
         ], 'admin'));
     }
 
@@ -34,6 +36,8 @@ final class Pessoas
             'pessoa' => null,
             'csrf' => $csrf,
             'erro' => '',
+            'usuario' => Auth::usuarioAtual($req->sessao),
+            'sessao' => $req->sessao,
         ], 'admin'));
     }
 
@@ -75,6 +79,8 @@ final class Pessoas
             'pessoa' => $pessoa,
             'csrf' => $csrf,
             'erro' => '',
+            'usuario' => Auth::usuarioAtual($req->sessao),
+            'sessao' => $req->sessao,
         ], 'admin'));
     }
 
@@ -117,6 +123,8 @@ final class Pessoas
                 'pessoa' => $pessoa,
                 'csrf' => $csrf,
                 'erro' => $erro,
+                'usuario' => $autor,
+                'sessao' => $req->sessao,
             ], 'admin'));
         }
 

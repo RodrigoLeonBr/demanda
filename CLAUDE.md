@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado atual
 
-Fase 1 aprovada em 27/11/2026. Sprint 0 concluído em 28/11/2026 e integrado em `main`: bootstrap, front controller, runner de testes, migração 011 e shell visual em http://localhost:8083/. Registro: `docs/testes/sprint-0.md` (22 testes, 0 falhas).
+Fase 1 aprovada em 27/11/2026. Sprint 0 concluído em 28/11/2026 e integrado em `main`. Sprint 1 concluída em 28/11/2026 na branch `sprint-1`: login, sessão, CSRF, cadastros, hub de administração e navegação com saída. Registro: `docs/testes/sprint-1.md` (55 testes, 0 falhas).
 
-**Próximo passo:** executar o plano da Sprint 1 — Acesso e estrutura — em `docs/superpowers/plans/2026-11-28-sprint-1-acesso.md`. Não implementar login, sessão nem cadastros fora desse plano. Nenhuma pendência trava as Sprints 1–4 no ambiente local.
+**Próximo passo:** executar o plano da Sprint 2 — Núcleo da demanda — quando `docs/superpowers/plans/2026-11-28-sprint-2-demanda.md` existir. Não implementar demandas fora desse plano. Nenhuma pendência trava as Sprints 2–4 no ambiente local.
 
 Documentos de especificação:
 

@@ -12,6 +12,7 @@ return [
     'GET /senha/nova' => [Controllers\Sessao::class, 'novaFormulario', ['publico' => true]],
     'POST /senha/nova' => [Controllers\Sessao::class, 'nova', ['publico' => true]],
     'POST /sair' => [Controllers\Sessao::class, 'sair', ['papel' => ['diretor', 'servidor', 'consulta']]],
+    'GET /admin' => [Controllers\Admin::class, 'index', ['papel' => ['diretor']]],
     'GET /blocos' => [Controllers\Blocos::class, 'lista', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'POST /blocos/confirmar' => [Controllers\Blocos::class, 'confirmar', ['papel' => ['diretor']]],
     'POST /blocos/{id}/excluir' => [Controllers\Blocos::class, 'excluir', ['papel' => ['diretor']]],

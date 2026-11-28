@@ -10,7 +10,7 @@
 
 **Fontes:** PRD v1.0, `Backlog_Historias_Usuario_SCDA_v1.0.docx` (US-001..075), `docs/analise_telas.md`, CLAUDE.md (decisões do PO).
 
-**Onde estamos (28/11/2026):** Sprint 0 concluída e integrada em `main`. Registro em `docs/testes/sprint-0.md`. Próximo passo: executar `docs/superpowers/plans/2026-11-28-sprint-1-acesso.md`. Não escrever código da Sprint 1 fora desse plano.
+**Onde estamos (28/11/2026):** Sprint 1 concluída na branch `sprint-1`. Registro em `docs/testes/sprint-1.md`. Plano executado: `docs/superpowers/plans/2026-11-28-sprint-1-acesso.md`. Próximo passo: plano da Sprint 2 (ainda não escrito).
 
 ---
 
@@ -48,7 +48,7 @@
 
 ## Sprint 1 — Acesso e estrutura
 
-**Plano detalhado:** `2026-11-28-sprint-1-acesso.md`. **Status:** pronto para executar.
+**Plano detalhado:** `2026-11-28-sprint-1-acesso.md`. **Status:** concluída em 28/11/2026. Registro: `docs/testes/sprint-1.md`.
 
 | | |
 |---|---|

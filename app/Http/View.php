@@ -21,6 +21,8 @@ final class View
             'titulo' => $titulo,
             'ativo' => $ativo,
             'conteudo' => self::render($modelo, $dados),
+            'usuario' => $dados['usuario_atual'] ?? $dados['usuario'] ?? null,
+            'sessao' => $dados['sessao'] ?? null,
         ]);
     }
 

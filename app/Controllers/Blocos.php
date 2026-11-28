@@ -29,6 +29,8 @@ final class Blocos
             'csrf' => $csrf,
             'confirmadoEm' => BlocosService::confirmadoEmFormatado(),
             'erro' => (string) ($req->query['erro'] ?? ''),
+            'usuario' => $usuario,
+            'sessao' => $req->sessao,
         ], 'blocos'));
     }
 
@@ -95,6 +97,8 @@ final class Blocos
             'csrf' => $csrf,
             'erro' => '',
             'podeEditar' => $podeEditar,
+            'usuario' => $usuario,
+            'sessao' => $req->sessao,
         ], 'blocos'));
     }
 
@@ -132,6 +136,8 @@ final class Blocos
                 'csrf' => $csrf,
                 'erro' => $erro,
                 'podeEditar' => true,
+                'usuario' => $autor,
+                'sessao' => $req->sessao,
             ], 'blocos'));
         }
 
