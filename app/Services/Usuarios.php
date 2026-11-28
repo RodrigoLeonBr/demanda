@@ -126,6 +126,16 @@ final class Usuarios
             "SELECT id FROM bloco WHERE ativo = 1 AND nome <> 'A classificar' ORDER BY ordem, nome"
         )->fetchAll(\PDO::FETCH_COLUMN);
 
+        if ($papel === 'consulta') {
+            foreach ($blocos as $blocoId) {
+                $blocoId = (int) $blocoId;
+                $nivel = (string) ($matriz[$blocoId] ?? $matriz[(string) $blocoId] ?? 'nenhum');
+                if ($nivel === 'edicao') {
+                    throw new \InvalidArgumentException(self::MSG_CONSULTA_NAO_EDITA);
+                }
+            }
+        }
+
         foreach ($blocos as $blocoId) {
             $blocoId = (int) $blocoId;
             $nivel = (string) ($matriz[$blocoId] ?? $matriz[(string) $blocoId] ?? 'nenhum');
@@ -133,9 +143,6 @@ final class Usuarios
                 db()->prepare('DELETE FROM usuario_bloco WHERE usuario_id = ? AND bloco_id = ?')
                     ->execute([$usuarioId, $blocoId]);
                 continue;
-            }
-            if ($papel === 'consulta' && $nivel === 'edicao') {
-                throw new \InvalidArgumentException(self::MSG_CONSULTA_NAO_EDITA);
             }
             if (!in_array($nivel, ['leitura', 'edicao'], true)) {
                 continue;

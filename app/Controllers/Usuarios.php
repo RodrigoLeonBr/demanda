@@ -102,8 +102,8 @@ final class Usuarios
             foreach ($req->corpo['matriz'] as $blocoId => $nivel) {
                 $matriz[(int) $blocoId] = (string) $nivel;
             }
+            $entrada['matriz'] = $matriz;
         }
-        $entrada['matriz'] = $matriz;
 
         $sessao = $req->sessao;
         $csrf = $sessao !== null ? Csrf::emitir($sessao) : '';
