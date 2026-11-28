@@ -10,7 +10,7 @@
 
 **Fontes:** PRD v1.0, `Backlog_Historias_Usuario_SCDA_v1.0.docx` (US-001..075), `docs/analise_telas.md`, CLAUDE.md (decisões do PO).
 
-**Onde estamos (28/11/2026):** Sprint 1 concluída na branch `sprint-1`. Registro em `docs/testes/sprint-1.md`. Plano executado: `docs/superpowers/plans/2026-11-28-sprint-1-acesso.md`. Próximo passo: plano da Sprint 2 (ainda não escrito).
+**Onde estamos (28/11/2026):** Sprint 0 e Sprint 1 concluídas e integradas em `main`. Registro da Sprint 1: `docs/testes/sprint-1.md` (56 testes, 0 falhas). Plano executado: `docs/superpowers/plans/2026-11-28-sprint-1-acesso.md`. `main` está 22 commits à frente de `origin/main`. Próximo passo: escrever `docs/superpowers/plans/2026-11-28-sprint-2-demanda.md` (ainda não existe). Não implementar o núcleo da demanda antes disso.
 
 ---
 
@@ -48,14 +48,14 @@
 
 ## Sprint 1 — Acesso e estrutura
 
-**Plano detalhado:** `2026-11-28-sprint-1-acesso.md`. **Status:** concluída em 28/11/2026. Registro: `docs/testes/sprint-1.md`.
+**Plano detalhado:** `2026-11-28-sprint-1-acesso.md`. **Status:** concluída em 28/11/2026 e integrada em `main`. Registro: `docs/testes/sprint-1.md` (56 testes, 0 falhas).
 
 | | |
 |---|---|
 | Histórias | US-003, 004, 005, 006, 007, 008, 009, 010, 060 (gravação), 061, US-R1, US-R2 |
 | Peças novas | `Http\Sessao` (wrapper de `$_SESSION`, injetável em teste); `Services\Auth` (login, bloqueio, Argon2id); `Services\Csrf`; `Services\Acesso` (`blocosVisiveis(usuario)`, `podeEditar(usuario, bloco)`); terceiro elemento opcional nas rotas: `['papel' => [...], 'bloco' => true]`; `Services\Email::enviar()` (dev → arquivo; produção depende da D8); `Services\Auditoria` (grava `movimentacao` de cadastros) |
 | Telas | Login (3 estados), Redefinir senha, Nova senha, Administração (hub só com cadastros), Usuários, Editar usuário (matriz por bloco), Cadastro de blocos, Editar bloco, Pessoas e órgãos |
-| Pendências | D7 (perfil Consulta: implementar, mesmo sem usuário) |
+| Pendências | D7 implementado (perfil Consulta existe; usuário real segue opcional) |
 | Saída verificável | Login funcional; Servidor do bloco A recebe 403 em URL do bloco B; 6ª tentativa bloqueada |
 
 **Testes automatizados (mínimo):**
@@ -64,7 +64,7 @@
 - `test_us005_sexta_tentativa_em_15min_bloqueia`, `test_us005_bloqueio_expira`, `test_us005_bloqueio_por_ip`, `test_us005_tentativa_grava_email_ip_ua_resultado`
 - `test_us006_servidor_em_usuarios_403`, `test_us006_novo_usuario_nasce_servidor_sem_bloco`, `test_us006_desativar_avisa_delegacoes_abertas`
 - `test_us007_bloco_com_demanda_nao_exclui_sugere_desativar`, `test_us007_bloco_inativo_fora_das_opcoes`, `test_us007_bloco_com_abertas_nao_desativa`
-- `test_us008_leitura_nao_edita`, `test_us009_servidor_bloco_b_403_e_registra`, `test_us009_diretor_ve_todos`, `test_us009_a_classificar_so_diretor`
+- `test_us008_leitura_nao_edita`, `test_us009_servidor_bloco_b_403_e_registra`, `test_us009_diretor_ve_todos`, `test_us009_a_classificar_so_diretor`, `test_us009_diretor_reabre_bloco_inativo`
 - `test_us010_consulta_post_rejeitado`
 - `test_r1_resposta_igual_email_inexistente`, `test_r1_token_expira_30min`, `test_r2_politica_senha`, `test_r2_token_uso_unico`, `test_r2_sessao_anterior_a_troca_cai`
 - `test_us061_pessoa_vinculada_so_desativa`
@@ -72,6 +72,8 @@
 **Manual:** cookie com HttpOnly/SameSite=Lax (Secure só em HTTPS); telas a 360 px; e-mail gravado em `storage/logs/mail/` contendo o link.
 
 ## Sprint 2 — Núcleo da demanda
+
+**Plano detalhado:** ainda não escrito. **Status:** próximo passo. Arquivo previsto: `2026-11-28-sprint-2-demanda.md`.
 
 | | |
 |---|---|

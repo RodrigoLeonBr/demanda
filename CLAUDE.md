@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado atual
 
-Fase 1 aprovada em 27/11/2026. Sprint 0 concluído em 28/11/2026 e integrado em `main`. Sprint 1 concluída em 28/11/2026 na branch `sprint-1`: login, sessão, CSRF, cadastros, hub de administração e navegação com saída. Registro: `docs/testes/sprint-1.md` (55 testes, 0 falhas).
+Fase 1 aprovada em 27/11/2026. Sprint 0 e Sprint 1 concluídos em 28/11/2026 e integrados em `main`. A Sprint 1 entregou login, sessão, CSRF, redefinição de senha, permissão por bloco, cadastros e o hub de administração. Registro: `docs/testes/sprint-1.md` (56 testes, 0 falhas). `main` está 22 commits à frente de `origin/main`; o remoto não foi atualizado.
 
-**Próximo passo:** executar o plano da Sprint 2 — Núcleo da demanda — quando `docs/superpowers/plans/2026-11-28-sprint-2-demanda.md` existir. Não implementar demandas fora desse plano. Nenhuma pendência trava as Sprints 2–4 no ambiente local.
+**Próximo passo:** escrever o plano da Sprint 2 — Núcleo da demanda — com `superpowers:writing-plans`, usando o roadmap como spec. O arquivo ainda não existe: `docs/superpowers/plans/2026-11-28-sprint-2-demanda.md`. Não implementar demandas antes desse plano. Nenhuma pendência trava as Sprints 2–4 no ambiente local.
 
 Documentos de especificação:
 
@@ -26,7 +26,7 @@ Documentos de especificação:
 - Captura sem bloco cai no bloco "A classificar" (só Diretor vê); triagem move. Servidor com um bloco só: vem preenchido.
 - Roteiros de quebra (RF-40): Claude rascunha, PO revisa antes do Sprint 6.
 - **Telas:** `docs/analise_telas.md` mapeia as 20 telas por sprint, regras extras do design e tokens visuais. A migração `011_ajustes_telas.sql` já foi aplicada no Sprint 0. Leia antes de planejar qualquer sprint com UI. Fontes Inter/Space Grotesk servidas de `public/` (sem CDN).
-- Pendências ainda abertas e o sprint que travam: D1 blocos (seed 010 já tem os 12; confirmar antes de produção), D7 perfil Consulta (US-010, Sprint 1, Should — implementar mesmo sem usuário), D5 anexos (Sprint 5), D2 calendário e D4 cron (Sprint 7), D3 PHP web e D6 retenção (antes de produção), D8 envio de e-mail (redefinição de senha em produção e digest; no local, gravar em `storage/logs/mail/`). Nenhuma trava as Sprints 1–4 em ambiente local.
+- Pendências ainda abertas e o sprint que travam: D1 blocos (seed 010 já tem os 12; confirmar antes de produção), D5 anexos (Sprint 5), D2 calendário e D4 cron (Sprint 7), D3 PHP web e D6 retenção (antes de produção), D8 envio de e-mail (redefinição de senha em produção e digest; no local, gravar em `storage/logs/mail/`). D7 perfil Consulta (US-010) foi implementado na Sprint 1; um usuário real desse perfil continua opcional até a produção. Nenhuma trava as Sprints 2–4 no ambiente local.
 
 **Schema:** a fonte de verdade são as migrações em `database/migrations/` (001–011). As 001–010 saíram da planilha v1.0 com correções; cada arquivo alterado traz um comentário no topo. As correções foram: `alerta` deduplicado por `(tipo, chave_dedup, data_ref)`; em `demanda`, `aguardando_pessoa_id`/`aguardando_cobrar_em` e `calendario_destino`/`evento_google_id*`; `movimentacao.ip`; `documento.hash_sha256` sem UNIQUE (o 409 da importação é checado no Service); `subtarefa.atualizado_em`; `cobranca.canal` NOT NULL; `controle_migracao.versao` passou a VARCHAR(100). A 011 (`011_ajustes_telas.sql`) está aplicada no banco `scda`: sigla e paleta de bloco, "A classificar", `redefinicao_senha`, `dias_prazo_atencao` = 7. Próxima mudança de schema = nova migração `012_….sql`; nunca editar uma migração já aplicada.
 
@@ -72,7 +72,7 @@ docker exec -it scda-web bash     # shell no container (PHP 8.3, igual produçã
 
 ## Arquitetura
 
-O front controller, o roteador, as views do shell e as migrações 001–011 já existem. Autenticação, Service e Model entram a partir da Sprint 1. O desenho alvo continua este:
+O front controller, o roteador, as views do shell, as migrações 001–011, a autenticação e os cadastros da Sprint 1 já existem em `main`. O Model de demanda entra na Sprint 2. O desenho alvo continua este:
 
 ```
 public/    único webroot; public/index.php = front controller
