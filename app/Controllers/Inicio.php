@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+
+namespace Controllers;
+
+use Http\Requisicao;
+use Http\Resposta;
+use Http\View;
+
+final class Inicio
+{
+    // ponytail: página provisória do shell; o Painel do Dia substitui no Sprint 3.
+    public function index(Requisicao $req): Resposta
+    {
+        return Resposta::html(View::pagina('inicio', 'Hoje', [], 'hoje'));
+    }
+
+    public function saude(Requisicao $req): Resposta
+    {
+        try {
+            db()->query('SELECT 1');
+            return Resposta::json(['ok' => true]);
+        } catch (\PDOException $erro) {
+            error_log('saude: ' . $erro->getMessage());
+            return Resposta::json(['ok' => false], 503);
+        }
+    }
+}

@@ -64,3 +64,22 @@ function test_http_json_e_redirecionar(): void
     $r = Resposta::redirecionar('/');
     igual([302, '/'], [$r->status, $r->cabecalhos['Location']]);
 }
+
+function roteadorReal(): Roteador
+{
+    return new Roteador(require RAIZ . '/app/rotas.php');
+}
+
+function test_us001_raiz_responde_pelo_front_controller(): void
+{
+    $r = roteadorReal()->despachar(new Requisicao('GET', '/'));
+    igual(200, $r->status);
+    contem('Hoje', $r->corpo);
+}
+
+function test_saude_confere_banco(): void
+{
+    $r = roteadorReal()->despachar(new Requisicao('GET', '/saude'));
+    igual(200, $r->status);
+    igual(['ok' => true], json_decode($r->corpo, true));
+}

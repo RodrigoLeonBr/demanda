@@ -1,0 +1,16 @@
+<?php
+declare(strict_types=1);
+
+use Http\Requisicao;
+use Http\Resposta;
+use Http\Roteador;
+
+require dirname(__DIR__) . '/app/bootstrap.php';
+
+try {
+    $resposta = (new Roteador(require RAIZ . '/app/rotas.php'))->despachar(Requisicao::doAmbiente());
+} catch (Throwable $erro) {
+    error_log((string) $erro);
+    $resposta = Resposta::html('<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><title>Erro · SCDA</title><h1>Erro interno</h1><p>Tente de novo. Se persistir, avise o Diretor.</p></html>', 500);
+}
+$resposta->enviar();
