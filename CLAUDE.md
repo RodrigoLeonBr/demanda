@@ -4,7 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado atual
 
-Fase 1 aprovada em 27/11/2026. Já existem o ambiente Docker e o schema (migrações aplicadas no banco `scda`); Sprint 0 concluído: bootstrap, roteador, runner de testes, migração 011 e shell visual. Documentos de especificação:
+Fase 1 aprovada em 27/11/2026. Sprint 0 concluído em 28/11/2026 e integrado em `main`: bootstrap, front controller, runner de testes, migração 011 e shell visual em http://localhost:8083/. Registro: `docs/testes/sprint-0.md` (22 testes, 0 falhas).
+
+**Próximo passo:** executar o plano da Sprint 1 — Acesso e estrutura — em `docs/superpowers/plans/2026-11-28-sprint-1-acesso.md`. Não implementar login, sessão nem cadastros fora desse plano. Nenhuma pendência trava as Sprints 1–4 no ambiente local.
+
+Documentos de especificação:
 
 | Arquivo | Conteúdo |
 |---|---|
@@ -21,10 +25,10 @@ Fase 1 aprovada em 27/11/2026. Já existem o ambiente Docker e o schema (migraç
 - Prazos e semáforo em **dias corridos**; sem tabela de feriados. "Dia útil" da métrica de triagem = aproximação por dias corridos. Semáforo em 4 níveis (neutro > D-7, atenção D-7..D-4, crítico D-3..hoje, atrasado).
 - Captura sem bloco cai no bloco "A classificar" (só Diretor vê); triagem move. Servidor com um bloco só: vem preenchido.
 - Roteiros de quebra (RF-40): Claude rascunha, PO revisa antes do Sprint 6.
-- **Telas:** `docs/analise_telas.md` mapeia as 20 telas por sprint, regras extras do design, tokens visuais e a migração `011_ajustes_telas.sql` (a criar no Sprint 0). Leia antes de planejar qualquer sprint com UI. Fontes Inter/Space Grotesk servidas de `public/` (sem CDN).
-- Pendências ainda abertas e o sprint que travam: D1 blocos (seed 010 já tem os 12; confirmar antes de produção), D7 perfil Consulta (US-010, Sprint 1, Should), D5 anexos (Sprint 5), D2 calendário e D4 cron (Sprint 7), D3 PHP web e D6 retenção (antes de produção), D8 envio de e-mail (redefinição de senha em produção e digest). Nenhuma trava Sprints 0–4 em ambiente local.
+- **Telas:** `docs/analise_telas.md` mapeia as 20 telas por sprint, regras extras do design e tokens visuais. A migração `011_ajustes_telas.sql` já foi aplicada no Sprint 0. Leia antes de planejar qualquer sprint com UI. Fontes Inter/Space Grotesk servidas de `public/` (sem CDN).
+- Pendências ainda abertas e o sprint que travam: D1 blocos (seed 010 já tem os 12; confirmar antes de produção), D7 perfil Consulta (US-010, Sprint 1, Should — implementar mesmo sem usuário), D5 anexos (Sprint 5), D2 calendário e D4 cron (Sprint 7), D3 PHP web e D6 retenção (antes de produção), D8 envio de e-mail (redefinição de senha em produção e digest; no local, gravar em `storage/logs/mail/`). Nenhuma trava as Sprints 1–4 em ambiente local.
 
-**Schema:** a fonte de verdade agora são as migrações em `database/migrations/` (001–010), criadas a partir da planilha v1.0 com correções. Cada arquivo alterado traz um comentário no topo explicando a diferença. As correções foram: `alerta` deduplicado por `(tipo, chave_dedup, data_ref)`; em `demanda`, `aguardando_pessoa_id`/`aguardando_cobrar_em` e `calendario_destino`/`evento_google_id*`; `movimentacao.ip`; `documento.hash_sha256` sem UNIQUE (o 409 da importação é checado no Service); `subtarefa.atualizado_em`; `cobranca.canal` NOT NULL; `controle_migracao.versao` passou a VARCHAR(100). Mudança de schema = nova migração `011_…sql`; nunca editar uma migração já aplicada.
+**Schema:** a fonte de verdade são as migrações em `database/migrations/` (001–011). As 001–010 saíram da planilha v1.0 com correções; cada arquivo alterado traz um comentário no topo. As correções foram: `alerta` deduplicado por `(tipo, chave_dedup, data_ref)`; em `demanda`, `aguardando_pessoa_id`/`aguardando_cobrar_em` e `calendario_destino`/`evento_google_id*`; `movimentacao.ip`; `documento.hash_sha256` sem UNIQUE (o 409 da importação é checado no Service); `subtarefa.atualizado_em`; `cobranca.canal` NOT NULL; `controle_migracao.versao` passou a VARCHAR(100). A 011 (`011_ajustes_telas.sql`) está aplicada no banco `scda`: sigla e paleta de bloco, "A classificar", `redefinicao_senha`, `dias_prazo_atencao` = 7. Próxima mudança de schema = nova migração `012_….sql`; nunca editar uma migração já aplicada.
 
 ```powershell
 docker exec scda-web php database/migrar.php   # aplica pendentes; idempotente
@@ -66,7 +70,9 @@ docker exec -it scda-web bash     # shell no container (PHP 8.3, igual produçã
 - Credenciais ficam em `.env` na raiz (lido pela app tanto aqui quanto no servidor; modelo em `.env.example`). `.env` não entra no git nem no rsync.
 - Windows ignora maiúsculas/minúsculas e o Linux do HostGator não: mantenha nomes de arquivo, classes e tabelas com o caso exato.
 
-## Arquitetura prevista
+## Arquitetura
+
+O front controller, o roteador, as views do shell e as migrações 001–011 já existem. Autenticação, Service e Model entram a partir da Sprint 1. O desenho alvo continua este:
 
 ```
 public/    único webroot; public/index.php = front controller

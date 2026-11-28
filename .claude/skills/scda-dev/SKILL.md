@@ -14,11 +14,13 @@ description: Use ao planejar, implementar, testar ou revisar qualquer parte do S
 
 Sprint sem plano detalhado: escreva-o primeiro com `superpowers:writing-plans`, usando o roadmap como spec, e só depois implemente.
 
+Sprint 0 concluída em 28/11/2026. O plano da Sprint 1 está em `docs/superpowers/plans/2026-11-28-sprint-1-acesso.md`. Execute esse arquivo; não invente outra fatia de acesso.
+
 ## No Cursor
 
 O `CLAUDE.md` e esta skill já entram na conversa. O plano foi escrito para o Claude Code: as skills `writing-plans`, `executing-plans`, `subagent-driven-development`, `verification-before-completion` e `finishing-a-development-branch` só carregam com o plugin Superpowers ativo (`/add-plugin superpowers`). Use o plugin do Cursor (o cache local está na 6.1.1). Não reinstale essas skills por `npx skills`: a cópia do Claude está na 5.0.7 e ficaria duplicada.
 
-O Sprint 0 é sequencial. Um subagente por tarefa, revisão da spec e depois do código. Não paralelizar as tasks.
+O sprint em execução é sequencial. Um subagente por tarefa, revisão da spec e depois do código. Não paralelizar as tasks.
 
 | No plano (Claude) | No Cursor |
 |---|---|

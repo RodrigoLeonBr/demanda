@@ -30,7 +30,7 @@ O desktop tem as mesmas telas e regras do celular; muda só o layout: menu later
 | 19 | Parâmetros e tipos | 1 → 7 | RF-37, 40, 47 | Dias para travar (parâmetro), tipos e roteiros. Escalonamento e limite de 5 são **fixos**. Digest no S7 |
 | 20 | Log de auditoria | 7 | RF-45 | Abas Alterações/Acessos; filtro por período e usuário; CSV; falhas de login em destaque |
 
-## 2. Sistema visual (vira CSS no Sprint 0)
+## 2. Sistema visual (CSS do Sprint 0, em `public/assets/css/`)
 
 - Os tokens claro/escuro estão na pág. 3 do PDF: fundo, superfície, texto, texto-sec, borda, campo-borda, ação, ação-texto, inverso, info-fundo. O tema segue o `prefers-color-scheme`.
 - Semáforo em **4 níveis**, sempre com texto junto da cor:
@@ -69,7 +69,7 @@ O desktop tem as mesmas telas e regras do celular; muda só o layout: menu later
   - Para o Servidor, o bloco vem preenchido quando ele tem um só bloco. Com mais de um, a escolha é obrigatória. Isso evita que a demanda capturada suma da visão de quem a registrou.
 - **Roteiros de quebra:** Claude rascunha as etapas dos 6 roteiros, batendo os totais do mockup (2h, 2h45, 4h, 1h45, 3h30, 3h20), e o PO revisa antes do Sprint 6.
 
-## 5. Lacunas no schema → migração `011_ajustes_telas.sql` (Sprint 0)
+## 5. Lacunas no schema → migração `011_ajustes_telas.sql` (aplicada no Sprint 0)
 
 | Tabela | Mudança | Motivo |
 |---|---|---|
