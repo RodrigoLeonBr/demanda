@@ -82,3 +82,15 @@ function test_us007_bloco_com_abertas_nao_desativa(): void
     $ativo->execute([$bloco]);
     igual(1, (int) $ativo->fetchColumn());
 }
+
+function test_us061_pessoa_vinculada_so_desativa(): void
+{
+    $pessoa = Services\Pessoas::criar([
+        'nome' => 'Órgão X', 'tipo' => 'externo',
+    ], criarUsuario('dir@pessoas.saudeamericana.com.br', 'diretor'), '127.0.0.1');
+    criarDemanda(criarBloco('Pessoa'), $pessoa);
+    contem('só pode ser desativada', (string) Services\Pessoas::excluir($pessoa));
+    $ativo = db()->prepare('SELECT ativo FROM pessoa_orgao WHERE id = ?');
+    $ativo->execute([$pessoa]);
+    igual(1, (int) $ativo->fetchColumn());
+}

@@ -24,4 +24,10 @@ return [
     'POST /usuarios/{id}/redefinir' => [Controllers\Usuarios::class, 'redefinir', ['papel' => ['diretor']]],
     'GET /usuarios/{id}' => [Controllers\Usuarios::class, 'editar', ['papel' => ['diretor']]],
     'POST /usuarios/{id}' => [Controllers\Usuarios::class, 'salvar', ['papel' => ['diretor']]],
+    'GET /pessoas' => [Controllers\Pessoas::class, 'lista', ['papel' => ['diretor']]],
+    'GET /pessoas/novo' => [Controllers\Pessoas::class, 'novo', ['papel' => ['diretor']]],
+    'POST /pessoas/{id}/excluir' => [Controllers\Pessoas::class, 'excluir', ['papel' => ['diretor']]],
+    'POST /pessoas' => [Controllers\Pessoas::class, 'criar', ['papel' => ['diretor']]],
+    'GET /pessoas/{id}' => [Controllers\Pessoas::class, 'ver', ['papel' => ['diretor']]],
+    'POST /pessoas/{id}' => [Controllers\Pessoas::class, 'salvar', ['papel' => ['diretor']]],
 ];
