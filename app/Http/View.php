@@ -23,4 +23,12 @@ final class View
             'conteudo' => self::render($modelo, $dados),
         ]);
     }
+
+    public static function entrada(string $modelo, string $titulo, array $dados = []): string
+    {
+        return self::render('layout_entrada', [
+            'titulo' => $titulo,
+            'conteudo' => self::render($modelo, $dados),
+        ]);
+    }
 }

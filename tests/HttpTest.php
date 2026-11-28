@@ -72,9 +72,12 @@ function roteadorReal(): Roteador
 
 function test_us001_raiz_responde_pelo_front_controller(): void
 {
-    $r = roteadorReal()->despachar(new Requisicao('GET', '/'));
+    $id = criarUsuario('raiz@saudeamericana.com.br', 'diretor');
+    $r = roteadorReal()->despachar(new Requisicao('GET', '/', [], [], [], sessaoDe($id)));
     igual(200, $r->status);
     contem('Hoje', $r->corpo);
+    $sem = roteadorReal()->despachar(new Requisicao('GET', '/'));
+    igual([302, '/login'], [$sem->status, $sem->cabecalhos['Location']]);
 }
 
 function test_saude_confere_banco(): void
@@ -86,7 +89,8 @@ function test_saude_confere_banco(): void
 
 function test_us075_shell_tem_cinco_destinos_e_captura(): void
 {
-    $html = roteadorReal()->despachar(new Requisicao('GET', '/'))->corpo;
+    $id = criarUsuario('shell@saudeamericana.com.br', 'diretor');
+    $html = roteadorReal()->despachar(new Requisicao('GET', '/', [], [], [], sessaoDe($id)))->corpo;
     foreach (['Hoje', 'Demandas', 'Deleguei', 'Recebi', 'Blocos', 'Capturar'] as $rotulo) {
         contem(">{$rotulo}", $html);
     }

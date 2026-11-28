@@ -114,4 +114,35 @@ final class Auth
 
         return "Acesso bloqueado até {$hora}.";
     }
+
+    /** @return array<string, mixed>|null */
+    public static function usuarioAtual(?Sessao $sessao): ?array
+    {
+        if ($sessao === null) {
+            return null;
+        }
+        $usuarioId = $sessao->get('usuario_id');
+        if (!is_int($usuarioId) && !(is_string($usuarioId) && ctype_digit($usuarioId))) {
+            return null;
+        }
+        $id = (int) $usuarioId;
+        $st = db()->prepare('SELECT * FROM usuario WHERE id = ? AND ativo = 1');
+        $st->execute([$id]);
+        $usuario = $st->fetch();
+        if ($usuario === false) {
+            return null;
+        }
+        $entradaEm = $sessao->get('entrada_em');
+        $alterada = $usuario['senha_alterada_em'];
+        if ($alterada !== null && is_string($entradaEm) && $entradaEm !== '' && (string) $alterada > $entradaEm) {
+            return null;
+        }
+
+        return $usuario;
+    }
+
+    public static function sair(Sessao $sessao): void
+    {
+        $sessao->apagar();
+    }
 }

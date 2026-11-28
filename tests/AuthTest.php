@@ -94,3 +94,64 @@ function test_us005_tentativa_grava_email_ip_ua_resultado(): void
     igual(0, (int) $linha['sucesso']);
     igual('senha', $linha['motivo']);
 }
+
+function test_us004_form_tem_token(): void
+{
+    $sessao = sessaoVazia();
+    $r = (new Http\Roteador(require RAIZ . '/app/rotas.php'))->despachar(
+        new Http\Requisicao('GET', '/login', [], [], [], $sessao)
+    );
+    igual(200, $r->status);
+    contem('name="_csrf"', $r->corpo);
+    contem('name="email"', $r->corpo);
+}
+
+function test_us004_post_sem_csrf_403_e_loga(): void
+{
+    $log = RAIZ . '/storage/logs/php.log';
+    $pos = is_file($log) ? filesize($log) : 0;
+    $r = (new Http\Roteador(require RAIZ . '/app/rotas.php'))->despachar(
+        new Http\Requisicao('POST', '/login', [], ['email' => 'a@saudeamericana.com.br', 'senha' => 'x'], [], sessaoVazia())
+    );
+    igual(403, $r->status);
+    contem('Token inválido', $r->corpo);
+    contem('csrf recusado', substr((string) file_get_contents($log), $pos));
+}
+
+function test_us004_login_regenera_id(): void
+{
+    criarUsuario('regen@saudeamericana.com.br');
+    $vezes = 0;
+    $dados = [];
+    $sessao = new Http\Sessao($dados, static function () use (&$vezes): void {
+        $vezes++;
+    });
+    $token = Services\Csrf::emitir($sessao);
+    $r = (new Http\Roteador(require RAIZ . '/app/rotas.php'))->despachar(new Http\Requisicao(
+        'POST',
+        '/login',
+        [],
+        ['email' => 'regen@saudeamericana.com.br', 'senha' => 'senha1234abcd', '_csrf' => $token],
+        ['REMOTE_ADDR' => '127.0.0.1', 'HTTP_USER_AGENT' => 'teste'],
+        $sessao
+    ));
+    igual(302, $r->status);
+    igual('/', $r->cabecalhos['Location']);
+    confere($vezes >= 1, 'deveria regenerar o id');
+}
+
+function test_us003_login_ok_redireciona_para_hoje(): void
+{
+    criarUsuario('hoje@saudeamericana.com.br', 'diretor');
+    $sessao = sessaoVazia();
+    $token = Services\Csrf::emitir($sessao);
+    $r = (new Http\Roteador(require RAIZ . '/app/rotas.php'))->despachar(new Http\Requisicao(
+        'POST',
+        '/login',
+        [],
+        ['email' => 'hoje@saudeamericana.com.br', 'senha' => 'senha1234abcd', '_csrf' => $token],
+        ['REMOTE_ADDR' => '127.0.0.1', 'HTTP_USER_AGENT' => 'teste'],
+        $sessao
+    ));
+    igual([302, '/'], [$r->status, $r->cabecalhos['Location']]);
+}

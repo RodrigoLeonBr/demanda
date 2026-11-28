@@ -17,3 +17,14 @@ function sessaoVazia(): Sessao
     return new Sessao($dados, static function (): void {
     });
 }
+
+function sessaoDe(int $usuarioId): Sessao
+{
+    $dados = [
+        'usuario_id' => $usuarioId,
+        'entrada_em' => date('Y-m-d H:i:s'),
+        '_csrf' => 'teste',
+    ];
+    return new Sessao($dados, static function (): void {
+    });
+}

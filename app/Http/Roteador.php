@@ -12,11 +12,18 @@ final class Roteador
 
     public function despachar(Requisicao $req): Resposta
     {
-        foreach ($this->rotas as $padrao => [$classe, $acao]) {
+        foreach ($this->rotas as $padrao => $destino) {
+            [$classe, $acao] = $destino;
             [$metodo, $caminho] = explode(' ', $padrao, 2);
             $regex = '#^' . preg_replace('#\{(\w+)\}#', '(?<$1>\d+)', $caminho) . '$#';
             if ($metodo === $req->metodo && preg_match($regex, $req->caminho, $m)) {
                 $parametros = array_map('intval', array_filter($m, 'is_string', ARRAY_FILTER_USE_KEY));
+                if (isset($destino[2]) && is_array($destino[2])) {
+                    $negado = Guarda::autorizar($req, $destino[2], $parametros);
+                    if ($negado !== null) {
+                        return $negado;
+                    }
+                }
                 return (new $classe())->$acao($req, ...$parametros);
             }
         }
