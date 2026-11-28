@@ -10,7 +10,7 @@
 
 **Fontes:** PRD v1.0, `Backlog_Historias_Usuario_SCDA_v1.0.docx` (US-001..075), `docs/analise_telas.md`, CLAUDE.md (decisões do PO).
 
-**Onde estamos (28/11/2026):** Sprint 0 e Sprint 1 concluídas e integradas em `main`. Registro da Sprint 1: `docs/testes/sprint-1.md` (56 testes, 0 falhas). Plano executado: `docs/superpowers/plans/2026-11-28-sprint-1-acesso.md`. `main` está 22 commits à frente de `origin/main`. Próximo passo: escrever `docs/superpowers/plans/2026-11-28-sprint-2-demanda.md` (ainda não existe). Não implementar o núcleo da demanda antes disso.
+**Onde estamos (28/11/2026):** Sprint 0 e Sprint 1 concluídas e integradas em `main`. Registro da Sprint 1: `docs/testes/sprint-1.md` (56 testes, 0 falhas). Próximo passo: executar `docs/superpowers/plans/2026-11-28-sprint-2-demanda.md`. Não implementar o núcleo da demanda fora desse plano. `main` está à frente de `origin/main`; o remoto não foi atualizado.
 
 ---
 
@@ -73,7 +73,7 @@
 
 ## Sprint 2 — Núcleo da demanda
 
-**Plano detalhado:** ainda não escrito. **Status:** próximo passo. Arquivo previsto: `2026-11-28-sprint-2-demanda.md`.
+**Plano detalhado:** `2026-11-28-sprint-2-demanda.md`. **Status:** pronto para executar.
 
 | | |
 |---|---|
