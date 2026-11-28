@@ -1,1 +1,0 @@
-<h1><?= e((string) $bloco['nome']) ?></h1>

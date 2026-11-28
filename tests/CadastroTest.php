@@ -52,3 +52,30 @@ function test_us060_cadastro_grava_movimentacao(): void
     $n->execute([$id]);
     confere((int) $n->fetchColumn() === 1, 'movimentação do e-mail');
 }
+
+function test_us007_bloco_com_demanda_nao_exclui_sugere_desativar(): void
+{
+    $bloco = criarBloco('Com demanda');
+    criarDemanda($bloco, null, 'concluida');
+    contem('Desative em vez de excluir', (string) Services\Blocos::excluir($bloco));
+}
+
+function test_us007_bloco_inativo_fora_das_opcoes(): void
+{
+    $bloco = criarBloco('Inativo');
+    $uid = criarUsuario('srv@inativo.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')->execute([$uid, $bloco, 'edicao']);
+    db()->prepare('UPDATE bloco SET ativo = 0 WHERE id = ?')->execute([$bloco]);
+    $ids = Services\Acesso::blocosVisiveis(['id' => $uid, 'papel' => 'servidor']);
+    confere(!in_array($bloco, $ids, true), 'inativo não entra');
+}
+
+function test_us007_bloco_com_abertas_nao_desativa(): void
+{
+    $bloco = criarBloco('Abertas');
+    criarDemanda($bloco, null, 'entrada');
+    $diretor = criarUsuario('dir@blocos.saudeamericana.com.br', 'diretor');
+    contem('não pode ser desativado', (string) Services\Blocos::salvar($bloco, [
+        'nome' => 'Abertas', 'sigla' => 'Abertas', 'paleta' => 1, 'ativo' => 0,
+    ], $diretor, '127.0.0.1'));
+}
