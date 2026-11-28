@@ -7,6 +7,10 @@ use Http\Roteador;
 
 require dirname(__DIR__) . '/app/bootstrap.php';
 
+$https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+session_set_cookie_params(Http\Sessao::parametrosCookie($https));
+session_start();
+
 try {
     $resposta = (new Roteador(require RAIZ . '/app/rotas.php'))->despachar(Requisicao::doAmbiente());
 } catch (Throwable $erro) {

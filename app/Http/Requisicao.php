@@ -11,6 +11,7 @@ final class Requisicao
         public readonly array $query = [],
         public readonly array $corpo = [],
         public readonly array $servidor = [],
+        public readonly ?Sessao $sessao = null,
     ) {
     }
 
@@ -23,6 +24,7 @@ final class Requisicao
             $_GET,
             $_POST,
             $_SERVER,
+            session_status() === PHP_SESSION_ACTIVE ? Sessao::doAmbiente() : null,
         );
     }
 }
