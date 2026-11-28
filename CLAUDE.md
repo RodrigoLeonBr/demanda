@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado atual
 
-Fase 1 aprovada em 27/11/2026. Já existem o ambiente Docker e o schema (migrações aplicadas no banco `scda`); a aplicação ainda não começou (`public/` vazio). Documentos de especificação:
+Fase 1 aprovada em 27/11/2026. Já existem o ambiente Docker e o schema (migrações aplicadas no banco `scda`); Sprint 0 concluído: bootstrap, roteador, runner de testes, migração 011 e shell visual. Documentos de especificação:
 
 | Arquivo | Conteúdo |
 |---|---|
@@ -29,6 +29,12 @@ Fase 1 aprovada em 27/11/2026. Já existem o ambiente Docker e o schema (migraç
 ```powershell
 docker exec scda-web php database/migrar.php   # aplica pendentes; idempotente
 ```
+
+```powershell
+docker exec scda-web php tests/run.php          # testes: recria scda_test, migra e roda tudo (filtro opcional: ... run.php us011)
+```
+
+Antes de planejar ou implementar, use a skill `scda-dev` (`.claude/skills/scda-dev/SKILL.md`): ela traz a ordem de leitura, os comandos, o padrão de teste e o DoD. Roadmap: `docs/superpowers/plans/2026-11-28-roadmap-fase1.md`.
 
 O executor divide cada arquivo por `;` no fim da linha. DDL no MySQL não é transacional: se uma migração falhar no meio, corrija o banco à mão antes de rodar de novo.
 
