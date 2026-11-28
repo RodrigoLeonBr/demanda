@@ -65,9 +65,10 @@ final class Sessao
         $email = (string) ($req->corpo['email'] ?? '');
         $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
         Redefinicao::pedir($email, $ip, null);
+        $csrf = $sessao !== null ? Csrf::emitir($sessao) : '';
 
         return Resposta::html(View::entrada('senha_pedir', 'Esqueci minha senha', [
-            'csrf' => '',
+            'csrf' => $csrf,
             'msg' => Redefinicao::MSG_PEDIDO,
         ]));
     }

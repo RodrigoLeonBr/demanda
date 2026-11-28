@@ -161,18 +161,33 @@ function test_r1_resposta_igual_email_inexistente(): void
     criarUsuario('existe@saudeamericana.com.br');
     $a = corpoPedido('existe@saudeamericana.com.br');
     $b = corpoPedido('naoexiste@saudeamericana.com.br');
-    igual($a, $b);
+    $norm = static fn (string $html): string => (string) preg_replace(
+        '/name="_csrf" value="[^"]*"/',
+        'name="_csrf" value="NORMALIZADO"',
+        $html
+    );
+    igual($norm($a), $norm($b));
     contem('Se o e-mail estiver cadastrado, enviamos o link de redefinição.', $a);
+    apagarEmlComConteudo('existe@saudeamericana.com.br');
 }
 
 function test_r1_token_expira_30min(): void
 {
+    $dir = RAIZ . '/storage/logs/mail';
+    $antes = is_dir($dir) ? glob($dir . '/*.eml') ?: [] : [];
     $id = criarUsuario('prazo@saudeamericana.com.br');
     Services\Redefinicao::pedir('prazo@saudeamericana.com.br', '127.0.0.1', null);
     $minutos = db()->prepare('SELECT TIMESTAMPDIFF(MINUTE, NOW(), expira_em) FROM redefinicao_senha WHERE usuario_id = ?');
     $minutos->execute([$id]);
     $delta = (int) $minutos->fetchColumn();
     confere($delta >= 29 && $delta <= 30, "delta {$delta}");
+    $depois = is_dir($dir) ? glob($dir . '/*.eml') ?: [] : [];
+    $novos = array_values(array_diff($depois, $antes));
+    confere($novos !== [], 'deveria gravar e-mail');
+    foreach ($novos as $arquivo) {
+        contem('/senha/nova?token=', (string) file_get_contents($arquivo));
+        unlink($arquivo);
+    }
 }
 
 function test_r2_politica_senha(): void
@@ -202,6 +217,19 @@ function test_r2_sessao_anterior_a_troca_cai(): void
     $token = tokenDa($id);
     igual(null, Services\Redefinicao::trocar($token, 'senha1234abcd', 'senha1234abcd'));
     igual(null, Services\Auth::usuarioAtual($antiga));
+}
+
+function apagarEmlComConteudo(string $trecho): void
+{
+    $dir = RAIZ . '/storage/logs/mail';
+    if (!is_dir($dir)) {
+        return;
+    }
+    foreach (glob($dir . '/*.eml') ?: [] as $arquivo) {
+        if (str_contains((string) file_get_contents($arquivo), $trecho)) {
+            unlink($arquivo);
+        }
+    }
 }
 
 function corpoPedido(string $email): string
