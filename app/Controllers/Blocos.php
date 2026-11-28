@@ -28,6 +28,7 @@ final class Blocos
             'diretor' => $diretor,
             'csrf' => $csrf,
             'confirmadoEm' => BlocosService::confirmadoEmFormatado(),
+            'erro' => (string) ($req->query['erro'] ?? ''),
         ], 'blocos'));
     }
 

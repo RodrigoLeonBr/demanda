@@ -78,4 +78,7 @@ function test_us007_bloco_com_abertas_nao_desativa(): void
     contem('não pode ser desativado', (string) Services\Blocos::salvar($bloco, [
         'nome' => 'Abertas', 'sigla' => 'Abertas', 'paleta' => 1, 'ativo' => 0,
     ], $diretor, '127.0.0.1'));
+    $ativo = db()->prepare('SELECT ativo FROM bloco WHERE id = ?');
+    $ativo->execute([$bloco]);
+    igual(1, (int) $ativo->fetchColumn());
 }

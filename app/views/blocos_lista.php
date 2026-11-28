@@ -1,7 +1,10 @@
 <?php
-/** @var list<array<string,mixed>> $blocos @var bool $diretor @var string $csrf @var string|null $confirmadoEm */
+/** @var list<array<string,mixed>> $blocos @var bool $diretor @var string $csrf @var string|null $confirmadoEm @var string $erro */
 ?>
 <h1>Blocos</h1>
+<?php if ($erro !== ''): ?>
+<p class="alerta" role="alert"><?= e($erro) ?></p>
+<?php endif ?>
 <?php if ($confirmadoEm !== null): ?>
 <p>Lista confirmada em <?= e($confirmadoEm) ?></p>
 <?php endif ?>
