@@ -49,6 +49,7 @@
     });
 
     lista.addEventListener('dragover', function (e) {
+      if (!arrastando) { return; }
       e.preventDefault();
       var alvo = e.target.closest('.item-painel');
       if (!alvo || alvo === arrastando) { return; }
