@@ -124,6 +124,7 @@ function test_admin_so_tem_cadastros(): void
     contem('>Usuários', $html);
     contem('>Blocos', $html);
     contem('>Pessoas e órgãos', $html);
-    confere(!str_contains($html, 'Operação'), 'hub sem operação');
+    contem('Operação', $html);
+    contem('Integrações', $html);
     confere(!str_contains($html, 'style="'), 'sem style inline');
 }

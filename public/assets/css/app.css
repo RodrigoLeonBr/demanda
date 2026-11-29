@@ -176,9 +176,9 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
 .selo-status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
   background: var(--info-fundo); color: var(--info-texto); border: 1px solid var(--info-borda); }
 .dados-demanda { display: grid; gap: 6px; margin: 0 0 16px; }
-.dados-demanda div { display: flex; gap: 8px; }
+.dados-demanda div { display: flex; gap: 8px; min-width: 0; }
 .dados-demanda dt { flex: 0 0 96px; font-size: 13.5px; color: var(--texto-sec); }
-.dados-demanda dd { margin: 0; }
+.dados-demanda dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 @media (min-width: 768px) {
   .dados-demanda { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dados-demanda div { flex-direction: column; gap: 2px; }
