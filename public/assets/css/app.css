@@ -8,7 +8,7 @@ a { color: var(--acao-texto); }
 a:hover { color: var(--acao-texto-hover); }
 :focus-visible { outline: 3px solid var(--acao-borda); outline-offset: 2px; }
 [hidden] { display: none !important; }
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; clip-path: inset(50%); }
 
 .pular { position: absolute; left: -9999px; }
 .pular:focus { left: 8px; top: 8px; z-index: 10; background: var(--superficie); padding: 8px 12px; }
@@ -63,11 +63,12 @@ a:hover { color: var(--acao-texto-hover); }
 .campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .campo input:not([type="radio"]):not([type="checkbox"]), .campo select, .campo textarea {
   width: 100%; padding: 8px 12px; border: 1px solid var(--campo-borda); border-radius: var(--raio);
-  background: var(--superficie); color: var(--texto); font: inherit; }
-.campo input:not([type="radio"]):not([type="checkbox"]), .campo select, .botao { min-height: var(--toque); font: inherit; }
+  background: var(--superficie); color: var(--texto); font: inherit; min-height: var(--toque); }
+.botao { min-height: var(--toque); font: inherit; }
 .campo textarea { min-height: 88px; }
 input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--acao); }
 .botao { display: inline-flex; align-items: center; justify-content: center; padding: 0 16px; border: 0; border-radius: var(--raio); background: var(--acao); color: var(--sobre-escuro); font-weight: 700; text-decoration: none; }
+.botao:hover { color: var(--sobre-escuro); }
 .alerta { background: var(--critico-fundo); color: var(--critico-texto); border: 1px solid var(--critico-borda); border-radius: var(--raio); padding: 10px 12px; }
 .tabela { width: 100%; border-collapse: collapse; }
 .tabela th, .tabela td { text-align: left; padding: 8px; border-bottom: 1px solid var(--divisor); }
@@ -124,6 +125,7 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
 .segmentado input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .segmentado label:has(input:checked) { background: var(--acao); color: var(--sobre-escuro); }
 .segmentado label:has(input:focus-visible) { outline: 3px solid var(--acao-borda); outline-offset: -3px; }
+.segmentado label:has(input:checked:focus-visible) { outline-color: var(--sobre-escuro); outline-offset: -5px; }
 
 /* Filtros */
 .form-filtros { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; margin-bottom: 16px; }
@@ -131,10 +133,11 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
 .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 16px; }
 .chips a { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 14px; border: 1px solid var(--borda); border-radius: 999px;
   background: var(--superficie); color: var(--texto-2); font-weight: 600; text-decoration: none; }
+.chips a:hover { border-color: var(--acao-borda); }
 .chips a[aria-current="page"] { background: var(--acao); border-color: var(--acao); color: var(--sobre-escuro); }
 
 @media (min-width: 1024px) {
   .conteudo { width: 100%; margin-inline: auto; }
-  .campo, .form-captura .segmentado { max-width: 640px; }
+  .campo { max-width: 640px; }
   .form-filtros .campo { max-width: none; }
 }
