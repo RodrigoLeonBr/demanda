@@ -30,12 +30,7 @@ $mostrarMatriz = !$novo && $papel !== 'diretor';
 <option value="consulta"<?= $papel === 'consulta' ? ' selected' : '' ?>>Consulta</option>
 </select>
 </div>
-<div class="campo">
-<label>
-<input type="checkbox" name="ativo" value="1"<?= (int) ($usuario['ativo'] ?? 1) === 1 ? ' checked' : '' ?>>
-Ativo
-</label>
-</div>
+<p><label class="opcao-linha"><input type="checkbox" name="ativo" value="1"<?= (int) ($usuario['ativo'] ?? 1) === 1 ? ' checked' : '' ?>> Usuário ativo</label></p>
 <?php if ($mostrarMatriz): ?>
 <h2>Permissão por bloco</h2>
 <div class="cartao">
@@ -56,12 +51,12 @@ $nivelAtual = $matriz[$bid] ?? 'nenhum';
 <td><?= e((string) $bloco['nome']) ?></td>
 <td>
 <div class="campo">
-<label for="matriz-<?= $bid ?>">Acesso em <?= e((string) $bloco['nome']) ?></label>
+<label class="sr-only" for="matriz-<?= $bid ?>">Acesso em <?= e((string) $bloco['nome']) ?></label>
 <select id="matriz-<?= $bid ?>" name="matriz[<?= $bid ?>]">
-<option value="nenhum"<?= $nivelAtual === 'nenhum' ? ' selected' : '' ?>>nenhum</option>
-<option value="leitura"<?= $nivelAtual === 'leitura' ? ' selected' : '' ?>>leitura</option>
+<option value="nenhum"<?= $nivelAtual === 'nenhum' ? ' selected' : '' ?>>Nenhum</option>
+<option value="leitura"<?= $nivelAtual === 'leitura' ? ' selected' : '' ?>>Leitura</option>
 <?php if ($papel !== 'consulta'): ?>
-<option value="edicao"<?= $nivelAtual === 'edicao' ? ' selected' : '' ?>>edicao</option>
+<option value="edicao"<?= $nivelAtual === 'edicao' ? ' selected' : '' ?>>Edição</option>
 <?php endif ?>
 </select>
 </div>
@@ -78,7 +73,7 @@ $nivelAtual = $matriz[$bid] ?? 'nenhum';
 <?php if (!$novo): ?>
 <form method="post" action="/usuarios/<?= (int) $usuario['id'] ?>/redefinir">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
-<button type="submit" class="botao">Enviar link de redefinição de senha</button>
+<button type="submit" class="botao-sec">Enviar link de redefinição de senha</button>
 </form>
 <?php endif ?>
 <p><a href="/usuarios">Voltar à lista</a></p>

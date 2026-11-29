@@ -9,40 +9,34 @@
 <p>Lista confirmada em <?= e($confirmadoEm) ?></p>
 <?php endif ?>
 <?php if ($diretor): ?>
-<p>
-<form method="post" action="/blocos/confirmar" class="form-inline">
+<form method="post" action="/blocos/confirmar" class="botoes">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <button type="submit" class="botao">Confirmar lista de blocos</button>
 </form>
-</p>
 <?php endif ?>
 <div class="cartao">
-<table class="tabela">
+<table class="tabela tabela-cartoes">
 <thead>
 <tr>
 <th>Nome</th>
 <th>Sigla</th>
-<th>Paleta</th>
+<th>Cor</th>
 <?php if ($diretor): ?>
-<th></th>
+<th><span class="sr-only">Ações</span></th>
 <?php endif ?>
 </tr>
 </thead>
 <tbody>
 <?php foreach ($blocos as $b): ?>
-<?php
-$paleta = $b['paleta'] !== null ? (int) $b['paleta'] : 0;
-$classeBloco = $paleta >= 1 && $paleta <= 12 ? 'bloco-' . $paleta : 'bloco-0';
-?>
 <tr>
-<td><a href="/blocos/<?= (int) $b['id'] ?>"><?= e((string) $b['nome']) ?></a></td>
-<td><?= e((string) ($b['sigla'] ?? '')) ?></td>
-<td><span class="chip-bloco <?= e($classeBloco) ?>"><?= e((string) ($b['sigla'] ?? $b['nome'])) ?></span></td>
+<td data-rotulo="Nome"><a href="/blocos/<?= (int) $b['id'] ?>"><?= e((string) $b['nome']) ?></a></td>
+<td data-rotulo="Sigla"><?= e((string) ($b['sigla'] ?? '')) ?></td>
+<td data-rotulo="Cor"><span class="chip-bloco <?= e(Services\Blocos::classePaleta($b['paleta'] ?? null)) ?>"><?= e((string) ($b['sigla'] ?? $b['nome'])) ?></span></td>
 <?php if ($diretor): ?>
-<td>
-<form method="post" action="/blocos/<?= (int) $b['id'] ?>/excluir">
+<td data-rotulo="">
+<form method="post" action="/blocos/<?= (int) $b['id'] ?>/excluir" data-confirmar="Excluir o bloco <?= e((string) $b['nome']) ?>? Não dá para desfazer.">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
-<button type="submit" class="botao botao-secundario">Excluir</button>
+<button type="submit" class="botao-perigo">Excluir</button>
 </form>
 </td>
 <?php endif ?>

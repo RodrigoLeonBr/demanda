@@ -45,7 +45,7 @@ $tipo = $editando ? (string) $pessoa['tipo'] : 'externo';
 <?php if ($editando && (int) ($pessoa['ativo'] ?? 1) === 1): ?>
 <form method="post" action="/pessoas/<?= (int) $pessoa['id'] ?>">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
-<button type="submit" name="desativar" value="1" class="botao botao-secundario">Desativar</button>
+<button type="submit" name="desativar" value="1" class="botao-sec">Desativar</button>
 </form>
 <?php endif ?>
 <p><a href="/pessoas">Voltar à lista</a></p>

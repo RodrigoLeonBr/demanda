@@ -214,3 +214,50 @@ function test_l25_subtarefa_valida_esforco_e_responsavel(): void
     confere($falhou(['responsavel_id' => '999999']), 'responsável inexistente recusado');
     confere(!$falhou(['esforco_min' => '20', 'responsavel_id' => (string) $dir['id']]), 'esforço 20 grava');
 }
+
+function test_l25_excluir_pede_confirmacao_e_tem_estilo_de_perigo(): void
+{
+    $dir = criarUsuario('perigo@l25.saudeamericana.com.br', 'diretor');
+    Services\Pessoas::criar(['nome' => 'Órgão L25', 'tipo' => 'externo'], $dir, '127.0.0.1');
+    foreach (['/blocos', '/pessoas'] as $caminho) {
+        $html = htmlL25($caminho, $dir);
+        contem('data-confirmar="', $html);
+        contem('class="botao-perigo"', $html);
+        contem('class="tabela tabela-cartoes"', $html);
+        confere(!str_contains($html, 'botao-secundario'), "classe inexistente em {$caminho}");
+        confere(!str_contains($html, '<th></th>'), "cabeçalho vazio em {$caminho}");
+    }
+}
+
+function test_l25_usuarios_em_cartoes_com_papel_legivel(): void
+{
+    $dir = criarUsuario('papel@l25.saudeamericana.com.br', 'diretor');
+    $html = htmlL25('/usuarios', $dir);
+    contem('class="tabela tabela-cartoes"', $html);
+    contem('>Diretor<', $html);
+    confere(!str_contains($html, '>diretor<'), 'papel cru');
+}
+
+function test_l25_editar_usuario_rotulos_e_botao_secundario(): void
+{
+    $dir = criarUsuario('edu@l25.saudeamericana.com.br', 'diretor');
+    $alvo = criarUsuario('alvo@l25.saudeamericana.com.br', 'servidor');
+    $html = htmlL25('/usuarios/' . $alvo, $dir);
+    contem('>Edição<', $html);
+    contem('class="sr-only"', $html);
+    contem('class="botao-sec">Enviar link de redefinição de senha', $html);
+    contem('class="opcao-linha"><input type="checkbox" name="ativo"', $html);
+}
+
+function test_l25_pessoas_filtro_em_chips_e_aviso_informativo(): void
+{
+    $dir = criarUsuario('chips@l25.saudeamericana.com.br', 'diretor');
+    // Http\Requisicao não separa a query do caminho: a query vai no 3º argumento.
+    $html = roteadorL25()->despachar(
+        new Http\Requisicao('GET', '/pessoas', ['tipo' => 'externo'], [], [], sessaoDe($dir))
+    )->corpo;
+    contem('<ul class="chips">', $html);
+    contem('href="/pessoas?tipo=externo" aria-current="page"', $html);
+    contem('class="aviso-info"', $html);
+    confere(!str_contains($html, 'class="alerta" role="status"'), 'LGPD com estilo de erro');
+}

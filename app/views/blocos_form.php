@@ -29,12 +29,7 @@ $paleta = $bloco['paleta'] !== null ? (int) $bloco['paleta'] : 1;
 <?php endfor ?>
 </select>
 </div>
-<div class="campo">
-<label>
-<input type="checkbox" name="ativo" value="1"<?= (int) ($bloco['ativo'] ?? 1) === 1 ? ' checked' : '' ?>>
-Ativo
-</label>
-</div>
+<p><label class="opcao-linha"><input type="checkbox" name="ativo" value="1"<?= (int) ($bloco['ativo'] ?? 1) === 1 ? ' checked' : '' ?>> Bloco ativo</label></p>
 <button type="submit" class="botao">Salvar</button>
 </form>
 <?php else: ?>
