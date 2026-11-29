@@ -168,6 +168,27 @@ final class Pessoas
         return $row === false ? null : $row;
     }
 
+    /** @return list<array{id:int,nome:string}> */
+    public static function sugerir(string $termo): array
+    {
+        $termo = trim($termo);
+        if (mb_strlen($termo) < 3) {
+            return [];
+        }
+        $escapado = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $termo);
+        $like = '%' . $escapado . '%';
+        $st = db()->prepare(
+            'SELECT id, nome FROM pessoa_orgao WHERE ativo = 1 AND nome LIKE ? ESCAPE \'\\\\\' ORDER BY nome, id LIMIT 8'
+        );
+        $st->execute([$like]);
+        $linhas = [];
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $linhas[] = ['id' => (int) $row['id'], 'nome' => (string) $row['nome']];
+        }
+
+        return $linhas;
+    }
+
     private static function tipoValido(string $tipo): string
     {
         return $tipo === 'interno' ? 'interno' : 'externo';

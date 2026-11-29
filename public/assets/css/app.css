@@ -65,3 +65,21 @@ a:hover { color: var(--acao-texto-hover); }
 .alerta { background: var(--critico-fundo); color: var(--critico-texto); border: 1px solid var(--critico-borda); border-radius: var(--raio); padding: 10px 12px; }
 .tabela { width: 100%; border-collapse: collapse; }
 .tabela th, .tabela td { text-align: left; padding: 8px; border-bottom: 1px solid var(--divisor); }
+
+.acao-vencida { color: var(--atrasado-texto); }
+.form-captura textarea { width: 100%; min-height: 88px; padding: 8px 12px; border: 1px solid var(--campo-borda); border-radius: var(--raio); font: inherit; background: var(--superficie); color: var(--texto); }
+.opcao-linha { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; min-height: var(--toque); }
+.botao-sec { min-height: var(--toque); padding: 0 12px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); color: var(--texto); font: inherit; font-weight: 600; cursor: pointer; }
+.atalhos-prazo { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
+.atalho-data { min-height: var(--toque); padding: 0 12px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); font: inherit; cursor: pointer; }
+.sugestoes { list-style: none; margin: 4px 0 0; padding: 0; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); }
+.sugestoes button { width: 100%; min-height: var(--toque); border: 0; background: transparent; text-align: left; padding: 0 12px; font: inherit; cursor: pointer; }
+.trilha-status ol { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 16px; }
+.trilha-status li { padding: 6px 10px; border-radius: var(--raio); border: 1px solid var(--borda); font-size: 13px; color: var(--texto-sec); }
+.trilha-status [aria-current="step"] { border-color: var(--acao); color: var(--acao-texto); font-weight: 700; }
+.secao-detalhe { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--divisor); }
+.lista-subtarefas { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.form-inline { display: inline; }
+.linha-do-tempo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.linha-do-tempo li { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--divisor); font-size: 14px; }
+.timeline-quando { font-weight: 600; }

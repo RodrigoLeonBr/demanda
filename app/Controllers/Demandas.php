@@ -6,9 +6,14 @@ namespace Controllers;
 use Http\Requisicao;
 use Http\Resposta;
 use Http\View;
+use Services\Acesso;
 use Services\Auth;
 use Services\Blocos as BlocosService;
+use Services\Csrf;
 use Services\Demandas as DemandasService;
+use Services\Pessoas as PessoasService;
+use Services\StatusDemanda;
+use Services\Subtarefas as SubtarefasService;
 
 final class Demandas
 {
@@ -89,5 +94,304 @@ final class Demandas
             'usuario' => $usuario,
             'sessao' => $req->sessao,
         ], 'demandas'));
+    }
+
+    public function nova(Requisicao $req): Resposta
+    {
+        return $this->renderFormularioCaptura($req, []);
+    }
+
+    public function criar(Requisicao $req): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
+        $entrada = $this->entradaCaptura($req);
+        try {
+            $resultado = DemandasService::criar($entrada, $usuario, $ip);
+        } catch (\InvalidArgumentException $e) {
+            return $this->renderFormularioCaptura($req, [
+                'entrada' => $entrada,
+                'erro' => $e->getMessage(),
+            ]);
+        }
+
+        if ($resultado['id'] === null && ($resultado['aviso'] ?? '') === DemandasService::MSG_DUPLICADO) {
+            return $this->renderFormularioCaptura($req, [
+                'entrada' => $entrada,
+                'duplicado' => true,
+                'aviso' => DemandasService::MSG_DUPLICADO,
+            ]);
+        }
+
+        if ($resultado['id'] !== null) {
+            return Resposta::redirecionar('/demandas/' . $resultado['id']);
+        }
+
+        return $this->renderFormularioCaptura($req, ['entrada' => $entrada]);
+    }
+
+    public function ver(Requisicao $req, int $id): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
+        $st = db()->prepare('SELECT id FROM demanda WHERE id = ?');
+        $st->execute([$id]);
+        if ($st->fetch() === false) {
+            return Resposta::html(View::pagina('erros/404', 'Página não encontrada'), 404);
+        }
+
+        $demanda = DemandasService::porId($id, $usuario, $ip);
+        if ($demanda === null) {
+            return Resposta::html(View::entrada('erros/403', 'Sem permissão'), 403);
+        }
+
+        $podeEditar = Acesso::podeEditar($usuario, (int) $demanda['bloco_id']);
+        $csrf = $req->sessao !== null ? Csrf::emitir($req->sessao) : '';
+        $destinos = StatusDemanda::destinos((string) $demanda['status']);
+        $subtarefas = $this->subtarefasDaDemanda($id);
+        $resumoSub = $this->resumoSubtarefas($subtarefas);
+        $timeline = $this->linhaDoTempo($id);
+        $pessoas = PessoasService::listar(null);
+        $hoje = (new \DateTimeImmutable('today', new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
+
+        return Resposta::html(View::pagina('demandas_detalhe', (string) $demanda['titulo'], [
+            'demanda' => $demanda,
+            'destinos' => $destinos,
+            'subtarefas' => $subtarefas,
+            'resumoSub' => $resumoSub,
+            'timeline' => $timeline,
+            'pessoas' => $pessoas,
+            'podeEditar' => $podeEditar,
+            'csrf' => $csrf,
+            'erro' => (string) ($req->query['erro'] ?? ''),
+            'aviso' => (string) ($req->query['aviso'] ?? ''),
+            'hoje' => $hoje,
+            'statusRotulos' => [
+                'entrada' => 'Entrada',
+                'triagem' => 'Triagem',
+                'em_execucao' => 'Em execução',
+                'aguardando_terceiros' => 'Aguardando terceiros',
+                'em_revisao' => 'Em revisão',
+                'concluida' => 'Concluída',
+                'arquivada' => 'Arquivada',
+            ],
+            'usuario' => $usuario,
+            'sessao' => $req->sessao,
+        ], 'demandas'));
+    }
+
+    public function salvar(Requisicao $req, int $id): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
+        $entrada = $req->corpo;
+        if (($entrada['feito'] ?? 0) == 1) {
+            $entrada['feito'] = 1;
+        }
+        try {
+            $resultado = DemandasService::atualizar($id, $entrada, $usuario, $ip);
+        } catch (\InvalidArgumentException $e) {
+            return Resposta::redirecionar('/demandas/' . $id . '?erro=' . rawurlencode($e->getMessage()));
+        }
+
+        $destino = '/demandas/' . $id;
+        if (($resultado['aviso'] ?? '') !== null && $resultado['aviso'] !== '') {
+            $destino .= '?aviso=' . rawurlencode((string) $resultado['aviso']);
+        }
+
+        return Resposta::redirecionar($destino);
+    }
+
+    public function novaSubtarefa(Requisicao $req, int $id): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
+        try {
+            SubtarefasService::adicionar($id, $req->corpo, $usuario, $ip);
+        } catch (\InvalidArgumentException $e) {
+            return Resposta::redirecionar('/demandas/' . $id . '?erro=' . rawurlencode($e->getMessage()));
+        }
+
+        return Resposta::redirecionar('/demandas/' . $id);
+    }
+
+    public function concluirSubtarefa(Requisicao $req, int $id, int $sub): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
+        $st = db()->prepare('SELECT demanda_id FROM subtarefa WHERE id = ?');
+        $st->execute([$sub]);
+        $row = $st->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false || (int) $row['demanda_id'] !== $id) {
+            return Resposta::redirecionar('/demandas/' . $id . '?erro=' . rawurlencode('Subtarefa não encontrada.'));
+        }
+
+        try {
+            SubtarefasService::concluir($sub, $usuario, $ip);
+        } catch (\InvalidArgumentException $e) {
+            return Resposta::redirecionar('/demandas/' . $id . '?erro=' . rawurlencode($e->getMessage()));
+        }
+
+        return Resposta::redirecionar('/demandas/' . $id);
+    }
+
+    public function novoSolicitante(Requisicao $req): Resposta
+    {
+        $autor = Auth::usuarioAtual($req->sessao);
+        if ($autor === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $tipo = (string) ($req->corpo['tipo'] ?? '');
+        if ($tipo !== 'interno' && $tipo !== 'externo') {
+            return new Resposta(422, 'Tipo inválido.', ['Content-Type' => 'text/plain; charset=utf-8']);
+        }
+
+        $nome = trim((string) ($req->corpo['nome'] ?? ''));
+        if ($nome === '') {
+            return new Resposta(422, 'Nome é obrigatório.', ['Content-Type' => 'text/plain; charset=utf-8']);
+        }
+
+        $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
+        $id = PessoasService::criar(['nome' => $nome, 'tipo' => $tipo], (int) $autor['id'], $ip);
+
+        return Resposta::json(['id' => $id, 'nome' => $nome]);
+    }
+
+    /** @param array<string,mixed> $extras */
+    private function renderFormularioCaptura(Requisicao $req, array $extras): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $diretor = ($usuario['papel'] ?? '') === 'diretor';
+        $blocos = BlocosService::listarPara($usuario);
+        $tipos = db()->query('SELECT id, nome FROM tipo_demanda WHERE ativo = 1 ORDER BY ordem, nome')->fetchAll(\PDO::FETCH_ASSOC);
+        $csrf = $req->sessao !== null ? Csrf::emitir($req->sessao) : '';
+        $entrada = (array) ($extras['entrada'] ?? []);
+
+        return Resposta::html(View::pagina('demandas_form', 'Capturar demanda', array_merge([
+            'origens' => [
+                '1doc' => '1DOC',
+                'email' => 'E-mail',
+                'whatsapp' => 'WhatsApp',
+                'presencial' => 'Presencial/Verbal',
+                'reuniao' => 'Reunião',
+                'interno' => 'Interno',
+                'outro' => 'Outro',
+            ],
+            'blocos' => $blocos,
+            'tipos' => $tipos,
+            'diretor' => $diretor,
+            'csrf' => $csrf,
+            'entrada' => $entrada,
+            'erro' => (string) ($extras['erro'] ?? ''),
+            'aviso' => (string) ($extras['aviso'] ?? ''),
+            'duplicado' => (bool) ($extras['duplicado'] ?? false),
+            'usuario' => $usuario,
+            'sessao' => $req->sessao,
+        ], []), 'demandas'));
+    }
+
+    /** @return array<string,mixed> */
+    private function entradaCaptura(Requisicao $req): array
+    {
+        $corpo = $req->corpo;
+
+        return [
+            'titulo' => (string) ($corpo['titulo'] ?? ''),
+            'canal_origem' => (string) ($corpo['canal_origem'] ?? ''),
+            'referencia_origem' => (string) ($corpo['referencia_origem'] ?? ''),
+            'prazo_status' => (string) ($corpo['prazo_status'] ?? ''),
+            'prazo_data' => (string) ($corpo['prazo_data'] ?? ''),
+            'proxima_acao' => (string) ($corpo['proxima_acao'] ?? ''),
+            'proxima_acao_data' => (string) ($corpo['proxima_acao_data'] ?? ''),
+            'bloco_id' => $corpo['bloco_id'] ?? '',
+            'esforco_estimado_min' => $corpo['esforco_estimado_min'] ?? '',
+            'confirmar_duplicidade' => (int) ($corpo['confirmar_duplicidade'] ?? 0),
+        ];
+    }
+
+    /** @return list<array<string,mixed>> */
+    private function subtarefasDaDemanda(int $demandaId): array
+    {
+        $st = db()->prepare('SELECT * FROM subtarefa WHERE demanda_id = ? ORDER BY ordem, id');
+
+        $st->execute([$demandaId]);
+
+        return $st->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * @param list<array<string,mixed>> $subtarefas
+     * @return array{feitas:int,total:int,minutos:int}
+     */
+    private function resumoSubtarefas(array $subtarefas): array
+    {
+        $feitas = 0;
+        $total = 0;
+        $minutos = 0;
+        foreach ($subtarefas as $sub) {
+            $status = (string) ($sub['status'] ?? '');
+            if ($status === 'cancelada') {
+                continue;
+            }
+            $total++;
+            if ($status === 'concluida') {
+                $feitas++;
+                continue;
+            }
+            $minutos += (int) ($sub['esforco_min'] ?? 0);
+        }
+
+        return ['feitas' => $feitas, 'total' => $total, 'minutos' => $minutos];
+    }
+
+    /** @return list<array<string,mixed>> */
+    private function linhaDoTempo(int $demandaId): array
+    {
+        $st = db()->prepare(
+            "SELECT m.*, u.nome AS usuario_nome
+             FROM movimentacao m
+             LEFT JOIN usuario u ON u.id = m.usuario_id
+             WHERE (m.entidade = 'demanda' AND m.entidade_id = ?)
+                OR (m.entidade = 'subtarefa' AND m.entidade_id IN (
+                    SELECT id FROM subtarefa WHERE demanda_id = ?
+                ))
+             ORDER BY m.criado_em DESC"
+        );
+        $st->execute([$demandaId, $demandaId]);
+        $linhas = [];
+        $fuso = new \DateTimeZone('America/Sao_Paulo');
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $dt = new \DateTimeImmutable((string) $row['criado_em'], new \DateTimeZone('UTC'));
+            $dt = $dt->setTimezone($fuso);
+            $row['quando'] = $dt->format('d/m/Y H:i');
+            $linhas[] = $row;
+        }
+
+        return $linhas;
     }
 }

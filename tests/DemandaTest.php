@@ -395,3 +395,27 @@ function test_us018_concluir_com_pendentes_avisa(): void
     $st->execute([$demanda]);
     igual('concluida', $st->fetchColumn());
 }
+
+function test_us011_formulario_mostra_quatro_campos(): void
+{
+    $id = criarUsuario('dir@form.saudeamericana.com.br', 'diretor');
+    $html = (new Http\Roteador(require RAIZ . '/app/rotas.php'))->despachar(
+        new Http\Requisicao('GET', '/demandas/nova', [], [], [], sessaoDe($id))
+    )->corpo;
+    contem('>Título', $html);
+    contem('>Origem', $html);
+    contem('Próxima ação (até 30 min)', $html);
+    contem('Registrar demanda', $html);
+    contem('Mais campos', $html);
+    confere(!str_contains($html, 'style="'), 'sem style inline');
+    contem('/assets/js/captura.js', $html);
+}
+
+function test_us021_tres_caracteres_sugerem_pessoa(): void
+{
+    $diretor = criarUsuario('dir@sug.saudeamericana.com.br', 'diretor');
+    Services\Pessoas::criar(['nome' => 'Hospital Municipal', 'tipo' => 'externo'], $diretor, '127.0.0.1');
+    igual([], Services\Pessoas::sugerir('Ho'));
+    $sugestoes = Services\Pessoas::sugerir('Hos');
+    contem('Hospital Municipal', $sugestoes[0]['nome'] ?? '');
+}

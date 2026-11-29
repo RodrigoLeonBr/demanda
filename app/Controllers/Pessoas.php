@@ -131,6 +131,13 @@ final class Pessoas
         return Resposta::redirecionar('/pessoas/' . $id);
     }
 
+    public function sugerir(Requisicao $req): Resposta
+    {
+        $q = (string) ($req->query['q'] ?? '');
+
+        return Resposta::json(PessoasService::sugerir($q));
+    }
+
     public function excluir(Requisicao $req, int $id): Resposta
     {
         $autor = Auth::usuarioAtual($req->sessao);
