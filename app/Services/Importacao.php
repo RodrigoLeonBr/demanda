@@ -6,14 +6,17 @@ namespace Services;
 final class Importacao
 {
     private const ENDPOINT = '/api/v1/documentos/importar';
+    private const MSG_INVALIDO = 'Documento inválido.';
+    private const MSG_SEM_DIRETOR = 'Não há diretor para receber a importação.';
 
-    /** @return array{status: int, corpo: array<string, string>} */
+    /** @return array{status: int, corpo: array<string, int|string>} */
     public static function receber(string $bruto, array $servidor): array
     {
         $ip = (string) ($servidor['REMOTE_ADDR'] ?? '');
         $chave = env('API_CHAVE');
         $segredo = env('API_SEGREDO');
         $naoAutorizado = ['status' => 401, 'corpo' => ['erro' => 'Não autorizado.']];
+        $invalido = ['status' => 422, 'corpo' => ['erro' => self::MSG_INVALIDO]];
 
         if ($chave === null || $chave === '' || $segredo === null || $segredo === '') {
             self::registrarLog($ip, 401, 'chave');
@@ -36,16 +39,148 @@ final class Importacao
             return $naoAutorizado;
         }
 
-        self::registrarLog($ip, 501, 'incompleta');
+        $dados = json_decode($bruto, true);
+        if (!is_array($dados)) {
+            self::registrarLog($ip, 422, self::MSG_INVALIDO);
 
-        return ['status' => 501, 'corpo' => ['erro' => 'Importação incompleta.']];
+            return $invalido;
+        }
+
+        $titulo = trim((string) ($dados['titulo'] ?? ''));
+        $nomeArquivo = trim((string) ($dados['nome_arquivo'] ?? ''));
+        $conteudoB64 = (string) ($dados['conteudo_base64'] ?? '');
+        $texto = (string) ($dados['texto'] ?? '');
+        $blocoBruto = $dados['bloco_id'] ?? null;
+
+        $bytes = base64_decode($conteudoB64, true);
+        if ($bytes === false || $bytes === '') {
+            self::registrarLog($ip, 422, self::MSG_INVALIDO);
+
+            return $invalido;
+        }
+
+        $tmp = tempnam(sys_get_temp_dir(), 'scda-import');
+        if ($tmp === false) {
+            self::registrarLog($ip, 422, self::MSG_INVALIDO);
+
+            return $invalido;
+        }
+
+        try {
+            if (file_put_contents($tmp, $bytes) === false) {
+                self::registrarLog($ip, 422, self::MSG_INVALIDO);
+
+                return $invalido;
+            }
+
+            try {
+                Armazenamento::aceitar($tmp, $nomeArquivo !== '' ? $nomeArquivo : 'arquivo.bin');
+            } catch (\InvalidArgumentException) {
+                self::registrarLog($ip, 422, self::MSG_INVALIDO);
+
+                return $invalido;
+            }
+
+            $stDir = db()->prepare(
+                "SELECT id, papel FROM usuario WHERE papel = 'diretor' AND ativo = 1 ORDER BY id ASC LIMIT 1"
+            );
+            $stDir->execute();
+            $diretor = $stDir->fetch(\PDO::FETCH_ASSOC);
+            if ($diretor === false) {
+                self::registrarLog($ip, 422, self::MSG_SEM_DIRETOR);
+
+                return ['status' => 422, 'corpo' => ['erro' => self::MSG_SEM_DIRETOR]];
+            }
+
+            $entradaDemanda = [
+                'titulo' => $titulo,
+                'canal_origem' => 'outro',
+                'prazo_status' => 'a_definir',
+            ];
+
+            if ($blocoBruto !== null && $blocoBruto !== '') {
+                $blocoId = (int) $blocoBruto;
+                $stBloco = db()->prepare('SELECT 1 FROM bloco WHERE id = ? AND ativo = 1');
+                $stBloco->execute([$blocoId]);
+                if ($stBloco->fetchColumn() === false) {
+                    self::registrarLog($ip, 422, self::MSG_INVALIDO);
+
+                    return $invalido;
+                }
+                $entradaDemanda['bloco_id'] = $blocoId;
+            }
+
+            try {
+                $criado = Demandas::criar($entradaDemanda, $diretor, $ip);
+            } catch (\InvalidArgumentException) {
+                self::registrarLog($ip, 422, self::MSG_INVALIDO);
+
+                return $invalido;
+            }
+
+            $demandaId = $criado['id'] ?? null;
+            if ($demandaId === null) {
+                self::registrarLog($ip, 422, self::MSG_INVALIDO);
+
+                return $invalido;
+            }
+            $demandaId = (int) $demandaId;
+
+            try {
+                $documentoId = Armazenamento::gravar($demandaId, [
+                    'name' => $nomeArquivo !== '' ? $nomeArquivo : 'arquivo.bin',
+                    'type' => '',
+                    'tmp_name' => $tmp,
+                    'error' => UPLOAD_ERR_OK,
+                    'size' => strlen($bytes),
+                ], $diretor);
+            } catch (\Throwable) {
+                self::registrarLog($ip, 422, self::MSG_INVALIDO);
+
+                return $invalido;
+            }
+
+            $hashSha256 = hash('sha256', $bytes);
+            db()->prepare('UPDATE documento SET hash_sha256 = ? WHERE id = ?')
+                ->execute([$hashSha256, $documentoId]);
+
+            db()->prepare(
+                'INSERT INTO documento_indice (documento_id, texto_extraido, indexado_em) VALUES (?,?, NOW())'
+            )->execute([$documentoId, $texto]);
+
+            self::registrarLog($ip, 201, 'criado', $hashSha256, $documentoId);
+
+            return [
+                'status' => 201,
+                'corpo' => [
+                    'id' => $documentoId,
+                    'demanda_id' => $demandaId,
+                ],
+            ];
+        } finally {
+            if (is_file($tmp)) {
+                unlink($tmp);
+            }
+        }
     }
 
-    private static function registrarLog(string $ip, int $status, string $mensagem): void
-    {
+    private static function registrarLog(
+        string $ip,
+        int $status,
+        string $mensagem,
+        ?string $hashPayload = null,
+        ?int $documentoId = null,
+    ): void {
         db()->prepare(
             'INSERT INTO importacao_log (endpoint, ip, status_http, hash_payload, documento_id, mensagem)
-             VALUES (?, ?, ?, NULL, NULL, ?)',
-        )->execute([self::ENDPOINT, $ip !== '' ? $ip : null, $status, $mensagem]);
+             VALUES (?, ?, ?, ?, ?, ?)',
+        )->execute([
+            self::ENDPOINT,
+            $ip !== '' ? $ip : null,
+            $status,
+            $hashPayload,
+            $documentoId,
+            $mensagem,
+        ]);
     }
 }
