@@ -8,3 +8,8 @@
 /.impeccable/critique/
 /.impeccable/hook.cache.json
 /.impeccable/config.local.json
+# ferramentas de desenvolvimento local
+/.claude/agents/
+/.claude/skills/impeccable/
+/.cursor/
+/nul

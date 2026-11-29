@@ -21,23 +21,21 @@ if ($busca !== '') {
 }
 $hrefCsv = '/demandas.csv' . ($queryCsv !== [] ? '?' . http_build_query($queryCsv) : '');
 ?>
+<div class="cabeca-pagina">
+<div>
 <h1>Demandas</h1>
+<p class="texto-sec subtitulo"><?= (int) ($contadores['abertas'] ?? 0) ?> abertas · ordem por urgência: atrasadas, hoje, D-3 e D-7 sobem ao topo</p>
+</div>
+<p class="cabeca-acoes"><a class="botao-sec" href="<?= e($hrefCsv) ?>">Exportar CSV</a></p>
+</div>
 <?php if ($erro !== ''): ?>
 <p class="alerta" role="alert"><?= e($erro) ?></p>
 <?php endif ?>
-<nav aria-label="Abas da lista">
-<ul class="chips">
-<?php foreach ($chipsAba as $codigo => $rotulo): ?>
-<?php $hrefAba = '/demandas?aba=' . rawurlencode($codigo); ?>
-<li><a href="<?= e($hrefAba) ?>"<?= $aba === $codigo ? ' aria-current="true"' : '' ?>><?= e($rotulo) ?> (<?= (int) ($contadores[$codigo] ?? 0) ?>)</a></li>
-<?php endforeach ?>
-</ul>
-</nav>
 <form class="form-filtros" method="get" action="/demandas">
 <input type="hidden" name="aba" value="<?= e($aba) ?>">
-<div class="campo">
+<div class="campo campo-busca">
 <label for="busca-lista">Buscar</label>
-<input id="busca-lista" type="search" name="q" value="<?= e($busca) ?>" autocomplete="off">
+<input id="busca-lista" type="search" name="q" value="<?= e($busca) ?>" autocomplete="off" placeholder="Título, protocolo ou solicitante">
 </div>
 <div class="campo">
 <label for="filtro-origem">Origem</label>
@@ -48,12 +46,23 @@ $hrefCsv = '/demandas.csv' . ($queryCsv !== [] ? '?' . http_build_query($queryCs
 <?php endforeach ?>
 </select>
 </div>
-<button type="submit" class="botao">Filtrar</button>
+<button type="submit" class="botao-sec">Filtrar</button>
 </form>
-<p class="botoes"><a class="botao-sec" href="<?= e($hrefCsv) ?>">Exportar CSV</a></p>
+<div class="faixa-abas">
+<nav aria-label="Abas da lista">
+<ul class="chips abas-status">
+<?php foreach ($chipsAba as $codigo => $rotulo): ?>
+<?php $hrefAba = '/demandas?aba=' . rawurlencode($codigo); ?>
+<li><a href="<?= e($hrefAba) ?>"<?= $aba === $codigo ? ' aria-current="page"' : '' ?>><?= e($rotulo) ?> <span class="contagem"><?= (int) ($contadores[$codigo] ?? 0) ?></span></a></li>
+<?php endforeach ?>
+</ul>
+</nav>
+<?php if ($visoes !== [] || $pode_gravar): ?>
+<div class="visoes">
 <?php if ($visoes !== []): ?>
 <nav aria-label="Visões salvas">
-<ul class="lista-painel">
+<span class="texto-sec visoes-rotulo">Visões salvas</span>
+<ul class="chips chips-visao">
 <?php foreach ($visoes as $visao): ?>
 <?php
 $paramsVisao = [];
@@ -71,6 +80,8 @@ $hrefVisao = '/demandas' . ($paramsVisao !== [] ? '?' . http_build_query($params
 </nav>
 <?php endif ?>
 <?php if ($pode_gravar): ?>
+<details class="painel-acao salvar-visao">
+<summary class="botao-sec">Salvar visão atual</summary>
 <form class="form-filtros" method="post" action="/demandas/visoes">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <input type="hidden" name="aba" value="<?= e($aba) ?>">
@@ -81,8 +92,11 @@ $hrefVisao = '/demandas' . ($paramsVisao !== [] ? '?' . http_build_query($params
 </div>
 <button type="submit" class="botao">Salvar visão</button>
 </form>
+</details>
 <?php endif ?>
-<p class="texto-sec painel-nota">Ordem por urgência: atrasadas, hoje, D-3 e D-7 sobem ao topo.</p>
+</div>
+<?php endif ?>
+</div>
 <?php if ($demandas === []): ?>
 <p class="vazio">Nenhuma demanda encontrada. Use <strong>Capturar</strong> para registrar a primeira.</p>
 <?php else: ?>

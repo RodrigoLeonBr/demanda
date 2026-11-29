@@ -656,6 +656,6 @@ function test_us038_lista_mostra_abas_e_csv(): void
 
     contem('Abertas', $html);
     contem('Exportar CSV', $html);
-    contem('class="chips"', $html);
+    contem('class="chips abas-status"', $html);
     contem('class="tabela tabela-cartoes"', $html);
 }

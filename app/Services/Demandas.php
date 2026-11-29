@@ -233,6 +233,12 @@ final class Demandas
         self::validarAtualizacao($entrada, $atual, $statusAtual, $statusNovo);
         self::validarCamposGravaveis($entrada, $atual, $usuario);
 
+        // Como na captura: protocolo = referência quando a origem é 1DOC.
+        if (!array_key_exists('protocolo', $entrada) && array_key_exists('referencia_origem', $entrada)) {
+            $canal = (string) ($entrada['canal_origem'] ?? $atual['canal_origem']);
+            $entrada['protocolo'] = $canal === '1doc' ? trim((string) $entrada['referencia_origem']) : '';
+        }
+
         $updates = [];
         $params = [];
 
@@ -403,6 +409,20 @@ final class Demandas
                     $usuarioId,
                     $ip
                 );
+            }
+        }
+
+        foreach (['tipo_id', 'solicitante_id', 'responsavel_id'] as $campo) {
+            if (!array_key_exists($campo, $entrada)) {
+                continue;
+            }
+            $gravar = self::idOpcional($entrada[$campo]);
+            $antes = $atual[$campo] !== null ? (string) $atual[$campo] : null;
+            $depois = $gravar !== null ? (string) $gravar : null;
+            if ($depois !== $antes) {
+                $updates[] = $campo . ' = ?';
+                $params[] = $gravar;
+                Auditoria::registrar('demanda', $id, $campo, $antes, $depois, $usuarioId, $ip);
             }
         }
 
@@ -627,16 +647,16 @@ final class Demandas
 
     /**
      * Textos prontos do topo do detalhe.
-     * @return array{bloco:string,bloco_classe:string,origem:string,referencia:string,solicitante:string,responsavel:string,prazo:string,prazo_classe:string,parada:string,parada_classe:string}
+     * @return array{bloco:string,bloco_nome:string,tipo:string,bloco_classe:string,origem:string,referencia:string,solicitante:string,responsavel:string,prazo:string,prazo_classe:string,parada:string,parada_classe:string}
      */
     public static function cabecalho(array $demanda): array
     {
         $st = db()->prepare(
-            'SELECT b.nome, b.sigla, b.paleta, p.nome AS solicitante
-             FROM bloco b LEFT JOIN pessoa_orgao p ON p.id = ?
+            'SELECT b.nome, b.sigla, b.paleta, p.nome AS solicitante, t.nome AS tipo
+             FROM bloco b LEFT JOIN pessoa_orgao p ON p.id = ? LEFT JOIN tipo_demanda t ON t.id = ?
              WHERE b.id = ?'
         );
-        $st->execute([$demanda['solicitante_id'], (int) $demanda['bloco_id']]);
+        $st->execute([$demanda['solicitante_id'], $demanda['tipo_id'], (int) $demanda['bloco_id']]);
         $r = $st->fetch(\PDO::FETCH_ASSOC) ?: [];
         $sigla = trim((string) ($r['sigla'] ?? ''));
         $prazoStatus = (string) $demanda['prazo_status'];
@@ -650,6 +670,8 @@ final class Demandas
 
         return [
             'bloco' => $sigla !== '' ? $sigla : (string) ($r['nome'] ?? ''),
+            'bloco_nome' => (string) ($r['nome'] ?? ''),
+            'tipo' => (string) ($r['tipo'] ?? ''),
             'bloco_classe' => Blocos::classePaleta($r['paleta'] ?? null),
             'origem' => self::ROTULOS_ORIGEM[$canal] ?? $canal,
             'referencia' => (string) ($demanda['protocolo'] ?? $demanda['referencia_origem'] ?? ''),
@@ -677,6 +699,7 @@ final class Demandas
             'prazo_status' => Prazo::rotulo($valor, null),
             'restrita_diretor' => $valor === '1' ? 'Sim' : 'Não',
             'bloco_id' => self::nomePorId('bloco', $valor),
+            'tipo_id' => self::nomePorId('tipo_demanda', $valor),
             'responsavel_id' => self::nomePorId('usuario', $valor),
             'solicitante_id', 'aguardando_pessoa_id' => self::nomePorId('pessoa_orgao', $valor),
             default => preg_match('/^\d{4}-\d{2}-\d{2}$/', $valor) === 1
@@ -723,6 +746,24 @@ final class Demandas
 
     private static function validarCamposGravaveis(array $entrada, array $atual, array $usuario): void
     {
+        if (array_key_exists('titulo', $entrada) && trim((string) $entrada['titulo']) === '') {
+            throw new \InvalidArgumentException('Informe o título.');
+        }
+
+        $tabelas = ['tipo_id' => 'tipo_demanda', 'solicitante_id' => 'pessoa_orgao', 'responsavel_id' => 'usuario'];
+        foreach ($tabelas as $campo => $tabela) {
+            $valor = array_key_exists($campo, $entrada) ? self::idOpcional($entrada[$campo]) : null;
+            if ($valor === null) {
+                continue;
+            }
+            // ponytail: $tabela vem só deste mapa fixo.
+            $st = db()->prepare("SELECT 1 FROM {$tabela} WHERE id = ?");
+            $st->execute([$valor]);
+            if ($st->fetchColumn() === false) {
+                throw new \InvalidArgumentException(self::ROTULOS_CAMPO[$campo] . ' inválido.');
+            }
+        }
+
         if (array_key_exists('canal_origem', $entrada)) {
             $canal = trim((string) $entrada['canal_origem']);
             if (!self::origemValida($canal)) {

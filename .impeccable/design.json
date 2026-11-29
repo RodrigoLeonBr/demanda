@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T15:00:00-03:00",
+  "generatedAt": "2026-11-29T10:00:00-03:00",
   "title": "Design System: SCDA",
   "extensions": {
     "colorMeta": {
@@ -237,6 +237,7 @@
     ],
     "dos": [
       "Usar só variáveis de tokens.css e classes existentes antes de criar CSS novo.",
+      "Passar tela nova ou revisão visual pela skill Impeccable (modo Operate), sem criar um segundo visual.",
       "Manter todo alvo tocável com ≥ 44 px.",
       "Mostrar valores legíveis vindos das constantes de rótulo do Service.",
       "Receber da view valores prontos; regra de prazo no Service/Controller.",

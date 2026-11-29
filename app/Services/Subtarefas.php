@@ -76,6 +76,29 @@ final class Subtarefas
         self::tocarDemanda($demandaId);
     }
 
+    /** Tira a subtarefa do plano sem apagar: status cancelada, com movimentação. */
+    public static function cancelar(int $id, array $usuario, string $ip): void
+    {
+        $st = db()->prepare('SELECT * FROM subtarefa WHERE id = ?');
+        $st->execute([$id]);
+        $sub = $st->fetch(\PDO::FETCH_ASSOC);
+        if ($sub === false) {
+            throw new \InvalidArgumentException('Subtarefa não encontrada.');
+        }
+        $statusAntes = (string) $sub['status'];
+        if ($statusAntes === 'cancelada' || $statusAntes === 'concluida') {
+            return;
+        }
+        $demandaId = (int) $sub['demanda_id'];
+        $demanda = Demandas::porId($demandaId, $usuario, $ip);
+        if ($demanda === null || !Acesso::podeEditar($usuario, (int) $demanda['bloco_id'])) {
+            throw new \InvalidArgumentException('Sem permissão.');
+        }
+        db()->prepare("UPDATE subtarefa SET status = 'cancelada' WHERE id = ?")->execute([$id]);
+        Auditoria::registrar('subtarefa', $id, 'status', $statusAntes, 'cancelada', (int) $usuario['id'], $ip);
+        self::tocarDemanda($demandaId);
+    }
+
     private static function tocarDemanda(int $demandaId): void
     {
         db()->prepare('UPDATE demanda SET ultima_movimentacao_em = NOW() WHERE id = ?')->execute([$demandaId]);

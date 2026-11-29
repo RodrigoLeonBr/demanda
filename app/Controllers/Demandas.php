@@ -353,7 +353,80 @@ final class Demandas
         return Resposta::redirecionar('/demandas/' . $id);
     }
 
+    public function editar(Requisicao $req, int $id): Resposta
+    {
+        return $this->renderEdicao($req, $id, null, '');
+    }
+
+    /** Salvar alterações dos dados da demanda (tela de edição). Status e próximo passo têm fluxo próprio. */
+    public function salvarDados(Requisicao $req, int $id): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $campos = [
+            'titulo', 'descricao', 'canal_origem', 'referencia_origem', 'bloco_id', 'tipo_id', 'solicitante_id',
+            'responsavel_id', 'prazo_status', 'prazo_data', 'esforco_estimado_min', 'restrita_diretor',
+        ];
+        $entrada = array_intersect_key($req->corpo, array_flip($campos));
+        $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
+        try {
+            DemandasService::atualizar($id, $entrada, $usuario, $ip);
+        } catch (\InvalidArgumentException $e) {
+            return $this->renderEdicao($req, $id, $entrada, $e->getMessage());
+        }
+
+        return Resposta::redirecionar('/demandas/' . $id);
+    }
+
+    /** @param ?array<string,mixed> $entrada */
+    private function renderEdicao(Requisicao $req, int $id, ?array $entrada, string $erro): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
+        $demanda = DemandasService::porId($id, $usuario, $ip);
+        if ($demanda === null || !Acesso::podeEditar($usuario, (int) $demanda['bloco_id'])) {
+            return Resposta::html(View::entrada('erros/403', 'Sem permissão'), 403);
+        }
+
+        $pessoas = array_values(array_filter(
+            PessoasService::listar(null),
+            static fn (array $p): bool => (int) ($p['ativo'] ?? 1) === 1 || (int) $p['id'] === (int) $demanda['solicitante_id']
+        ));
+
+        return Resposta::html(View::pagina('demandas_editar', 'Editar demanda', [
+            'demanda' => $demanda,
+            'valores' => ($entrada ?? []) + $demanda,
+            'erro' => $erro,
+            'origens' => DemandasService::ROTULOS_ORIGEM,
+            'blocos' => BlocosService::listarPara($usuario),
+            'tipos' => db()->query('SELECT id, nome FROM tipo_demanda WHERE ativo = 1 ORDER BY ordem, nome')->fetchAll(\PDO::FETCH_ASSOC),
+            'responsaveis' => UsuariosService::ativos(),
+            'pessoas' => $pessoas,
+            'diretor' => ($usuario['papel'] ?? '') === 'diretor',
+            'csrf' => $req->sessao !== null ? Csrf::emitir($req->sessao) : '',
+            'usuario' => $usuario,
+            'sessao' => $req->sessao,
+        ], 'demandas'), $erro !== '' ? 422 : 200);
+    }
+
     public function concluirSubtarefa(Requisicao $req, int $id, int $sub): Resposta
+    {
+        return $this->acaoSubtarefa($req, $id, $sub, SubtarefasService::concluir(...));
+    }
+
+    public function cancelarSubtarefa(Requisicao $req, int $id, int $sub): Resposta
+    {
+        return $this->acaoSubtarefa($req, $id, $sub, SubtarefasService::cancelar(...));
+    }
+
+    private function acaoSubtarefa(Requisicao $req, int $id, int $sub, \Closure $acao): Resposta
     {
         $usuario = Auth::usuarioAtual($req->sessao);
         if ($usuario === null) {
@@ -369,7 +442,7 @@ final class Demandas
         }
 
         try {
-            SubtarefasService::concluir($sub, $usuario, $ip);
+            $acao($sub, $usuario, $ip);
         } catch (\InvalidArgumentException $e) {
             return Resposta::redirecionar('/demandas/' . $id . '?erro=' . rawurlencode($e->getMessage()));
         }

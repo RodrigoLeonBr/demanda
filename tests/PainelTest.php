@@ -269,7 +269,7 @@ function test_us024_lista_usa_semaforo(): void
     demandaS3(criarBloco('US024 lista'), 'em_execucao', -2);
     $html = htmlS3('/demandas', $id);
     contem('class="sem sem-atrasado">Atrasada 2 dias<', $html);
-    contem('Ordem por urgência', $html);
+    contem('ordem por urgência', $html);
 }
 
 function test_us025_lista_mostra_contador_destacado(): void
@@ -335,7 +335,7 @@ function test_us040_link_abre_proxima_acao_em_destaque(): void
     $id = demandaS3(criarBloco('US040 det'), 'triagem', null, 6, ['proxima_acao' => null]);
     contem('href="/demandas/' . $id . '?foco=proxima#proximo-passo"', htmlS3('/', $dir));
     $html = htmlS3('/demandas/' . $id, $dir, ['foco' => 'proxima']);
-    contem('id="proximo-passo" class="secao-detalhe em-foco"', $html);
+    contem('id="proximo-passo" class="cartao bloco-detalhe cartao-destaque em-foco"', $html);
     contem('<details class="painel-acao" open>', $html);
     contem('>Definir próxima ação<', $html);
     contem('autofocus', $html);

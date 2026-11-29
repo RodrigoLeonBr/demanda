@@ -225,15 +225,16 @@ Doze cores `--b1`…`--b12` (claro e escuro), aplicadas só pela classe `.bloco-
 
 - **Mobile-first, 360 px.** Um só ponto de quebra principal em **1024 px** (desktop). `768 px` só para a grade de dados do detalhe (3 colunas).
 - **Celular (< 1024 px):** topo fino (`.topo`) com marca, Administração (Diretor) e Sair; conteúdo com padding de 16 px e respeito a `env(safe-area-inset-*)`; **barra inferior de 5 abas numa linha** (Hoje, Demandas, Deleguei, Recebi, Blocos), 56 px; **FAB "+ Capturar"** acima da barra (`bottom: 72px + safe-area`); `padding-bottom` de 140 px no conteúdo para nada ficar atrás da barra e do FAB.
-- **Desktop (≥ 1024 px):** grade `240px 1fr`, menu lateral fixo com marca, "+ Capturar" no topo do menu e Administração/Sair no rodapé; conteúdo até 1100 px, campos até 640 px.
+- **Desktop (≥ 1024 px):** grade `240px 1fr`, menu lateral fixo com marca, "+ Capturar" no topo do menu e Administração/Sair no rodapé; conteúdo até 1600 px com padding 28px 32px (mockup), para aproveitar monitor wide, campos até 640 px.
 - **Captura:** no celular é tela cheia — topo, nav e FAB somem (`body:has(.form-captura)`), o "✕" fecha, e o **Registrar fica numa barra fixa no rodapé**, sempre à vista; `scroll-padding-bottom` mantém o campo em foco acima dela.
 - **Listas:** tabela no desktop, **cartões no celular** (mesma marcação, `.tabela-cartoes`). No desktop, tabela larga pode rolar na horizontal **dentro do próprio contêiner**, nunca a página.
 - **Ritmo:** 8 / 12 / 16 / 24 px. Seções do detalhe separadas por divisor e 24 px.
 - **Composições de desktop da especificação** (usar ao construir cada tela, não antes):
   - **Hoje:** duas colunas (prioridades e próximos 7 dias à esquerda; reunião, cobranças e travadas à direita), busca no cabeçalho. Contadores numa faixa no topo.
   - **Nova demanda:** campos lado a lado e barra de ação no rodapé do formulário (Registrar à direita).
-  - **Detalhe:** coluna principal (próximo passo, subtarefas, linha do tempo) + coluna lateral (dados, bloco, prazo, responsável).
-  - **Formulários de edição:** duas colunas, Salvar no cabeçalho da tela.
+  - **Detalhe:** coluna principal (status, próximo passo em `.cartao-destaque`, subtarefas, linha do tempo) + coluna lateral (dados, delegações, anexos), em `.detalhe-colunas`; cada seção é um `.cartao`. No celular, uma coluna com a linha do tempo por último (`order`). Cabeçalho `.cabeca-pagina`: título à esquerda, selo de status e "Editar dados" à direita.
+  - **Cabeçalho de página** (`.cabeca-pagina`, 29/11/2026): título e subtítulo à esquerda, ações (Exportar CSV, Salvar) à direita; quebra linha no celular.
+  - **Formulários de edição:** duas colunas (`.form-colunas`, `.campo-largo` ocupa a linha), Salvar no cabeçalho da tela no desktop (`.so-desktop`, `form="…"`) e no fim do formulário no celular (`.so-celular`). Ex.: `/demandas/{id}/editar`.
   - **Login:** painel institucional à esquerda, formulário à direita; no celular, só o formulário com a marca e o aviso de "adicionar à tela inicial".
   - **Modo reunião:** tela cheia, sem menu lateral nem barra inferior.
 - No celular, toda composição de duas colunas vira uma coluna na ordem de leitura: o que vence primeiro vem primeiro.
@@ -267,7 +268,7 @@ Cantos suavemente arredondados e consistentes: **10px** (`--raio`) em botões, c
 - **Ativo:** `aria-current="page"`, fundo azul-despacho, texto branco. Usado para filtros de lista (Todas / Internos / Externos).
 
 ### Abas de status (Demandas)
-Abas com contagem ("Em execução 12"), selecionada em `--inverso` com `aria-current`. A contagem vem do Service já filtrada por bloco e sem `restrita_diretor` para quem não é Diretor. No celular, rolam dentro da própria faixa, nunca a página. Itens urgentes (atrasado, crítico) aparecem no topo da lista.
+Abas com contagem (`.abas-status`, número em `.contagem`), selecionada em azul-despacho com `aria-current="page"` (29/11/2026: `--inverso` fica fora de controles clicáveis). A contagem vem do Service já filtrada por bloco e sem `restrita_diretor` para quem não é Diretor. No celular, rolam dentro da própria faixa, nunca a página. Itens urgentes (atrasado, crítico) aparecem no topo da lista.
 
 ### Selos (semáforo e status)
 - **Semáforo** (`.sem .sem-*`): pílula de 12.5px/600 com o nível em texto. A classe vem pronta do servidor (`prazo_classe`); a view nunca calcula nível.
