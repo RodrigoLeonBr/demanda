@@ -53,3 +53,8 @@ function e(?string $texto): string
 {
     return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
+/** URL de asset com a data do arquivo: deploy novo invalida o cache do navegador. */
+function asset(string $caminho): string
+{
+    return $caminho . '?v=' . (int) @filemtime(RAIZ . '/public' . $caminho);
+}

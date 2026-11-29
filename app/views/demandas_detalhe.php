@@ -291,4 +291,4 @@ $respostaDel = $del['resposta'] ?? null;
 <?php endforeach ?>
 </ul>
 </section>
-<script src="/assets/js/detalhe.js" defer></script>
+<script src="<?= asset('/assets/js/detalhe.js') ?>" defer></script>

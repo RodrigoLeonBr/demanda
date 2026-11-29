@@ -130,4 +130,4 @@ $confirmar = $duplicado ? 1 : 0;
 <?php endif ?>
 </div>
 </form>
-<script src="/assets/js/captura.js" defer></script>
+<script src="<?= asset('/assets/js/captura.js') ?>" defer></script>

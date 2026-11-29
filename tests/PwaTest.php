@@ -23,7 +23,8 @@ function test_us073_manifest_aponta_o_painel(): void
 function test_us074_sw_so_cacheia_o_painel(): void
 {
     $sw = (string) file_get_contents(RAIZ . '/public/sw.js');
-    contem('scda-painel-v1', $sw);
+    contem('scda-painel-v2', $sw);
+    contem('.catch(() => caches.match(event.request, { ignoreSearch: true }))', $sw); // rede primeiro: deploy novo não fica preso no cache
     contem('/assets/css/app.css', $sw);
     confere(!str_contains($sw, 'demandas'), 'SW não deve citar demandas');
 }
