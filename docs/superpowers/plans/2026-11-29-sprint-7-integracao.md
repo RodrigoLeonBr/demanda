@@ -67,11 +67,15 @@ O teste pode ler o arquivo `.eml` e apagá-lo no fim. Não deixe lixo em `storag
 
 ### Task 3: Calendário com falha reprocessável (US-065, US-066)
 
-`Calendario\Cliente` é a interface `criar(string $titulo, string $inicioIso, string $calendario): string` devolvendo o id do evento.
+`Services\AppsScript` é a interface `criarEvento(string $titulo, string $inicioIso, string $calendario): string`.
 
-`Calendario\HttpCliente` faz POST JSON na URL `env('APPS_SCRIPT_URL')`. Sem URL, lança `RuntimeException`. Falha de rede ou HTTP ≥ 400 grava uma linha em `movimentacao` entidade `reuniao`, campo `calendario_falha`, e relança.
+`Services\AppsScriptHttp` faz POST JSON em `env('APPS_SCRIPT_URL')` com o token de `env('APPS_SCRIPT_TOKEN')`. Sem URL ou sem token, lança `RuntimeException` com `Apps Script não configurado.` Falha de rede ou HTTP ≥ 400 lança; não grava o segredo no log.
 
-`Reunioes::sincronizarCalendario(int $id, Cliente $cliente): void` lê `calendario_destino`. `nenhum` não chama. `compartilhado` ou `pessoal` chama uma vez e grava `evento_google_id`. `ambos` chama duas vezes e grava os dois ids.
+`Reunioes::sincronizarCalendario(int $id, AppsScript $cliente): void` lê `calendario_destino`. `nenhum` não chama o cliente. `compartilhado` ou `pessoal` chama uma vez e grava `evento_google_id`. `ambos` chama duas vezes (`compartilhado` e `pessoal`) e grava `evento_google_id` e `evento_google_id_2`. Se o cliente lança, grava `movimentacao` entidade `reuniao`, campo `calendario_falha`, e relança. Não altera o `criar` da reunião: sem URL o agendamento continua igual.
+
+`Reunioes::reprocessar(AppsScript $cliente): int` sincroniza reuniões com destino diferente de `nenhum` e `evento_google_id` nulo. Cada falha fica registrada e a próxima reunião segue. `cron/reprocessar.php` usa `AppsScriptHttp::doAmbiente()` e, se não houver URL, imprime `Apps Script não configurado.` e sai 0.
+
+`.env.example` ganha `APPS_SCRIPT_URL=` e `APPS_SCRIPT_TOKEN=` vazios. Não editar `.env`.
 
 - [ ] `test_us065_falha_registra_para_reprocessar` com um cliente falso que lança.
 - [ ] `test_us066_destino_ambos_dois_eventos` com um falso que devolve ids distintos e conta duas chamadas.
@@ -90,9 +94,21 @@ O teste pode ler o arquivo `.eml` e apagá-lo no fim. Não deixe lixo em `storag
 
 ---
 
-### Task 5: Log de auditoria
+### Task 5: Log, operação e integrações
 
-`GET /admin/log` só Diretor. Lista as últimas 100 `movimentacao` com data dd/mm/aaaa HH:MM, entidade, campo e valores legíveis via `Demandas::valorLegivel` quando couber. Filtro `?usuario=` opcional. Servidor recebe 403.
+`GET /admin/log` só Diretor. Duas abas na mesma página, sem `style=` e sem `onclick=`:
+
+- Alterações: últimas 100 `movimentacao`, data dd/mm/aaaa HH:MM, entidade, campo e valores via `Demandas::valorLegivel` quando couber. Filtro `?usuario=` opcional.
+- Acessos: últimas 100 `tentativa_login`. Linha com `sucesso = 0` usa a classe já existente de alerta (falha em destaque).
+
+Servidor recebe 403. CSV `GET /admin/log.csv` com as mesmas alterações visíveis, BOM e separador `;`, só Diretor.
+
+O hub `admin.php` passa a ter os cartões que a sprint 1 deixou de fora:
+
+- Operação: lê `configuracao` `backup_em`, `backup_resultado` e `restauracao_em`. Chave ausente ou vazia aparece como `Sem registro`. Não inventa data de backup.
+- Integrações: diz se `APPS_SCRIPT_URL` está preenchida (`Configurado` ou `Não configurado`). Nunca mostra o token. Mostra quantas `movimentacao` têm campo `calendario_falha`.
+
+`test_admin_so_tem_cadastros` hoje exige a ausência de `Operação`. Atualize essa asserção: o hub continua com Usuários, Blocos e Pessoas, e agora contém `Operação` e `Integrações`.
 
 - [ ] Teste HTTP `test_us060_log_diretor_ve_e_servidor_nao`.
 - [ ] Suíte com 0 falhas.
@@ -105,6 +121,8 @@ O teste pode ler o arquivo `.eml` e apagá-lo no fim. Não deixe lixo em `storag
 - [ ] Suíte final em `docs/testes/sprint-7.md`, com a frase de que o spike US-064 não rodou porque não há URL do Apps Script.
 - [ ] Ponteiros no roadmap, `CLAUDE.md` e `scda-dev`: próximo passo é a Sprint 8.
 - [ ] Commit `docs: registro da sprint 7 e ponteiro para a sprint 8`
+- [ ] `docs/operacao/us-064-spike.md`: o spike não rodou; falta a URL do Apps Script. O que o PO precisa colar (URL e token no `.env`) e o comando `docker exec scda-web php cron/reprocessar.php`.
+- [ ] `docs/operacao/us-068-runbook.md`: rascunho, sem revisão final do PO. Digest (`cron/digest.php`), reprocesso, expurgo e onde o e-mail local cai (`storage/logs/mail`). D2, D4, D8 e D9 seguem abertas em produção.
 - [ ] Sem merge. O controlador integra em `main`.
 
 ## Cobertura
@@ -115,5 +133,5 @@ O teste pode ler o arquivo `.eml` e apagá-lo no fim. Não deixe lixo em `storag
 | US-063 parâmetros | 2 |
 | US-065 e US-066 calendário | 3 |
 | US-060 expurgo | 4 |
-| Log | 5 |
-| US-064 spike | fora; registrado na Task 6 |
+| Log, Operação e Integrações | 5 |
+| US-064 spike e US-068 runbook | 6, rascunho sem revisão do PO |
