@@ -13,7 +13,7 @@ a:hover { color: var(--acao-texto-hover); }
 .pular { position: absolute; left: -9999px; }
 .pular:focus { left: 8px; top: 8px; z-index: 10; background: var(--superficie); padding: 8px 12px; }
 
-.conteudo { padding: 16px 16px 140px; max-width: 1100px; }
+.conteudo { padding: 16px 16px calc(140px + env(safe-area-inset-bottom)); max-width: 1100px; }
 .cartao { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-grande); padding: 16px; margin-bottom: 16px; }
 .texto-sec { color: var(--texto-sec); }
 .amostra { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
@@ -21,12 +21,12 @@ a:hover { color: var(--acao-texto-hover); }
 .chip-bloco::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--bloco); }
 
 /* Navegação: barra inferior no celular */
-.nav { position: fixed; inset: auto 0 0 0; background: var(--superficie); border-top: 1px solid var(--borda); z-index: 5; }
+.nav { position: fixed; inset: auto 0 0 0; background: var(--superficie); border-top: 1px solid var(--borda); z-index: 5; padding-bottom: env(safe-area-inset-bottom); }
 .nav ul { display: grid; grid-template-columns: repeat(5, 1fr); list-style: none; margin: 0; padding: 0; }
 .nav ul a { display: flex; align-items: center; justify-content: center; min-height: 56px; font-size: 12.5px; font-weight: 600; color: var(--texto-sec); text-decoration: none; }
 .nav ul a[aria-current="page"] { color: var(--acao-texto); box-shadow: inset 0 3px 0 var(--acao); }
 .nav-marca { display: none; }
-.capturar { position: fixed; right: 16px; bottom: 72px; min-height: 52px; padding: 0 20px; display: inline-flex; align-items: center;
+.capturar { position: fixed; right: 16px; bottom: calc(72px + env(safe-area-inset-bottom)); min-height: 52px; padding: 0 20px; display: inline-flex; align-items: center;
   border-radius: 999px; background: var(--acao); color: var(--sobre-escuro); font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px rgb(0 0 0 / .25); }
 .capturar:hover { color: var(--sobre-escuro); }
 .nav-rodape { display: none; }
@@ -49,14 +49,6 @@ a:hover { color: var(--acao-texto-hover); }
   .nav-sair-btn { width: 100%; min-height: var(--toque); padding: 0 12px; border: 0; border-radius: var(--raio); background: transparent; color: var(--texto-sec); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
   .nav-sair-btn:hover { color: var(--acao-texto); }
   .conteudo { padding: 32px 40px; }
-}
-
-@media (max-width: 1023px) {
-  .nav-rodape { display: flex; align-items: center; gap: 8px; padding: 8px 12px 12px; border-top: 1px solid var(--borda); }
-  .nav-extra { font-size: 12.5px; font-weight: 600; color: var(--texto-sec); text-decoration: none; white-space: nowrap; }
-  .nav-extra[aria-current="page"] { color: var(--acao-texto); }
-  .nav-sair { flex: 1; display: flex; justify-content: flex-end; }
-  .nav-sair-btn { min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--raio); background: var(--acao); color: var(--sobre-escuro); font: inherit; font-weight: 700; cursor: pointer; }
 }
 
 .entrada { max-width: 420px; margin: 0 auto; }
@@ -141,3 +133,12 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
   .campo { max-width: 640px; }
   .form-filtros .campo { max-width: none; }
 }
+
+/* Cabeçalho do celular: marca, Administração e Sair fora da barra inferior */
+.topo { display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 16px; background: var(--superficie); border-bottom: 1px solid var(--borda); }
+.topo-marca { margin-right: auto; font: 700 18px var(--fonte-titulo); color: var(--texto); text-decoration: none; }
+.topo-sair { margin: 0; }
+.topo-link { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 10px; border: 0; border-radius: var(--raio);
+  background: transparent; color: var(--texto-sec); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.topo-link[aria-current="page"] { color: var(--acao-texto); }
+@media (min-width: 1024px) { .topo { display: none; } }

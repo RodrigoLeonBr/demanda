@@ -4,6 +4,8 @@ declare(strict_types=1);
 // 'MÉTODO /caminho/{id}' => [Controller::class, 'acao']. {param} casa só dígitos e chega como int.
 return [
     'GET /' => [Controllers\Inicio::class, 'index', ['papel' => ['diretor', 'servidor', 'consulta']]],
+    'GET /deleguei' => [Controllers\Inicio::class, 'deleguei', ['papel' => ['diretor', 'servidor', 'consulta']]],
+    'GET /recebi' => [Controllers\Inicio::class, 'recebi', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'GET /demandas' => [Controllers\Demandas::class, 'lista', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'GET /demandas/buscar' => [Controllers\Demandas::class, 'buscar', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'GET /demandas/nova' => [Controllers\Demandas::class, 'nova', ['papel' => ['diretor', 'servidor']]],

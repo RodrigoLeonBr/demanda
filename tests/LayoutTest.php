@@ -54,3 +54,31 @@ function test_l25_css_controles_base(): void
     contem('.segmentado', $css);
     confere(!str_contains($css, '.campo input, .campo select { width: 100%'), 'regra antiga que esticava radio');
 }
+
+function test_l25_topo_do_celular_tem_admin_e_sair(): void
+{
+    $id = criarUsuario('topo@l25.saudeamericana.com.br', 'diretor');
+    $html = htmlL25('/', $id);
+    contem('<header class="topo">', $html);
+    igual(2, substr_count($html, 'action="/sair"'));
+    igual(2, substr_count($html, 'href="/admin"'));
+    contem('viewport-fit=cover', $html);
+    contem('/assets/js/confirmar.js', $html);
+}
+
+function test_l25_topo_sem_admin_para_servidor(): void
+{
+    $id = criarUsuario('topo2@l25.saudeamericana.com.br', 'servidor');
+    igual(0, substr_count(htmlL25('/', $id), 'href="/admin"'));
+}
+
+function test_l25_deleguei_e_recebi_avisam_sprint_4(): void
+{
+    $id = criarUsuario('breve@l25.saudeamericana.com.br', 'servidor');
+    foreach (['/deleguei', '/recebi'] as $caminho) {
+        $r = roteadorL25()->despachar(new Http\Requisicao('GET', $caminho, [], [], [], sessaoDe($id)));
+        igual(200, $r->status);
+        contem('Sprint 4', $r->corpo);
+        contem('aria-current="page"', $r->corpo);
+    }
+}

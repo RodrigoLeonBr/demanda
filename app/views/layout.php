@@ -14,14 +14,29 @@ $diretor = is_array($usuario) && ($usuario['papel'] ?? '') === 'diretor';
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title><?= e($titulo) ?> · SCDA</title>
 <link rel="stylesheet" href="/assets/css/tokens.css">
 <link rel="stylesheet" href="/assets/css/app.css">
+<script src="/assets/js/confirmar.js" defer></script>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<?php if ($usuario !== null): ?>
+<header class="topo">
+  <a class="topo-marca" href="/">SCDA</a>
+  <?php if ($diretor): ?>
+    <a class="topo-link" href="/admin"<?= $ativo === 'admin' ? ' aria-current="page"' : '' ?>>Administração</a>
+  <?php endif ?>
+  <?php if ($sessao !== null): ?>
+    <form class="topo-sair" method="post" action="/sair">
+      <input type="hidden" name="_csrf" value="<?= e($csrfSair) ?>">
+      <button type="submit" class="topo-link">Sair</button>
+    </form>
+  <?php endif ?>
+</header>
+<?php endif ?>
 <div class="shell">
   <nav class="nav" aria-label="Navegação principal">
     <a class="nav-marca" href="/">SCDA</a>
