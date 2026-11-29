@@ -32,8 +32,14 @@ final class Delegacoes
         }
         $prazoRetorno = (string) $prazo;
 
-        $stDemanda = db()->prepare('SELECT 1 FROM demanda WHERE id = ?');
-        $stDemanda->execute([$demandaId]);
+        $filtro = Demandas::filtroVisivel($usuario);
+        if ($filtro === null) {
+            throw new \RuntimeException('Demanda não encontrada.');
+        }
+        $stDemanda = db()->prepare(
+            'SELECT 1 FROM demanda d WHERE d.id = ? AND ' . $filtro['sql']
+        );
+        $stDemanda->execute(array_merge([$demandaId], $filtro['params']));
         if ($stDemanda->fetchColumn() === false) {
             throw new \RuntimeException('Demanda não encontrada.');
         }

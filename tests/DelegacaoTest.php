@@ -140,3 +140,36 @@ function test_us032_nova_data_tira_da_fila_ate_la(): void
     igual([], $depois['cobrar_hoje']);
     igual($id, (int) $depois['em_dia'][0]['id']);
 }
+
+function test_us033_servidor_outro_bloco_nao_ve(): void
+{
+    $dir = ['id' => criarUsuario('us033dir@s4.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    $blocoA = criarBloco('US033 A');
+    $blocoB = criarBloco('US033 B');
+    $srvId = criarUsuario('us033srv@s4.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')->execute([$srvId, $blocoB, 'edicao']);
+    $srv = ['id' => $srvId, 'papel' => 'servidor'];
+    $para = criarUsuario('us033para@s4.saudeamericana.com.br');
+    $demanda = criarDemanda($blocoA);
+    $prazo = (new DateTimeImmutable('today', new DateTimeZone('America/Sao_Paulo')))->modify('+2 days')->format('Y-m-d');
+    $id = Services\Delegacoes::criar($demanda, ['para_usuario_id' => $para, 'prazo_retorno' => $prazo], $dir, '127.0.0.1');
+    $hoje = (new DateTimeImmutable('today', new DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
+    $deleguei = Services\Delegacoes::listarDeleguei($srv, $hoje);
+    igual([], $deleguei['cobrar_hoje']);
+    igual([], $deleguei['em_dia']);
+    igual([], Services\Delegacoes::listarRecebi($srv));
+    $respondeu = false;
+    try {
+        Services\Delegacoes::responder($id, 'não posso', $srv, '127.0.0.1');
+    } catch (RuntimeException) {
+        $respondeu = true;
+    }
+    confere($respondeu, 'servidor de outro bloco não responde');
+    $criou = false;
+    try {
+        Services\Delegacoes::criar($demanda, ['para_usuario_id' => $para, 'prazo_retorno' => $prazo], $srv, '127.0.0.1');
+    } catch (RuntimeException) {
+        $criou = true;
+    }
+    confere($criou, 'servidor de outro bloco não cria');
+}
