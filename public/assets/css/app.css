@@ -68,6 +68,24 @@ a:hover { color: var(--acao-texto-hover); }
 
 .acao-vencida { color: var(--atrasado-texto); }
 .form-captura textarea { width: 100%; min-height: 88px; padding: 8px 12px; border: 1px solid var(--campo-borda); border-radius: var(--raio); font: inherit; background: var(--superficie); color: var(--texto); }
+
+/* Captura em telas estreitas: caber o Registrar sem rolar (scroll 0), mantendo os campos obrigatórios */
+@media (max-width: 1023px) {
+  .conteudo:has(.form-captura) { padding-bottom: 72px; }
+  .conteudo:has(.form-captura) h1 { font-size: 22px; line-height: 1.15; margin-bottom: 4px; }
+  .form-captura .campo { margin-bottom: 4px; gap: 2px; }
+  .form-captura .campo label { font-size: 14px; line-height: 1.25; }
+  .form-captura .campo input,
+  .form-captura .campo select { min-height: 40px; padding: 6px 10px; }
+  .form-captura fieldset.campo { border: 0; padding: 0; margin: 0 0 4px; min-inline-size: 0; }
+  .form-captura fieldset.campo legend { padding: 0; margin-bottom: 0; font-size: 14px; font-weight: 600; }
+  .form-captura .opcao-linha { min-height: 30px; margin-bottom: 0; font-size: 13px; gap: 6px; }
+  .form-captura .campo:has(#proxima_acao_data) { display: none; }
+  .form-captura > p:has(#btn-mais-campos) { margin: 4px 0; line-height: 1.3; }
+  .form-captura > p.texto-sec { margin: 4px 0 6px; font-size: 12px; line-height: 1.35; }
+  .form-captura #btn-registrar,
+  .form-captura > .botao[type="submit"] { width: 100%; }
+}
 .opcao-linha { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; min-height: var(--toque); }
 .botao-sec { min-height: var(--toque); padding: 0 12px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); color: var(--texto); font: inherit; font-weight: 600; cursor: pointer; }
 .atalhos-prazo { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
