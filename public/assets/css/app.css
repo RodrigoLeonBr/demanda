@@ -74,8 +74,9 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
 .sugestoes { list-style: none; margin: 4px 0 0; padding: 0; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); }
 .sugestoes button { width: 100%; min-height: var(--toque); border: 0; background: transparent; text-align: left; padding: 0 12px; font: inherit; cursor: pointer; }
 .trilha-status ol { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 16px; }
-.trilha-status li { padding: 6px 10px; border-radius: var(--raio); border: 1px solid var(--borda); font-size: 13px; color: var(--texto-sec); }
-.trilha-status [aria-current="step"] { border-color: var(--acao); color: var(--acao-texto); font-weight: 700; }
+.trilha-status li { padding: 0; border: 0; font-size: 13px; color: var(--texto-sec); }
+.trilha-status li + li::before { content: "›" / ""; margin-right: 8px; color: var(--texto-sec); }
+.trilha-status [aria-current="step"] { color: var(--acao-texto); font-weight: 700; }
 .secao-detalhe { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--divisor); }
 .lista-subtarefas { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .form-inline { display: inline; }

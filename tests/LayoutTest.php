@@ -197,3 +197,20 @@ function test_l25_valor_legivel(): void
     $bloco = criarBloco('Valor L25');
     igual('Valor L25', Services\Demandas::valorLegivel('bloco_id', (string) $bloco));
 }
+
+function test_l25_subtarefa_valida_esforco_e_responsavel(): void
+{
+    $dir = ['id' => criarUsuario('val@l25.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    $id = criarDemanda(criarBloco('Val L25'));
+    $falhou = static function (array $entrada) use ($id, $dir): bool {
+        try {
+            Services\Subtarefas::adicionar($id, $entrada + ['descricao' => 'x'], $dir, '127.0.0.1');
+        } catch (\InvalidArgumentException) {
+            return true;
+        }
+        return false;
+    };
+    confere($falhou(['esforco_min' => '60']), 'esforço 60 recusado');
+    confere($falhou(['responsavel_id' => '999999']), 'responsável inexistente recusado');
+    confere(!$falhou(['esforco_min' => '20', 'responsavel_id' => (string) $dir['id']]), 'esforço 20 grava');
+}

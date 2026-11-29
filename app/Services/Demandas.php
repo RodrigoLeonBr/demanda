@@ -471,7 +471,6 @@ final class Demandas
         return $st->fetchAll(\PDO::FETCH_ASSOC);
     }
 
-    /** @return ?array<string,mixed> */
     /**
      * Textos prontos do topo do detalhe.
      * @return array{bloco:string,bloco_classe:string,origem:string,referencia:string,solicitante:string,responsavel:string,prazo:string,prazo_classe:string}
@@ -534,6 +533,7 @@ final class Demandas
         return $nome !== false ? (string) $nome : '#' . $id;
     }
 
+    /** @return ?array<string,mixed> */
     public static function porId(int $id, array $usuario, string $ip): ?array
     {
         $st = db()->prepare(

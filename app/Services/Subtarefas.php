@@ -22,6 +22,17 @@ final class Subtarefas
         $esforco = $entrada['esforco_min'] ?? null;
         $esforco = ($esforco === '' || $esforco === null) ? null : (int) $esforco;
 
+        if ($esforco !== null && ($esforco < 15 || $esforco > 30)) {
+            throw new \InvalidArgumentException('Subtarefa deve ter de 15 a 30 min.');
+        }
+        if ($responsavel !== null) {
+            $existe = db()->prepare('SELECT 1 FROM usuario WHERE id = ? AND ativo = 1');
+            $existe->execute([$responsavel]);
+            if ($existe->fetchColumn() === false) {
+                throw new \InvalidArgumentException('Responsável inválido.');
+            }
+        }
+
         $ordem = db()->prepare('SELECT COALESCE(MAX(ordem), 0) + 1 FROM subtarefa WHERE demanda_id = ?');
         $ordem->execute([$demandaId]);
         db()->prepare(

@@ -170,7 +170,6 @@ final class Demandas
             'csrf' => $csrf,
             'erro' => (string) ($req->query['erro'] ?? ''),
             'aviso' => (string) ($req->query['aviso'] ?? ''),
-            'hoje' => $hoje,
             'statusRotulos' => StatusDemanda::ROTULOS,
             'usuario' => $usuario,
             'sessao' => $req->sessao,
