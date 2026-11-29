@@ -103,12 +103,13 @@ final class Usuarios
             $ativoAtual = (int) $atual['ativo'];
             if ($ativo !== $ativoAtual) {
                 if ($ativo === 0) {
-                    $n = db()->prepare(
-                        "SELECT COUNT(*) FROM delegacao WHERE para_usuario_id = ? AND status_cobranca IN ('pendente','cobrada')"
-                    );
-                    $n->execute([$id]);
-                    if ((int) $n->fetchColumn() > 0) {
-                        $aviso = self::AVISO_DELEGACOES;
+                    $abertas = self::delegacoesAbertas($id);
+                    if ($abertas !== []) {
+                        $titulos = array_map(
+                            static fn (array $linha): string => (string) $linha['titulo'],
+                            $abertas
+                        );
+                        $aviso = self::AVISO_DELEGACOES . ' ' . implode(', ', $titulos);
                     }
                 }
                 $updates[] = 'ativo = ?';
@@ -135,6 +136,21 @@ final class Usuarios
         }
 
         return ['aviso' => $aviso];
+    }
+
+    /** @return list<array{id:int|string,titulo:string,prazo_retorno:string}> */
+    public static function delegacoesAbertas(int $id): array
+    {
+        $st = db()->prepare(
+            "SELECT dg.id, dm.titulo, dg.prazo_retorno
+             FROM delegacao dg
+             INNER JOIN demanda dm ON dm.id = dg.demanda_id
+             WHERE dg.para_usuario_id = ? AND dg.status_cobranca IN ('pendente','cobrada')
+             ORDER BY dg.prazo_retorno"
+        );
+        $st->execute([$id]);
+
+        return $st->fetchAll(\PDO::FETCH_ASSOC);
     }
 
     /** @param array<int|string,mixed> $matriz */

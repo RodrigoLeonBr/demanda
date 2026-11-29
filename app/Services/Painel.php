@@ -55,16 +55,47 @@ final class Painel
             $cobrar = $l['aguardando_cobrar_em'] !== null ? (string) $l['aguardando_cobrar_em'] : '';
             if ($l['status'] === 'aguardando_terceiros' && $cobrar !== '' && $cobrar <= $hoje) {
                 $atraso = Semaforo::diasEntre($cobrar, $hoje);
+                $demandaId = (int) $l['id'];
                 $cobrancas[] = $c + [
                     'cobrar_em' => $cobrar,
                     'cobrar_dia' => substr($cobrar, 8, 2) . '/' . substr($cobrar, 5, 2),
                     'cobranca_rotulo' => $atraso === 0 ? 'Cobrar hoje' : 'Vencida ' . Semaforo::emDias($atraso),
                     'cobranca_classe' => $atraso === 0 ? 'sem-critico' : 'sem-atrasado',
+                    'tipo' => 'Aguardando terceiros',
+                    'cobrar_href' => '/demandas/' . $demandaId . '#cobranca',
                 ];
             }
             if ($c['travada']) {
                 $motivo = $c['proxima_acao'] === '' ? 'Sem primeiro passo há ' : 'Sem movimentação há ';
                 $travadas[] = $c + ['motivo' => $motivo . Semaforo::emDias($c['dias_parada'])];
+            }
+        }
+        if ($filtro !== null) {
+            $stDel = db()->prepare(
+                "SELECT del.demanda_id, d.titulo, u.nome AS para_usuario_nome, del.proxima_cobranca_em
+                 FROM delegacao del
+                 INNER JOIN demanda d ON d.id = del.demanda_id
+                 INNER JOIN usuario u ON u.id = del.para_usuario_id
+                 WHERE del.status_cobranca IN ('pendente', 'cobrada')
+                   AND del.proxima_cobranca_em IS NOT NULL
+                   AND del.proxima_cobranca_em <= ?
+                   AND {$filtro['sql']}"
+            );
+            $stDel->execute(array_merge([$hoje], $filtro['params']));
+            foreach ($stDel->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+                $cobrar = (string) $row['proxima_cobranca_em'];
+                $atraso = Semaforo::diasEntre($cobrar, $hoje);
+                $cobrancas[] = [
+                    'id' => (int) $row['demanda_id'],
+                    'titulo' => (string) $row['titulo'],
+                    'pessoa' => (string) $row['para_usuario_nome'],
+                    'cobrar_em' => $cobrar,
+                    'cobrar_dia' => substr($cobrar, 8, 2) . '/' . substr($cobrar, 5, 2),
+                    'cobranca_rotulo' => $atraso === 0 ? 'Cobrar hoje' : 'Vencida ' . Semaforo::emDias($atraso),
+                    'cobranca_classe' => $atraso === 0 ? 'sem-critico' : 'sem-atrasado',
+                    'tipo' => 'Delegação',
+                    'cobrar_href' => '/deleguei',
+                ];
             }
         }
         usort($cobrancas, static fn (array $a, array $b): int => $a['cobrar_em'] <=> $b['cobrar_em']);

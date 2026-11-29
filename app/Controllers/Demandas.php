@@ -10,6 +10,7 @@ use Services\Acesso;
 use Services\Auth;
 use Services\Blocos as BlocosService;
 use Services\Csrf;
+use Services\Delegacoes;
 use Services\Demandas as DemandasService;
 use Services\Pessoas as PessoasService;
 use Services\Semaforo;
@@ -180,9 +181,28 @@ final class Demandas
             'statusRotulos' => StatusDemanda::ROTULOS,
             'foco' => (string) ($req->query['foco'] ?? '') === 'proxima',
             'hoje' => $hoje,
+            'delegacoes' => Delegacoes::listarDaDemanda($id, $usuario),
+            'usuarios' => UsuariosService::ativos(),
             'usuario' => $usuario,
             'sessao' => $req->sessao,
         ], 'demandas'));
+    }
+
+    public function novaDelegacao(Requisicao $req, int $id): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
+        try {
+            Delegacoes::criar($id, $req->corpo, $usuario, $ip);
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
+            return Resposta::redirecionar('/demandas/' . $id . '?erro=' . rawurlencode($e->getMessage()));
+        }
+
+        return Resposta::redirecionar('/demandas/' . $id);
     }
 
     public function salvar(Requisicao $req, int $id): Resposta

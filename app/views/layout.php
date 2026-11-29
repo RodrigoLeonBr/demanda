@@ -9,6 +9,13 @@ $destinos = [
 ];
 $csrfSair = $sessao !== null ? Services\Csrf::emitir($sessao) : '';
 $diretor = is_array($usuario) && ($usuario['papel'] ?? '') === 'diretor';
+$badgeDeleguei = 0;
+$badgeRecebi = 0;
+if ($usuario !== null) {
+    $hojeNav = Services\Semaforo::hoje();
+    $badgeDeleguei = count(Services\Delegacoes::listarDeleguei($usuario, $hojeNav)['cobrar_hoje']);
+    $badgeRecebi = count(Services\Delegacoes::listarRecebi($usuario));
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -43,7 +50,7 @@ $diretor = is_array($usuario) && ($usuario['papel'] ?? '') === 'diretor';
     <a class="capturar" href="/demandas/nova"><span aria-hidden="true">+ </span>Capturar</a>
     <ul>
       <?php foreach ($destinos as $chave => [$href, $rotulo]): ?>
-        <li><a href="<?= e($href) ?>"<?= $chave === $ativo ? ' aria-current="page"' : '' ?>><?= e($rotulo) ?></a></li>
+        <li><a href="<?= e($href) ?>"<?= $chave === $ativo ? ' aria-current="page"' : '' ?>><?= e($rotulo) ?><?php if ($chave === 'deleguei' && $badgeDeleguei > 0): ?><span class="nav-badge" aria-label="<?= (int) $badgeDeleguei ?> cobranças pendentes"><?= (int) $badgeDeleguei ?></span><?php endif ?><?php if ($chave === 'recebi' && $badgeRecebi > 0): ?><span class="nav-badge" aria-label="<?= (int) $badgeRecebi ?> delegações recebidas"><?= (int) $badgeRecebi ?></span><?php endif ?></a></li>
       <?php endforeach ?>
     </ul>
     <?php if ($usuario !== null): ?>

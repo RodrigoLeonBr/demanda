@@ -69,15 +69,17 @@ function test_l25_topo_sem_admin_para_servidor(): void
     igual(0, substr_count(htmlL25('/', $id), 'href="/admin"'));
 }
 
-function test_l25_deleguei_e_recebi_avisam_sprint_4(): void
+function test_l25_deleguei_e_recebi_existem(): void
 {
     $id = criarUsuario('breve@l25.saudeamericana.com.br', 'servidor');
-    foreach (['/deleguei', '/recebi'] as $caminho) {
-        $r = roteadorL25()->despachar(new Http\Requisicao('GET', $caminho, [], [], [], sessaoDe($id)));
-        igual(200, $r->status);
-        contem('Sprint 4', $r->corpo);
-        contem('aria-current="page"', $r->corpo);
-    }
+    $deleguei = roteadorL25()->despachar(new Http\Requisicao('GET', '/deleguei', [], [], [], sessaoDe($id)));
+    igual(200, $deleguei->status);
+    contem('aria-current="page"', $deleguei->corpo);
+    contem('Cobrar hoje', $deleguei->corpo);
+    $recebi = roteadorL25()->despachar(new Http\Requisicao('GET', '/recebi', [], [], [], sessaoDe($id)));
+    igual(200, $recebi->status);
+    contem('aria-current="page"', $recebi->corpo);
+    contem('<h1>Recebi</h1>', $recebi->corpo);
 }
 
 function test_l25_captura_tela_cheia_com_registrar_fixo(): void
