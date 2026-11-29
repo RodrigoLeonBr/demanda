@@ -94,3 +94,49 @@ function test_us031_responder_devolve(): void
     igual('Pronto, segue o ofício.', $row['resposta']);
     igual(0, count(Services\Delegacoes::listarRecebi($para)));
 }
+
+function test_us032_cobranca_registra_canal_obs_autor(): void
+{
+    $dir = ['id' => criarUsuario('us032@s4.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    $para = criarUsuario('us032para@s4.saudeamericana.com.br');
+    $hoje = (new DateTimeImmutable('today', new DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
+    $id = Services\Delegacoes::criar(
+        criarDemanda(criarBloco('US032')),
+        ['para_usuario_id' => $para, 'prazo_retorno' => $hoje],
+        $dir,
+        '127.0.0.1'
+    );
+    $amanha = (new DateTimeImmutable('today', new DateTimeZone('America/Sao_Paulo')))->modify('+1 day')->format('Y-m-d');
+    Services\Delegacoes::cobrar($id, $amanha, 'whatsapp', '  Cobrei no grupo.  ', $dir, '127.0.0.1');
+    $c = db()->prepare('SELECT autor_id, canal, observacao FROM cobranca WHERE delegacao_id = ?');
+    $c->execute([$id]);
+    $row = $c->fetch(PDO::FETCH_ASSOC);
+    igual($dir['id'], (int) $row['autor_id']);
+    igual('whatsapp', $row['canal']);
+    igual('Cobrei no grupo.', $row['observacao']);
+    $d = db()->prepare('SELECT status_cobranca, proxima_cobranca_em FROM delegacao WHERE id = ?');
+    $d->execute([$id]);
+    $del = $d->fetch(PDO::FETCH_ASSOC);
+    igual('cobrada', $del['status_cobranca']);
+    igual($amanha, $del['proxima_cobranca_em']);
+}
+
+function test_us032_nova_data_tira_da_fila_ate_la(): void
+{
+    $dir = ['id' => criarUsuario('us032b@s4.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    $para = criarUsuario('us032bpara@s4.saudeamericana.com.br');
+    $hoje = (new DateTimeImmutable('today', new DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
+    $id = Services\Delegacoes::criar(
+        criarDemanda(criarBloco('US032b')),
+        ['para_usuario_id' => $para, 'prazo_retorno' => $hoje],
+        $dir,
+        '127.0.0.1'
+    );
+    $lista = Services\Delegacoes::listarDeleguei($dir, $hoje);
+    igual($id, (int) $lista['cobrar_hoje'][0]['id']);
+    $futura = (new DateTimeImmutable('today', new DateTimeZone('America/Sao_Paulo')))->modify('+5 days')->format('Y-m-d');
+    Services\Delegacoes::cobrar($id, $futura, 'email', null, $dir, '127.0.0.1');
+    $depois = Services\Delegacoes::listarDeleguei($dir, $hoje);
+    igual([], $depois['cobrar_hoje']);
+    igual($id, (int) $depois['em_dia'][0]['id']);
+}

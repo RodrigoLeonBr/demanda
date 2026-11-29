@@ -8,6 +8,10 @@ final class Delegacoes
     public const MSG_PRAZO = 'Informe o prazo de retorno.';
     public const MSG_RESPONSAVEL = 'Escolha quem recebe a delegação.';
     public const MSG_RESPOSTA = 'Escreva a resposta.';
+    public const MSG_DATA = 'Informe a data da próxima cobrança.';
+    public const MSG_CANAL = 'Canal inválido.';
+
+    private const CANAIS_VALIDOS = ['whatsapp', 'email', 'presencial', '1doc', 'sistema'];
 
     public static function criar(int $demandaId, array $entrada, array $usuario, string $ip): int
     {
@@ -159,6 +163,89 @@ final class Delegacoes
         }
 
         return $lista;
+    }
+
+    public static function cobrar(
+        int $id,
+        string $novaData,
+        string $canal,
+        ?string $observacao,
+        array $usuario,
+        string $ip
+    ): void {
+        if (!self::dataIso($novaData)) {
+            throw new \InvalidArgumentException(self::MSG_DATA);
+        }
+        if (!in_array($canal, self::CANAIS_VALIDOS, true)) {
+            throw new \InvalidArgumentException(self::MSG_CANAL);
+        }
+
+        $obsGravar = null;
+        if ($observacao !== null) {
+            $obsGravar = trim($observacao);
+            if ($obsGravar === '') {
+                $obsGravar = null;
+            } elseif (strlen($obsGravar) > 500) {
+                throw new \InvalidArgumentException('A observação cabe em 500 caracteres.');
+            }
+        }
+
+        $filtro = Demandas::filtroVisivel($usuario);
+        if ($filtro === null) {
+            throw new \RuntimeException('Delegação não encontrada.');
+        }
+
+        $autorId = (int) $usuario['id'];
+        $ehDiretor = ($usuario['papel'] ?? '') === 'diretor';
+        $deCond = $ehDiretor ? '1 = 1' : 'del.de_usuario_id = ?';
+        $deParams = $ehDiretor ? [] : [$autorId];
+
+        $st = db()->prepare(
+            'SELECT del.status_cobranca
+             FROM delegacao del
+             INNER JOIN demanda d ON d.id = del.demanda_id
+             WHERE del.id = ?
+               AND ' . $filtro['sql'] . '
+               AND ' . $deCond
+        );
+        $st->execute(array_merge([$id], $filtro['params'], $deParams));
+        $row = $st->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false) {
+            throw new \RuntimeException('Delegação não encontrada.');
+        }
+
+        $statusAntes = (string) $row['status_cobranca'];
+        if (!in_array($statusAntes, ['pendente', 'cobrada'], true)) {
+            throw new \RuntimeException('Delegação não está aberta.');
+        }
+
+        $agora = (new \DateTimeImmutable('now', new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d H:i:s');
+
+        $pdo = db();
+        $transacaoPropria = !$pdo->inTransaction();
+        if ($transacaoPropria) {
+            $pdo->beginTransaction();
+        }
+        try {
+            $pdo->prepare(
+                'INSERT INTO cobranca (delegacao_id, data, autor_id, canal, observacao) VALUES (?,?,?,?,?)'
+            )->execute([$id, $agora, $autorId, $canal, $obsGravar]);
+
+            $pdo->prepare(
+                'UPDATE delegacao SET status_cobranca = ?, ultima_cobranca_em = ?, proxima_cobranca_em = ? WHERE id = ?'
+            )->execute(['cobrada', $agora, $novaData, $id]);
+
+            Auditoria::registrar('delegacao', $id, 'cobrada', $statusAntes, $novaData, $autorId, $ip);
+
+            if ($transacaoPropria) {
+                $pdo->commit();
+            }
+        } catch (\Throwable $e) {
+            if ($transacaoPropria && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public static function responder(int $id, string $texto, array $usuario, string $ip): void
