@@ -365,3 +365,67 @@ function test_us070_rate_limit(): void
         restaurarEnv('API_SEGREDO', $antSegredo);
     }
 }
+
+function test_us072_sugestao_sem_bloco_vai_para_a_classificar(): void
+{
+    criarUsuario('dir-import-072@teste.local', 'diretor');
+
+    $jpegB64Base = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+    $bytes = base64_decode($jpegB64Base, true);
+    confere($bytes !== false && $bytes !== '', 'jpeg de teste');
+    $bytes .= "\x07";
+    $jpegB64 = base64_encode($bytes);
+
+    $stBloco = db()->query("SELECT id FROM bloco WHERE nome = 'A classificar' LIMIT 1");
+    $blocoClassificarId = (int) $stBloco->fetchColumn();
+    confere($blocoClassificarId > 0, 'bloco A classificar');
+
+    $texto = 'Texto US072 sem bloco';
+    $titulo = 'Importação sem bloco ' . uniqid('');
+    $payload = [
+        'titulo' => $titulo,
+        'nome_arquivo' => 'foto-us072.jpg',
+        'conteudo_base64' => $jpegB64,
+        'texto' => $texto,
+    ];
+    $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+    $antChave = getenv('API_CHAVE');
+    $antSegredo = getenv('API_SEGREDO');
+    putenv('API_CHAVE=chave-teste');
+    putenv('API_SEGREDO=segredo-teste');
+    try {
+        $servidor = [
+            'REMOTE_ADDR' => '127.0.0.1',
+            'HTTP_X_API_KEY' => 'chave-teste',
+            'HTTP_X_ASSINATURA' => hash_hmac('sha256', $json, 'segredo-teste'),
+        ];
+        $r = importacaoRoteador()->despachar(new Requisicao(
+            'POST',
+            '/api/v1/documentos/importar',
+            [],
+            [],
+            $servidor,
+            null,
+            [],
+            $json,
+        ));
+        igual(201, $r->status);
+        $corpo = json_decode($r->corpo, true);
+        confere(is_array($corpo), 'corpo json');
+        $docId = (int) ($corpo['id'] ?? 0);
+        $demandaId = (int) ($corpo['demanda_id'] ?? 0);
+        confere($docId > 0 && $demandaId > 0, 'ids na resposta');
+
+        $stDem = db()->prepare('SELECT bloco_id FROM demanda WHERE id = ?');
+        $stDem->execute([$demandaId]);
+        igual($blocoClassificarId, (int) $stDem->fetchColumn(), 'demanda em A classificar');
+
+        $stDoc = db()->prepare('SELECT demanda_id FROM documento WHERE id = ?');
+        $stDoc->execute([$docId]);
+        igual($demandaId, (int) $stDoc->fetchColumn(), 'documento.demanda_id');
+    } finally {
+        restaurarEnv('API_CHAVE', $antChave);
+        restaurarEnv('API_SEGREDO', $antSegredo);
+    }
+}
