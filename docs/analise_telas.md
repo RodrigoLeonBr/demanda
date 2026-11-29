@@ -2,13 +2,15 @@
 
 Fonte: `tela/SCDA · Especificação de interface.pdf` (10 págs) e os 4 mockups em `tela/` (20 telas cada: celular/desktop × claro/escuro). Análise de 28/11/2026. Os mockups usam dados fictícios.
 
+**Situação em 29/11/2026:** as telas 0 a 20 da Fase 1 estão no ar, no recorte de cada sprint (registros em `docs/testes/`). `/` é o Painel do Dia. Deleguei, Recebi, lista com abas, anexos, modo reunião, parâmetros, log e os cartões Operação e Integrações existem. O 2FA (tela 4) continua na Fase 1b. O sistema visual que vale sobre os mockups é o `DESIGN.md`.
+
 ## 1. Telas por sprint
 
 O desktop tem as mesmas telas e regras do celular; muda só o layout: menu lateral no lugar da barra inferior, tabelas no lugar de cartões e duas colunas no detalhe e nas edições. O layout é fluido e foi desenhado a 1.440 px. O celular foi desenhado a 390 px, mas o DoD exige teste a 360 px.
 
 | # | Tela | Sprint | Histórias / RF | Observação |
 |---|---|---|---|---|
-| 0 | Shell: barra inferior (Hoje, Demandas, Deleguei, Recebi, Blocos) + FAB Capturar / menu lateral | 0 | §13 PRD | Badge de cobranças pendentes em Deleguei e de itens em Recebi |
+| 0 | Shell: barra inferior (Hoje, Demandas, Deleguei, Recebi, Reuniões, Blocos) + FAB Capturar / menu lateral | 0 e 6 | §13 PRD | Reuniões entrou na Sprint 6. Badge de cobranças em Deleguei e de itens em Recebi |
 | 1 | Login | 1 | US-003..005 | Só aceita `@saudeamericana.com.br`; estados normal, erro ("faltam N tentativas") e bloqueado (mostra a hora de nova tentativa) |
 | 2 | Redefinir senha | 1 | **nova** | Mesma resposta para e-mail cadastrado ou não; o Diretor também pode enviar o link |
 | 3 | Nova senha | 1 | **nova** | Mínimo de 12 caracteres, letras e números; encerra as outras sessões; grava no log |
@@ -18,11 +20,11 @@ O desktop tem as mesmas telas e regras do celular; muda só o layout: menu later
 | 7 | Cadastro de blocos | 1 | US-007 | Botão "Confirmar lista de blocos" (D1) |
 | 8 | Editar bloco | 1 | US-007, 008 | Responsáveis, usuários autorizados, últimas alterações. Bloco com demandas abertas não pode ser desativado. Paleta sem vermelho, laranja ou amarelo |
 | 9 | Pessoas e órgãos | 1 | RF-46 | Filtro interno/externo; contagem "solicitante em N demandas"; aviso de que não se registram dados de pacientes |
-| 10 | Administração (hub) | 1 → 7 | — | Os cadastros entram no S1; os cartões Operação (backup, restauração, disco) e Integrações ficam para o S7/S8 |
+| 10 | Administração (hub) | 1 e 7 | — | Cadastros desde a Sprint 1. Operação e Integrações desde a Sprint 7: sem registro de backup, a tela mostra "Sem registro" |
 | 11 | Captura rápida | 2 | US-011..014, 020, 023 | O rótulo da referência muda com a origem; atalhos de prazo Hoje/+7d/+15d; esforço > 60 min pede roteiro; rascunho local; Registrar fica desabilitado até preencher os obrigatórios |
-| 12 | Detalhe da demanda | 2 → 5 | US-015..019 | Trilha de status em 6 etapas; "Feito, definir o próximo" no próximo passo; subtarefas com total restante; linha do tempo. Delegações (S4) e anexos (S5) entram depois |
-| 13 | Demandas (lista) | 2 → 5 | RF-12, 13, 19, 20, 48 | Lista simples no S2. No S5: abas com contagem (abertas, entrada+triagem, execução, aguardando, travadas), filtros, visões salvas e CSV. Cadeado nas restritas |
-| 14 | Hoje (Painel do Dia) | 3 | US-035, 036 | Resumo de 4 contadores, 5 prioridades, próximos 7 dias, cobranças, travadas. O cartão "Reunião de hoje" só aparece a partir do S6 |
+| 12 | Detalhe da demanda | 2, 4 e 5 | US-015..019 | Trilha de status em 6 etapas; "Feito, definir o próximo"; subtarefas; linha do tempo; delegações e anexos |
+| 13 | Demandas (lista) | 2 e 5 | RF-12, 13, 19, 20, 48 | Abas com contagem, busca, visão salva e CSV. Cadeado nas restritas |
+| 14 | Hoje (Painel do Dia) | 3 e 6 | US-035, 036 | Resumo de 4 contadores, 5 prioridades, próximos 7 dias, cobranças, travadas. Reunião de hoje só quando há reunião agendada no dia |
 | 15 | Deleguei | 4 | RF-23 | Grupos: cobrar hoje / em dia / devolvidas na semana. Equipe e externos juntos. Cobrar pede observação curta e canal |
 | 16 | Recebi | 4 | RF-24, 25 | "Responder ao solicitante" com texto e anexo; a delegação volta como devolvida |
 | 17 | Blocos (cartões + semana) | 5 | RF-34, 35, 43 | Cartão: abertas, atrasadas, travadas e esforço restante |
@@ -83,12 +85,12 @@ O desktop tem as mesmas telas e regras do celular; muda só o layout: menu later
 | `documento` | `delegacao_id NULL` FK | Anexo da resposta à delegação |
 | `configuracao` | `dias_prazo_atencao` 15 → **7** | Semáforo do design (atenção a partir de D-7) |
 
-Os roteiros de quebra vão numa migração separada no Sprint 6, depois da revisão do PO.
+A migração `012_roteiros_e_descarte.sql` já gravou os seis roteiros e `ata_item.descarte_motivo`. O texto dos roteiros é rascunho: o PO ainda não deu a revisão final.
 
 ## 6. Pendências novas
 
 | ID | Pendência | Trava |
 |---|---|---|
-| **D8** | Como enviar e-mail. O domínio `saudeamericana.com.br` provavelmente está no Google Workspace: `mail()` do HostGator com remetente `@saudeamericana.com.br` tende a falhar no SPF e cair em spam. As opções são SMTP autenticado de uma conta institucional (exige senha de app), `MailApp` via Apps Script (mesmo spike do S7) ou um remetente de outro domínio. Até a decisão, o envio fica atrás de uma função única que, no ambiente local, grava o e-mail em `storage/logs/mail/`. | Redefinição de senha (S1) em produção; digest (S7) |
-| D9 | Fonte dos dados do cartão "Operação" (backup, restauração, disco). Proposta: o script de backup grava a data e o resultado em `configuracao`. | S7/S8 |
+| **D8** | Como enviar e-mail em produção. No local, `Services\Email::enviar` grava em `storage/logs/mail/`. O domínio `saudeamericana.com.br` provavelmente está no Google Workspace: `mail()` do HostGator com remetente `@saudeamericana.com.br` tende a falhar no SPF. As opções continuam SMTP autenticado, `MailApp` via Apps Script ou outro domínio. | Redefinição de senha e digest em produção |
+| D9 | Fonte dos dados do cartão Operação. A tela já lê `backup_em`, `backup_resultado` e `restauracao_em` e mostra "Sem registro" quando a chave não existe. Falta o script de backup gravar esses valores. | Produção |
 | D10 | O 2FA tem tela pronta, mas é Fase 1b e não tem sprint no backlog. | Fase 1b |
