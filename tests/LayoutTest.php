@@ -116,11 +116,11 @@ function test_l25_lista_em_tabela_com_prazo_bloco_e_responsavel(): void
     db()->prepare(
         'INSERT INTO demanda (titulo, bloco_id, canal_origem, status, prazo_status, prazo_data, responsavel_id, protocolo)
          VALUES (?,?,?,?,?,?,?,?)'
-    )->execute(['Ofício L25', $bloco, '1doc', 'entrada', 'definido', '2026-12-01', $dir, '2026.000.555-1']);
+    )->execute(['Ofício L25', $bloco, '1doc', 'entrada', 'definido', '2030-12-01', $dir, '2026.000.555-1']);
     $html = htmlL25('/demandas', $dir);
     contem('class="tabela tabela-cartoes"', $html);
     contem('data-rotulo="Prazo"', $html);
-    contem('>01/12/2026<', $html);
+    contem('>01/12/2030<', $html);
     contem('2026.000.555-1', $html);
     contem('data-rotulo="Responsável">Teste<', $html);
     contem('class="form-filtros"', $html);

@@ -237,6 +237,27 @@ function test_painel_respeita_bloco_e_restrita(): void
     igual(['atrasadas' => 0, 'vencem' => 0, 'cobrancas' => 0, 'travadas' => 0], Services\Painel::montar($semBloco, Services\Semaforo::hoje())['contadores']);
 }
 
+function test_us024_lista_usa_semaforo(): void
+{
+    $id = criarUsuario('us024l@s3.saudeamericana.com.br', 'diretor');
+    demandaS3(criarBloco('US024 lista'), 'em_execucao', -2);
+    $html = htmlS3('/demandas', $id);
+    contem('class="sem sem-atrasado">Atrasada 2 dias<', $html);
+    contem('Ordem por urgência', $html);
+}
+
+function test_us025_lista_mostra_contador_destacado(): void
+{
+    $id = criarUsuario('us025l@s3.saudeamericana.com.br', 'diretor');
+    $b = criarBloco('US025 lista');
+    demandaS3($b, 'triagem', null, 7);
+    demandaS3($b, 'triagem', null, 1);
+    $html = htmlS3('/demandas', $id);
+    contem('data-rotulo="Movimentação"', $html);
+    contem('class="parada parada-travada">7 dias sem movimentação<', $html);
+    contem('class="parada">1 dia sem movimentação<', $html);
+}
+
 function htmlS3(string $caminho, int $usuarioId, array $query = []): string
 {
     return (new Http\Roteador(require RAIZ . '/app/rotas.php'))

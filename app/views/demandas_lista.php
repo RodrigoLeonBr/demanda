@@ -23,13 +23,14 @@ $dataBr = static function (?string $iso): string {
 </div>
 <button type="submit" class="botao">Filtrar</button>
 </form>
+<p class="texto-sec painel-nota">Ordem por urgência: atrasadas, hoje, D-3 e D-7 sobem ao topo.</p>
 <?php if ($demandas === []): ?>
 <p class="vazio">Nenhuma demanda encontrada. Use <strong>Capturar</strong> para registrar a primeira.</p>
 <?php else: ?>
 <div class="cartao">
 <table class="tabela tabela-cartoes">
 <thead>
-<tr><th>Demanda</th><th>Bloco</th><th>Status</th><th>Prazo</th><th>Próxima ação</th><th>Responsável</th></tr>
+<tr><th>Demanda</th><th>Bloco</th><th>Status</th><th>Prazo</th><th>Próxima ação</th><th>Responsável</th><th>Movimentação</th></tr>
 </thead>
 <?php /* td sem espaço interno: o CSS usa td:empty */ ?>
 <tbody>
@@ -51,6 +52,7 @@ $proximaIso = (string) ($d['proxima_acao_data'] ?? '');
 <td data-rotulo="Prazo"><span class="sem <?= e((string) $d['prazo_classe']) ?>"><?= e((string) $d['prazo_rotulo']) ?></span></td>
 <td data-rotulo="Próxima ação"<?= $d['acao_vencida'] ? ' class="acao-vencida"' : '' ?>><?= e($proximaAcao) ?><?php if ($proximaIso !== ''): ?><?= $proximaAcao !== '' ? ' · ' : '' ?><?= e($dataBr($proximaIso)) ?><?php endif ?></td>
 <td data-rotulo="Responsável"><?= e((string) ($d['responsavel_nome'] ?? '')) ?></td>
+<td data-rotulo="Movimentação"><span class="<?= e((string) $d['parada_classe']) ?>"><?= e((string) $d['parada_rotulo']) ?></span></td>
 </tr>
 <?php endforeach ?>
 </tbody>

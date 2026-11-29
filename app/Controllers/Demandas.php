@@ -12,7 +12,7 @@ use Services\Blocos as BlocosService;
 use Services\Csrf;
 use Services\Demandas as DemandasService;
 use Services\Pessoas as PessoasService;
-use Services\Prazo;
+use Services\Semaforo;
 use Services\StatusDemanda;
 use Services\Subtarefas as SubtarefasService;
 use Services\Usuarios as UsuariosService;
@@ -60,11 +60,18 @@ final class Demandas
             $demandas = DemandasService::listar($usuario, $filtros);
         }
 
-        $hoje = (new \DateTimeImmutable('today', new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
+        $hoje = Semaforo::hoje();
+        $limites = Semaforo::limites();
         foreach ($demandas as &$linha) {
             $prazoData = $linha['prazo_data'] !== null ? (string) $linha['prazo_data'] : null;
-            $linha['prazo_rotulo'] = Prazo::rotulo((string) $linha['prazo_status'], $prazoData);
-            $linha['prazo_classe'] = Prazo::classe((string) $linha['prazo_status']);
+            $sem = Semaforo::nivel((string) $linha['prazo_status'], $prazoData, $hoje, $limites);
+            $linha['prazo_rotulo'] = $sem['rotulo'];
+            $linha['prazo_classe'] = $sem['classe'];
+            $dias = Semaforo::diasEntre((string) $linha['ultima_movimentacao_em'], $hoje);
+            $linha['parada_rotulo'] = Semaforo::parada($dias);
+            $linha['parada_classe'] = Semaforo::travada((string) $linha['status'], $dias, $limites['travada'])
+                ? 'parada parada-travada'
+                : 'parada';
             $linha['acao_vencida'] = ($linha['proxima_acao_data'] ?? '') !== '' && $linha['proxima_acao_data'] < $hoje;
         }
         unset($linha);
