@@ -113,10 +113,14 @@ final class Blocos
 
     public static function excluir(int $id): ?string
     {
-        $st = db()->prepare('SELECT id FROM bloco WHERE id = ?');
+        $st = db()->prepare('SELECT nome FROM bloco WHERE id = ?');
         $st->execute([$id]);
-        if ($st->fetch() === false) {
+        $nome = $st->fetchColumn();
+        if ($nome === false) {
             return 'Bloco não encontrado.';
+        }
+        if ($nome === 'A classificar') {
+            return 'O bloco "A classificar" é do sistema e não pode ser excluído.';
         }
 
         $n = db()->prepare('SELECT COUNT(*) FROM demanda WHERE bloco_id = ?');

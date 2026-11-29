@@ -244,7 +244,7 @@ function test_l25_editar_usuario_rotulos_e_botao_secundario(): void
     $alvo = criarUsuario('alvo@l25.saudeamericana.com.br', 'servidor');
     $html = htmlL25('/usuarios/' . $alvo, $dir);
     contem('>Edição<', $html);
-    contem('class="sr-only"', $html);
+    contem('class="sr-only" for="matriz-', $html);
     contem('class="botao-sec">Enviar link de redefinição de senha', $html);
     contem('class="opcao-linha"><input type="checkbox" name="ativo"', $html);
 }
@@ -266,4 +266,13 @@ function test_l25_cartoes_quebram_texto_longo(): void
 {
     $css = (string) file_get_contents(RAIZ . '/public/assets/css/app.css');
     confere(preg_match('/\.tabela-cartoes td \{[^}]*overflow-wrap: anywhere/', $css) === 1, 'td dos cartões sem overflow-wrap');
+}
+
+function test_l25_bloco_a_classificar_nao_exclui(): void
+{
+    $dir = criarUsuario('acl@l25.saudeamericana.com.br', 'diretor');
+    $id = (int) db()->query("SELECT id FROM bloco WHERE nome = 'A classificar'")->fetchColumn();
+    contem('é do sistema', (string) Services\Blocos::excluir($id));
+    igual(1, (int) db()->query("SELECT COUNT(*) FROM bloco WHERE id = {$id}")->fetchColumn());
+    confere(!str_contains(htmlL25('/blocos', $dir), '/blocos/' . $id . '/excluir'), 'form de excluir exibido');
 }

@@ -33,12 +33,12 @@
 <td data-rotulo="Sigla"><?= e((string) ($b['sigla'] ?? '')) ?></td>
 <td data-rotulo="Cor"><span class="chip-bloco <?= e(Services\Blocos::classePaleta($b['paleta'] ?? null)) ?>"><?= e((string) ($b['sigla'] ?? $b['nome'])) ?></span></td>
 <?php if ($diretor): ?>
-<td data-rotulo="">
+<td data-rotulo=""><?php if ((string) $b['nome'] !== 'A classificar'): ?>
 <form method="post" action="/blocos/<?= (int) $b['id'] ?>/excluir" data-confirmar="Excluir o bloco <?= e((string) $b['nome']) ?>? Não dá para desfazer.">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
-<button type="submit" class="botao-perigo">Excluir</button>
+<button type="submit" class="botao-perigo">Excluir<span class="sr-only"> <?= e((string) $b['nome']) ?></span></button>
 </form>
-</td>
+<?php endif ?></td>
 <?php endif ?>
 </tr>
 <?php endforeach ?>

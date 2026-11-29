@@ -29,11 +29,11 @@ $filtros = ['' => ['/pessoas', 'Todas'], 'interno' => ['/pessoas?tipo=interno', 
 <td data-rotulo="Nome"><a href="/pessoas/<?= (int) $p['id'] ?>"><?= e((string) $p['nome']) ?></a></td>
 <td data-rotulo="Tipo"><?= e(ucfirst((string) $p['tipo'])) ?></td>
 <td data-rotulo="Órgão"><?= e((string) ($p['orgao'] ?? '')) ?></td>
-<td data-rotulo="Uso"><?= e('solicitante em ' . (int) $p['qtd_solicitante'] . ' demandas') ?></td>
+<td data-rotulo="Uso"><?= e('solicitante em ' . (int) $p['qtd_solicitante'] . ((int) $p['qtd_solicitante'] === 1 ? ' demanda' : ' demandas')) ?></td>
 <td data-rotulo="">
 <form method="post" action="/pessoas/<?= (int) $p['id'] ?>/excluir" data-confirmar="Excluir <?= e((string) $p['nome']) ?>? Não dá para desfazer.">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
-<button type="submit" class="botao-perigo">Excluir</button>
+<button type="submit" class="botao-perigo">Excluir<span class="sr-only"> <?= e((string) $p['nome']) ?></span></button>
 </form>
 </td>
 </tr>
