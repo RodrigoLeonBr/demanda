@@ -27,6 +27,8 @@ if ($usuario !== null) {
 <title><?= e($titulo) ?> · SCDA</title>
 <link rel="stylesheet" href="/assets/css/tokens.css">
 <link rel="stylesheet" href="/assets/css/app.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/assets/js/sw-registro.js" defer></script>
 <script src="/assets/js/confirmar.js" defer></script>
 </head>
 <body>
