@@ -675,7 +675,11 @@ final class Demandas
                 ? $entrada['evidencia_data_saida']
                 : $atual['evidencia_data_saida'];
             if ($evTexto === '' && ($evProto === '' || !$evData)) {
-                throw new \InvalidArgumentException(self::MSG_EVIDENCIA);
+                $stDoc = db()->prepare('SELECT 1 FROM documento WHERE demanda_id = ? LIMIT 1');
+                $stDoc->execute([(int) $atual['id']]);
+                if ($stDoc->fetchColumn() === false) {
+                    throw new \InvalidArgumentException(self::MSG_EVIDENCIA);
+                }
             }
         }
 

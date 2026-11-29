@@ -141,3 +141,41 @@ function test_us055_outro_bloco_nega_e_registra(): void
     db()->prepare('DELETE FROM movimentacao WHERE entidade = ? AND entidade_id = ?')->execute(['documento', $docId]);
     db()->prepare('DELETE FROM documento WHERE id = ?')->execute([$docId]);
 }
+
+function test_us057_concluir_com_anexo(): void
+{
+    $dirId = criarUsuario('us057@s5.saudeamericana.com.br', 'diretor');
+    $diretor = ['id' => $dirId, 'papel' => 'diretor'];
+    $bloco = criarBloco('US057 concluir anexo');
+
+    $idSemAnexo = criarDemanda($bloco);
+    db()->prepare("UPDATE demanda SET status = 'em_revisao' WHERE id = ?")->execute([$idSemAnexo]);
+    $erro = '';
+    try {
+        Services\Demandas::atualizar($idSemAnexo, ['status' => 'concluida'], $diretor, '127.0.0.1');
+    } catch (InvalidArgumentException $e) {
+        $erro = $e->getMessage();
+    }
+    igual(Services\Demandas::MSG_EVIDENCIA, $erro);
+
+    $idComAnexo = criarDemanda($bloco);
+    db()->prepare("UPDATE demanda SET status = 'em_revisao' WHERE id = ?")->execute([$idComAnexo]);
+    $tmp = tempnam(sys_get_temp_dir(), 'scda');
+    file_put_contents($tmp, jpegTeste1x1());
+    $docId = Services\Armazenamento::gravar($idComAnexo, [
+        'tmp_name' => $tmp,
+        'name' => 'evidencia.jpg',
+        'error' => UPLOAD_ERR_OK,
+    ], $diretor);
+    unlink($tmp);
+
+    Services\Demandas::atualizar($idComAnexo, ['status' => 'concluida'], $diretor, '127.0.0.1');
+    $st = db()->prepare('SELECT status FROM demanda WHERE id = ?');
+    $st->execute([$idComAnexo]);
+    igual('concluida', $st->fetchColumn());
+
+    $caminhoAbs = RAIZ . '/storage/anexos/' . $docId;
+    if (is_file($caminhoAbs)) {
+        unlink($caminhoAbs);
+    }
+}
