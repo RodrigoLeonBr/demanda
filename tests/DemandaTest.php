@@ -361,6 +361,24 @@ function test_us018_subtarefa_concluida_grava_data(): void
     confere($linha['concluida_em'] !== null, 'data gravada');
 }
 
+function test_us012_lista_filtra_origem(): void
+{
+    $bloco = criarBloco('Filtro');
+    $email = criarDemanda($bloco);
+    db()->prepare("UPDATE demanda SET canal_origem = 'email' WHERE id = ?")->execute([$email]);
+    $interno = criarDemanda($bloco);
+    $uid = criarUsuario('srv@filtro.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uid, $bloco, 'leitura']);
+    $linhas = Services\Demandas::listar(
+        ['id' => $uid, 'papel' => 'servidor'],
+        ['canal_origem' => 'email']
+    );
+    $ids = array_map(static fn (array $linha): int => (int) $linha['id'], $linhas);
+    confere(in_array($email, $ids, true), 'e-mail entra');
+    confere(!in_array($interno, $ids, true), 'interno fica de fora');
+}
+
 function test_us018_concluir_com_pendentes_avisa(): void
 {
     $bloco = criarBloco('Pend');

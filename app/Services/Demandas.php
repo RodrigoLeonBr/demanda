@@ -386,9 +386,30 @@ final class Demandas
     /** @return list<array<string,mixed>> */
     public static function listar(array $usuario, array $filtros): array
     {
+        $canalFiltro = null;
+        if (array_key_exists('canal_origem', $filtros)) {
+            $canal = (string) $filtros['canal_origem'];
+            if (self::origemValida($canal)) {
+                $canalFiltro = $canal;
+            }
+        }
+
         $papel = (string) ($usuario['papel'] ?? '');
         if ($papel === 'diretor') {
-            return db()->query('SELECT * FROM demanda ORDER BY id')->fetchAll(\PDO::FETCH_ASSOC);
+            $sql = 'SELECT * FROM demanda';
+            $params = [];
+            if ($canalFiltro !== null) {
+                $sql .= ' WHERE canal_origem = ?';
+                $params[] = $canalFiltro;
+            }
+            $sql .= ' ORDER BY id';
+            if ($params === []) {
+                return db()->query($sql)->fetchAll(\PDO::FETCH_ASSOC);
+            }
+            $st = db()->prepare($sql);
+            $st->execute($params);
+
+            return $st->fetchAll(\PDO::FETCH_ASSOC);
         }
 
         $visiveis = Acesso::blocosVisiveis($usuario);
@@ -397,10 +418,15 @@ final class Demandas
         }
 
         $marcadores = implode(',', array_fill(0, count($visiveis), '?'));
-        $st = db()->prepare(
-            "SELECT * FROM demanda WHERE restrita_diretor = 0 AND bloco_id IN ($marcadores) ORDER BY id"
-        );
-        $st->execute($visiveis);
+        $sql = "SELECT * FROM demanda WHERE restrita_diretor = 0 AND bloco_id IN ($marcadores)";
+        $params = $visiveis;
+        if ($canalFiltro !== null) {
+            $sql .= ' AND canal_origem = ?';
+            $params[] = $canalFiltro;
+        }
+        $sql .= ' ORDER BY id';
+        $st = db()->prepare($sql);
+        $st->execute($params);
 
         return $st->fetchAll(\PDO::FETCH_ASSOC);
     }
