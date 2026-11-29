@@ -363,6 +363,68 @@ final class Reunioes
         );
     }
 
+    public static function sincronizarCalendario(int $id, AppsScript $cliente): void
+    {
+        $st = db()->prepare(
+            'SELECT titulo, data_hora, calendario_destino FROM reuniao WHERE id = ?'
+        );
+        $st->execute([$id]);
+        $reuniao = $st->fetch(\PDO::FETCH_ASSOC);
+        if ($reuniao === false) {
+            throw new \RuntimeException('Reunião não encontrada.');
+        }
+
+        $destino = (string) $reuniao['calendario_destino'];
+        if ($destino === 'nenhum') {
+            return;
+        }
+
+        $titulo = (string) $reuniao['titulo'];
+        $dataHora = (string) $reuniao['data_hora'];
+
+        try {
+            if ($destino === 'compartilhado' || $destino === 'pessoal') {
+                $eventoId = $cliente->criarEvento($titulo, $dataHora, $destino);
+                db()->prepare('UPDATE reuniao SET evento_google_id = ? WHERE id = ?')
+                    ->execute([$eventoId, $id]);
+
+                return;
+            }
+
+            if ($destino === 'ambos') {
+                $idCompartilhado = $cliente->criarEvento($titulo, $dataHora, 'compartilhado');
+                $idPessoal = $cliente->criarEvento($titulo, $dataHora, 'pessoal');
+                db()->prepare(
+                    'UPDATE reuniao SET evento_google_id = ?, evento_google_id_2 = ? WHERE id = ?'
+                )->execute([$idCompartilhado, $idPessoal, $id]);
+
+                return;
+            }
+        } catch (\Throwable $e) {
+            Auditoria::registrar('reuniao', $id, 'calendario_falha', null, $e->getMessage(), null, '');
+            throw $e;
+        }
+    }
+
+    public static function reprocessar(AppsScript $cliente): int
+    {
+        $st = db()->query(
+            "SELECT id FROM reuniao WHERE calendario_destino <> 'nenhum' AND evento_google_id IS NULL ORDER BY id"
+        );
+        $ok = 0;
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $linha) {
+            $id = (int) $linha['id'];
+            try {
+                self::sincronizarCalendario($id, $cliente);
+                $ok++;
+            } catch (\Throwable) {
+                continue;
+            }
+        }
+
+        return $ok;
+    }
+
     private static function dataIso(mixed $valor): bool
     {
         if ($valor === null || $valor === '') {
