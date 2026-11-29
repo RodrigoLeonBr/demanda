@@ -60,10 +60,12 @@ final class Demandas
             $demandas = DemandasService::listar($usuario, $filtros);
         }
 
+        $hoje = (new \DateTimeImmutable('today', new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
         foreach ($demandas as &$linha) {
             $prazoData = $linha['prazo_data'] !== null ? (string) $linha['prazo_data'] : null;
             $linha['prazo_rotulo'] = Prazo::rotulo((string) $linha['prazo_status'], $prazoData);
             $linha['prazo_classe'] = Prazo::classe((string) $linha['prazo_status']);
+            $linha['acao_vencida'] = ($linha['proxima_acao_data'] ?? '') !== '' && $linha['proxima_acao_data'] < $hoje;
         }
         unset($linha);
 
@@ -73,7 +75,6 @@ final class Demandas
         }
 
         $diretor = ($usuario['papel'] ?? '') === 'diretor';
-        $hoje = (new \DateTimeImmutable('today', new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
 
         return Resposta::html(View::pagina('demandas_lista', 'Demandas', [
             'demandas' => $demandas,

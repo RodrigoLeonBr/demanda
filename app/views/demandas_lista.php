@@ -31,6 +31,7 @@ $dataBr = static function (?string $iso): string {
 <thead>
 <tr><th>Demanda</th><th>Bloco</th><th>Status</th><th>Prazo</th><th>Próxima ação</th><th>Responsável</th></tr>
 </thead>
+<?php /* td sem espaço interno: o CSS usa td:empty */ ?>
 <tbody>
 <?php foreach ($demandas as $d): ?>
 <?php
@@ -42,14 +43,13 @@ if ($bloco !== null && $sigla === '') {
 $referencia = (string) ($d['protocolo'] ?? $d['referencia_origem'] ?? '');
 $proximaAcao = trim((string) ($d['proxima_acao'] ?? ''));
 $proximaIso = (string) ($d['proxima_acao_data'] ?? '');
-$acaoVencida = $proximaIso !== '' && $proximaIso < $hoje;
 ?>
 <tr>
-<td data-rotulo="Demanda"><a class="titulo-demanda" href="/demandas/<?= (int) $d['id'] ?>"><?= e((string) $d['titulo']) ?></a><?php if ($referencia !== ''): ?> <span class="texto-sec ref-demanda"><?= e($referencia) ?></span><?php endif ?><?php if ($diretor && (int) ($d['restrita_diretor'] ?? 0) === 1): ?> <span class="selo-restrita">Restrita</span><?php endif ?></td>
+<td data-rotulo="Demanda"><a class="titulo-demanda" href="/demandas/<?= (int) $d['id'] ?>"><?= e((string) $d['titulo']) ?></a><?php if ($referencia !== ''): ?> <span class="texto-sec ref-demanda"><?= e($referencia) ?></span><?php endif ?><?php if ($diretor && (int) ($d['restrita_diretor'] ?? 0) === 1): ?> <span class="sem sem-neutro">Restrita</span><?php endif ?></td>
 <td data-rotulo="Bloco"><?php if ($sigla !== ''): ?><span class="chip-bloco <?= e(Services\Blocos::classePaleta($bloco['paleta'] ?? null)) ?>"><?= e($sigla) ?></span><?php endif ?></td>
 <td data-rotulo="Status"><?= e($statusRotulos[(string) $d['status']] ?? (string) $d['status']) ?></td>
 <td data-rotulo="Prazo"><span class="sem <?= e((string) $d['prazo_classe']) ?>"><?= e((string) $d['prazo_rotulo']) ?></span></td>
-<td data-rotulo="Próxima ação"<?= $acaoVencida ? ' class="acao-vencida"' : '' ?>><?= e($proximaAcao) ?><?php if ($proximaIso !== ''): ?><?= $proximaAcao !== '' ? ' · ' : '' ?><?= e($dataBr($proximaIso)) ?><?php endif ?></td>
+<td data-rotulo="Próxima ação"<?= $d['acao_vencida'] ? ' class="acao-vencida"' : '' ?>><?= e($proximaAcao) ?><?php if ($proximaIso !== ''): ?><?= $proximaAcao !== '' ? ' · ' : '' ?><?= e($dataBr($proximaIso)) ?><?php endif ?></td>
 <td data-rotulo="Responsável"><?= e((string) ($d['responsavel_nome'] ?? '')) ?></td>
 </tr>
 <?php endforeach ?>
