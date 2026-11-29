@@ -58,11 +58,13 @@ $acaoVencida = $proximaDataIso !== '' && $proximaDataIso < $hoje;
 <?php endforeach ?>
 </select>
 </div>
-<div id="campos-aguardando" class="campos-condicionais" hidden>
+<div id="campos-motivo" class="campos-condicionais" hidden>
 <div class="campo">
 <label for="motivo_status">Motivo</label>
 <input type="text" id="motivo_status" name="motivo_status" value="<?= e((string) ($demanda['motivo_status'] ?? '')) ?>">
 </div>
+</div>
+<div id="campos-aguardando" class="campos-condicionais" hidden>
 <div class="campo">
 <label for="aguardando_pessoa_id">Pessoa</label>
 <select id="aguardando_pessoa_id" name="aguardando_pessoa_id">
@@ -103,7 +105,6 @@ $acaoVencida = $proximaDataIso !== '' && $proximaDataIso < $hoje;
 <form method="post" action="/demandas/<?= (int) $demanda['id'] ?>">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <input type="hidden" name="feito" value="1">
-<input type="hidden" name="status" value="em_execucao">
 <div class="campo">
 <label for="proxima_acao_nova">Nova próxima ação</label>
 <input type="text" id="proxima_acao_nova" name="proxima_acao" required>

@@ -324,6 +324,46 @@ function test_atualizar_rejeita_antes_da_trilha_sem_gravar(): void
     igual('Demanda teste', $st->fetchColumn());
 }
 
+function test_atualizar_servidor_nao_edita_restrita_diretor(): void
+{
+    $bloco = criarBloco('Restrita edit');
+    $id = criarDemanda($bloco);
+    db()->prepare('UPDATE demanda SET restrita_diretor = 1 WHERE id = ?')->execute([$id]);
+    $uid = criarUsuario('srv@resa.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uid, $bloco, 'edicao']);
+    $servidor = ['id' => $uid, 'papel' => 'servidor'];
+    $erro = '';
+    try {
+        Services\Demandas::atualizar($id, ['titulo' => 'Tentativa'], $servidor, '127.0.0.1');
+    } catch (InvalidArgumentException $e) {
+        $erro = $e->getMessage();
+    }
+    igual('Sem permissão.', $erro);
+    $st = db()->prepare('SELECT titulo FROM demanda WHERE id = ?');
+    $st->execute([$id]);
+    igual('Demanda teste', $st->fetchColumn());
+}
+
+function test_subtarefa_campos_vazios_gravam_null(): void
+{
+    $bloco = criarBloco('Sub vazia');
+    $demanda = criarDemanda($bloco);
+    $usuario = ['id' => criarUsuario('dir@subv.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    $subId = Services\Subtarefas::adicionar($demanda, [
+        'descricao' => 'Só descrição',
+        'responsavel_id' => '',
+        'prazo_data' => '',
+        'esforco_min' => '',
+    ], $usuario, '127.0.0.1');
+    $st = db()->prepare('SELECT responsavel_id, prazo_data, esforco_min FROM subtarefa WHERE id = ?');
+    $st->execute([$subId]);
+    $linha = $st->fetch();
+    igual(null, $linha['responsavel_id']);
+    igual(null, $linha['prazo_data']);
+    igual(null, $linha['esforco_min']);
+}
+
 function test_us022_restrita_some_para_servidor_lista_busca_url(): void
 {
     $bloco = criarBloco('Restrita');

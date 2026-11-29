@@ -91,7 +91,7 @@ final class Demandas
         $blocoId = self::resolverBloco($entrada, $usuario);
 
         $esforco = $entrada['esforco_estimado_min'] ?? null;
-        if ($esforco !== null && (int) $esforco > 60) {
+        if ($esforco !== null && $esforco !== '' && (int) $esforco > 60) {
             $proximaAcao = trim((string) ($entrada['proxima_acao'] ?? ''));
             if ($proximaAcao === '') {
                 throw new \InvalidArgumentException(self::MSG_ESFORCO);
@@ -119,27 +119,41 @@ final class Demandas
         $proximaData = isset($entrada['proxima_acao_data']) && $entrada['proxima_acao_data'] !== ''
             ? (string) $entrada['proxima_acao_data']
             : null;
-        $esforcoGravar = $esforco !== null ? (int) $esforco : null;
+        $esforcoGravar = ($esforco === null || $esforco === '') ? null : (int) $esforco;
+        $descricao = trim((string) ($entrada['descricao'] ?? ''));
+        $descricaoGravar = $descricao !== '' ? $descricao : null;
+        $tipoId = self::idOpcional($entrada['tipo_id'] ?? null);
+        $solicitanteId = self::idOpcional($entrada['solicitante_id'] ?? null);
+        $responsavelId = self::idOpcional($entrada['responsavel_id'] ?? null);
+        $restrita = 0;
+        if (($usuario['papel'] ?? '') === 'diretor' && ($entrada['restrita_diretor'] ?? 0) == 1) {
+            $restrita = 1;
+        }
 
         db()->prepare(
             'INSERT INTO demanda (
-                titulo, bloco_id, canal_origem, protocolo, referencia_origem,
-                prazo_status, prazo_data, status, criado_por,
-                proxima_acao, proxima_acao_data, esforco_estimado_min
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
+                titulo, descricao, tipo_id, bloco_id, canal_origem, protocolo, referencia_origem,
+                solicitante_id, prazo_status, prazo_data, status, responsavel_id, criado_por,
+                proxima_acao, proxima_acao_data, esforco_estimado_min, restrita_diretor
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
         )->execute([
             $titulo,
+            $descricaoGravar,
+            $tipoId,
             $blocoId,
             $canal,
             $protocolo,
             $referenciaGravar,
+            $solicitanteId,
             $prazo['status'],
             $prazo['data'],
             'entrada',
+            $responsavelId,
             $usuarioId,
             $proximaAcao,
             $proximaData,
             $esforcoGravar,
+            $restrita,
         ]);
 
         $id = (int) db()->lastInsertId();
@@ -163,6 +177,11 @@ final class Demandas
         }
 
         if (!Acesso::podeEditar($usuario, (int) $atual['bloco_id'])) {
+            throw new \InvalidArgumentException('Sem permissão.');
+        }
+
+        if ((int) $atual['restrita_diretor'] === 1 && ($usuario['papel'] ?? '') !== 'diretor') {
+            Acesso::registrarNegado((int) $usuario['id'], '/demandas/' . $id, $ip);
             throw new \InvalidArgumentException('Sem permissão.');
         }
 
@@ -499,7 +518,7 @@ final class Demandas
             }
         }
 
-        if (($entrada['feito'] ?? 0) == 1 && $statusNovo === 'em_execucao') {
+        if (($entrada['feito'] ?? 0) == 1) {
             $novaProxima = array_key_exists('proxima_acao', $entrada)
                 ? trim((string) $entrada['proxima_acao'])
                 : trim((string) ($atual['proxima_acao'] ?? ''));
@@ -566,6 +585,15 @@ final class Demandas
                 throw new \InvalidArgumentException(self::MSG_ESFORCO);
             }
         }
+    }
+
+    private static function idOpcional(mixed $valor): ?int
+    {
+        if ($valor === null || $valor === '') {
+            return null;
+        }
+
+        return (int) $valor;
     }
 
     private static function dataIso(mixed $valor): bool

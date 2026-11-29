@@ -1,5 +1,5 @@
 <?php
-/** @var array<string,string> $origens @var list<array<string,mixed>> $blocos @var list<array<string,mixed>> $tipos @var bool $diretor @var string $csrf @var array<string,mixed> $entrada @var string $erro @var string $aviso @var bool $duplicado */
+/** @var array<string,string> $origens @var list<array<string,mixed>> $blocos @var list<array<string,mixed>> $tipos @var list<array<string,mixed>> $responsaveis @var bool $diretor @var string $csrf @var array<string,mixed> $entrada @var string $erro @var string $aviso @var bool $duplicado */
 $v = static fn (string $c): string => e((string) ($entrada[$c] ?? ''));
 $prazoStatus = (string) ($entrada['prazo_status'] ?? '');
 $confirmar = $duplicado ? 1 : 0;
@@ -76,6 +76,9 @@ $confirmar = $duplicado ? 1 : 0;
 <label for="responsavel_id">Responsável</label>
 <select id="responsavel_id" name="responsavel_id">
 <option value="">—</option>
+<?php foreach ($responsaveis as $resp): ?>
+<option value="<?= (int) $resp['id'] ?>"<?= (string) ($entrada['responsavel_id'] ?? '') === (string) $resp['id'] ? ' selected' : '' ?>><?= e((string) $resp['nome']) ?></option>
+<?php endforeach ?>
 </select>
 </div>
 <div class="campo">
@@ -89,6 +92,7 @@ $confirmar = $duplicado ? 1 : 0;
 </div>
 <div class="campo">
 <label for="solicitante_nome">Solicitante</label>
+<input type="hidden" id="solicitante_id" name="solicitante_id" value="<?= $v('solicitante_id') ?>">
 <input type="text" id="solicitante_nome" name="solicitante_nome" value="<?= $v('solicitante_nome') ?>" autocomplete="off">
 <ul id="sugestoes-solicitante" class="sugestoes" hidden></ul>
 </div>

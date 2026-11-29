@@ -289,6 +289,7 @@ final class Demandas
         $diretor = ($usuario['papel'] ?? '') === 'diretor';
         $blocos = BlocosService::listarPara($usuario);
         $tipos = db()->query('SELECT id, nome FROM tipo_demanda WHERE ativo = 1 ORDER BY ordem, nome')->fetchAll(\PDO::FETCH_ASSOC);
+        $responsaveis = db()->query('SELECT id, nome FROM usuario WHERE ativo = 1 ORDER BY nome')->fetchAll(\PDO::FETCH_ASSOC);
         $csrf = $req->sessao !== null ? Csrf::emitir($req->sessao) : '';
         $entrada = (array) ($extras['entrada'] ?? []);
 
@@ -304,6 +305,7 @@ final class Demandas
             ],
             'blocos' => $blocos,
             'tipos' => $tipos,
+            'responsaveis' => $responsaveis,
             'diretor' => $diretor,
             'csrf' => $csrf,
             'entrada' => $entrada,
@@ -329,7 +331,13 @@ final class Demandas
             'proxima_acao' => (string) ($corpo['proxima_acao'] ?? ''),
             'proxima_acao_data' => (string) ($corpo['proxima_acao_data'] ?? ''),
             'bloco_id' => $corpo['bloco_id'] ?? '',
+            'descricao' => (string) ($corpo['descricao'] ?? ''),
+            'tipo_id' => $corpo['tipo_id'] ?? '',
+            'solicitante_id' => $corpo['solicitante_id'] ?? '',
+            'solicitante_nome' => (string) ($corpo['solicitante_nome'] ?? ''),
+            'responsavel_id' => $corpo['responsavel_id'] ?? '',
             'esforco_estimado_min' => $corpo['esforco_estimado_min'] ?? '',
+            'restrita_diretor' => $corpo['restrita_diretor'] ?? '',
             'confirmar_duplicidade' => (int) ($corpo['confirmar_duplicidade'] ?? 0),
         ];
     }
@@ -386,8 +394,7 @@ final class Demandas
         $linhas = [];
         $fuso = new \DateTimeZone('America/Sao_Paulo');
         foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $row) {
-            $dt = new \DateTimeImmutable((string) $row['criado_em'], new \DateTimeZone('UTC'));
-            $dt = $dt->setTimezone($fuso);
+            $dt = new \DateTimeImmutable((string) $row['criado_em'], $fuso);
             $row['quando'] = $dt->format('d/m/Y H:i');
             $linhas[] = $row;
         }

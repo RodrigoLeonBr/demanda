@@ -50,7 +50,7 @@
   function serializar() {
     var dados = {};
     Array.prototype.forEach.call(form.elements, function (el) {
-      if (!el.name || el.type === 'submit' || el.type === 'button') {
+      if (!el.name || el.name === '_csrf' || el.type === 'submit' || el.type === 'button') {
         return;
       }
       if (el.type === 'radio') {
@@ -89,6 +89,9 @@
       return;
     }
     Object.keys(dados).forEach(function (nome) {
+      if (nome === '_csrf') {
+        return;
+      }
       var valor = dados[nome];
       var els = form.elements[nome];
       if (!els) {
@@ -195,6 +198,10 @@
           btn.textContent = item.nome;
           btn.addEventListener('click', function () {
             input.value = item.nome;
+            var hid = document.getElementById('solicitante_id');
+            if (hid) {
+              hid.value = String(item.id);
+            }
             lista.setAttribute('hidden', '');
             limparLista(lista);
             serializar();
@@ -256,6 +263,10 @@
   });
 
   document.getElementById('solicitante_nome')?.addEventListener('input', function () {
+    var hid = document.getElementById('solicitante_id');
+    if (hid) {
+      hid.value = '';
+    }
     sugerirSolicitante();
     serializar();
   });

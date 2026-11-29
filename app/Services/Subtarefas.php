@@ -15,6 +15,13 @@ final class Subtarefas
         if ($descricao === '') {
             throw new \InvalidArgumentException('Informe a descrição da subtarefa.');
         }
+        $responsavel = $entrada['responsavel_id'] ?? null;
+        $responsavel = ($responsavel === '' || $responsavel === null) ? null : (int) $responsavel;
+        $prazo = $entrada['prazo_data'] ?? null;
+        $prazo = ($prazo === '' || $prazo === null) ? null : (string) $prazo;
+        $esforco = $entrada['esforco_min'] ?? null;
+        $esforco = ($esforco === '' || $esforco === null) ? null : (int) $esforco;
+
         $ordem = db()->prepare('SELECT COALESCE(MAX(ordem), 0) + 1 FROM subtarefa WHERE demanda_id = ?');
         $ordem->execute([$demandaId]);
         db()->prepare(
@@ -22,9 +29,9 @@ final class Subtarefas
         )->execute([
             $demandaId,
             $descricao,
-            $entrada['responsavel_id'] ?? null,
-            $entrada['prazo_data'] ?? null,
-            $entrada['esforco_min'] ?? null,
+            $responsavel,
+            $prazo,
+            $esforco,
             (int) $ordem->fetchColumn(),
         ]);
 

@@ -8,14 +8,20 @@
   }
 
   var destino = document.getElementById('status-destino');
+  var motivo = document.getElementById('campos-motivo');
   var aguardando = document.getElementById('campos-aguardando');
   var concluida = document.getElementById('campos-concluida');
-  if (!destino || !aguardando || !concluida) {
+  if (!destino || !motivo || !aguardando || !concluida) {
     return;
   }
 
   function atualizarCondicionais() {
     var val = destino.value;
+    if (val === 'aguardando_terceiros' || val === 'arquivada') {
+      motivo.removeAttribute('hidden');
+    } else {
+      motivo.setAttribute('hidden', '');
+    }
     if (val === 'aguardando_terceiros') {
       aguardando.removeAttribute('hidden');
     } else {
