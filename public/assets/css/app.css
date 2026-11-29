@@ -68,9 +68,9 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
 .acao-vencida { color: var(--atrasado-texto); }
 
 .opcao-linha { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; min-height: var(--toque); }
-.botao-sec { min-height: var(--toque); padding: 0 12px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); color: var(--texto); font: inherit; font-weight: 600; cursor: pointer; }
+.botao-sec { min-height: var(--toque); padding: 0 12px; border: 1px solid var(--campo-borda); border-radius: var(--raio); background: var(--superficie); color: var(--texto); font: inherit; font-weight: 600; cursor: pointer; }
 .atalhos-prazo { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
-.atalho-data { min-height: var(--toque); padding: 0 12px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); font: inherit; cursor: pointer; }
+.atalho-data { min-height: var(--toque); padding: 0 12px; border: 1px solid var(--campo-borda); border-radius: var(--raio); background: var(--superficie); font: inherit; cursor: pointer; }
 .sugestoes { list-style: none; margin: 4px 0 0; padding: 0; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); }
 .sugestoes button { width: 100%; min-height: var(--toque); border: 0; background: transparent; text-align: left; padding: 0 12px; font: inherit; cursor: pointer; }
 .trilha-status ol { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 16px; }
@@ -110,7 +110,7 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
 .form-filtros { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; margin-bottom: 16px; }
 .form-filtros .campo { margin: 0; flex: 1 1 160px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 16px; }
-.chips a { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 14px; border: 1px solid var(--borda); border-radius: 999px;
+.chips a { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 14px; border: 1px solid var(--campo-borda); border-radius: 999px;
   background: var(--superficie); color: var(--texto-2); font-weight: 600; text-decoration: none; }
 .chips a:hover { border-color: var(--acao-borda); }
 .chips a[aria-current="page"] { background: var(--acao); border-color: var(--acao); color: var(--sobre-escuro); }

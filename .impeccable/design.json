@@ -1,35 +1,129 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T12:00:00-03:00",
+  "generatedAt": "2026-11-29T15:00:00-03:00",
   "title": "Design System: SCDA",
   "extensions": {
     "colorMeta": {
-      "acao": { "role": "primary", "displayName": "Azul-Despacho", "canonical": "var(--acao)", "dark": "#2F6DB5", "textDark": "#8DB8F2" },
-      "fundo": { "role": "neutral", "displayName": "Fundo de Mesa", "canonical": "var(--fundo)", "dark": "#0F161E" },
-      "superficie": { "role": "neutral", "displayName": "Papel", "canonical": "var(--superficie)", "dark": "#18212B" },
-      "borda": { "role": "neutral", "displayName": "Borda", "canonical": "var(--borda)", "dark": "#2B3643" },
-      "texto": { "role": "neutral", "displayName": "Tinta", "canonical": "var(--texto)", "dark": "#E8EDF2" },
-      "texto-sec": { "role": "neutral", "displayName": "Tinta Secundária", "canonical": "var(--texto-sec)", "dark": "#A9B4C0" },
-      "atencao-fundo": { "role": "signal", "displayName": "Atenção (D-7 a D-4)", "canonical": "var(--atencao-fundo)", "dark": "#332709" },
-      "critico-fundo": { "role": "signal", "displayName": "Crítico (D-3 até hoje)", "canonical": "var(--critico-fundo)", "dark": "#3A2113" },
-      "atrasado": { "role": "signal", "displayName": "Atrasado", "canonical": "var(--atrasado)", "dark": "#B42323", "textDark": "#FF9B94" }
+      "acao": {
+        "role": "primary",
+        "displayName": "Azul-Despacho",
+        "canonical": "var(--acao)",
+        "dark": "#2F6DB5",
+        "textDark": "#8DB8F2"
+      },
+      "fundo": {
+        "role": "neutral",
+        "displayName": "Fundo de Mesa",
+        "canonical": "var(--fundo)",
+        "dark": "#0F161E"
+      },
+      "superficie": {
+        "role": "neutral",
+        "displayName": "Papel",
+        "canonical": "var(--superficie)",
+        "dark": "#18212B"
+      },
+      "borda": {
+        "role": "neutral",
+        "displayName": "Borda",
+        "canonical": "var(--borda)",
+        "dark": "#2B3643"
+      },
+      "texto": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "var(--texto)",
+        "dark": "#E8EDF2"
+      },
+      "texto-sec": {
+        "role": "neutral",
+        "displayName": "Tinta Secundária",
+        "canonical": "var(--texto-sec)",
+        "dark": "#A9B4C0"
+      },
+      "atencao-fundo": {
+        "role": "signal",
+        "displayName": "Atenção (D-7 a D-4)",
+        "canonical": "var(--atencao-fundo)",
+        "dark": "#332709",
+        "textDark": "#F4D47C"
+      },
+      "critico-fundo": {
+        "role": "signal",
+        "displayName": "Crítico (D-3 até hoje)",
+        "canonical": "var(--critico-fundo)",
+        "dark": "#3A2113",
+        "textDark": "#FDBA8C"
+      },
+      "atrasado": {
+        "role": "signal",
+        "displayName": "Atrasado",
+        "canonical": "var(--atrasado)",
+        "dark": "#B42323",
+        "textDark": "#FF9B94",
+        "textOnFill": "#FFFFFF"
+      },
+      "inverso": {
+        "role": "neutral",
+        "displayName": "Inverso",
+        "canonical": "var(--inverso)",
+        "dark": "#5F6F84",
+        "purpose": "Aba selecionada e faixa de destaque. Nunca botão."
+      },
+      "neutro-fundo": {
+        "role": "signal",
+        "displayName": "Neutro (> D-7)",
+        "canonical": "var(--neutro-fundo)",
+        "dark": "#232D38"
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Título da tela", "purpose": "h1, um por tela." },
-      "headline": { "displayName": "Título de seção", "purpose": "h2 das seções do detalhe e painéis." },
-      "body": { "displayName": "Corpo", "purpose": "Texto, valores e células." },
-      "label": { "displayName": "Rótulo", "purpose": "Rótulos de campo, abas, selos, cabeçalhos." }
+      "display": {
+        "displayName": "Título da tela",
+        "purpose": "h1, um por tela."
+      },
+      "headline": {
+        "displayName": "Título de seção",
+        "purpose": "h2 das seções do detalhe e painéis."
+      },
+      "body": {
+        "displayName": "Corpo",
+        "purpose": "Texto, valores e células."
+      },
+      "label": {
+        "displayName": "Rótulo",
+        "purpose": "Rótulos de campo, abas, selos, cabeçalhos."
+      }
     },
     "shadows": [
-      { "name": "fab", "value": "0 4px 14px rgb(0 0 0 / .25)", "purpose": "Só o FAB + Capturar no celular. Nenhuma outra sombra." }
+      {
+        "name": "fab",
+        "value": "0 4px 14px rgb(0 0 0 / .25)",
+        "purpose": "Só o FAB + Capturar no celular. Nenhuma outra sombra."
+      }
     ],
     "motion": [],
     "breakpoints": [
-      { "name": "mobile", "value": "360px", "purpose": "Largura mínima de projeto." },
-      { "name": "detalhe-3col", "value": "768px", "purpose": "Grade de dados do detalhe em 3 colunas." },
-      { "name": "desktop", "value": "1024px", "purpose": "Menu lateral, tabela em vez de cartões, captura sem barra fixa." }
+      {
+        "name": "mobile",
+        "value": "360px",
+        "purpose": "Largura mínima de projeto."
+      },
+      {
+        "name": "detalhe-3col",
+        "value": "768px",
+        "purpose": "Grade de dados do detalhe em 3 colunas."
+      },
+      {
+        "name": "desktop",
+        "value": "1024px",
+        "purpose": "Menu lateral, tabela em vez de cartões, captura sem barra fixa."
+      }
     ],
-    "source": ["public/assets/css/tokens.css", "public/assets/css/app.css"]
+    "source": [
+      "public/assets/css/tokens.css",
+      "public/assets/css/app.css"
+    ]
   },
   "components": [
     {
@@ -46,7 +140,7 @@
       "refersTo": "button-secondary",
       "description": "Ação de apoio e summary do painel de ação.",
       "html": "<button class=\"ds-botao-sec\">Mudar status</button>",
-      "css": ".ds-botao-sec { min-height: 44px; padding: 0 12px; border: 1px solid var(--borda, #DDE2E7); border-radius: 10px; background: var(--superficie, #fff); color: var(--texto, #142130); font: 600 15px Inter, system-ui, sans-serif; cursor: pointer; } .ds-botao-sec:focus-visible { outline: 3px solid var(--acao-borda, #1D4E89); outline-offset: 2px; }"
+      "css": ".ds-botao-sec { min-height: 44px; padding: 0 12px; border: 1px solid var(--campo-borda, #8A95A2); border-radius: 10px; background: var(--superficie, #fff); color: var(--texto, #142130); font: 600 15px Inter, system-ui, sans-serif; cursor: pointer; } .ds-botao-sec:focus-visible { outline: 3px solid var(--acao-borda, #1D4E89); outline-offset: 2px; }"
     },
     {
       "name": "Botão de perigo",
@@ -70,7 +164,7 @@
       "refersTo": "chip",
       "description": "Filtro de lista; ativo com aria-current.",
       "html": "<a class=\"ds-chip\" aria-current=\"page\" href=\"#\">Todas</a><a class=\"ds-chip\" href=\"#\">Internos</a>",
-      "css": ".ds-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; margin-right: 8px; border: 1px solid var(--borda, #DDE2E7); border-radius: 999px; background: var(--superficie, #fff); color: var(--texto-2, #2B3846); font: 600 15px Inter, system-ui, sans-serif; text-decoration: none; } .ds-chip:hover { border-color: var(--acao-borda, #1D4E89); } .ds-chip[aria-current=\"page\"] { background: var(--acao, #1D4E89); border-color: var(--acao, #1D4E89); color: #fff; }"
+      "css": ".ds-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; margin-right: 8px; border: 1px solid var(--campo-borda, #8A95A2); border-radius: 999px; background: var(--superficie, #fff); color: var(--texto-2, #2B3846); font: 600 15px Inter, system-ui, sans-serif; text-decoration: none; } .ds-chip:hover { border-color: var(--acao-borda, #1D4E89); } .ds-chip[aria-current=\"page\"] { background: var(--acao, #1D4E89); border-color: var(--acao, #1D4E89); color: #fff; }"
     },
     {
       "name": "Selos de semáforo",
@@ -100,13 +194,46 @@
       "Português claro e curto nos rótulos."
     ],
     "rules": [
-      { "name": "The One Accent Rule", "body": "Só o azul-despacho indica ação. Verde, roxo ou rosa nunca são botão: são bloco.", "section": "colors" },
-      { "name": "The Color Never Alone Rule", "body": "Semáforo e bloco sempre vêm com texto.", "section": "colors" },
-      { "name": "The Warm Means Deadline Rule", "body": "Amarelo, laranja e vermelho ficam reservados a prazo e perigo.", "section": "colors" },
-      { "name": "The 12px Floor Rule", "body": "Nenhum texto abaixo de 12 px.", "section": "typography" },
-      { "name": "The Thumb Zone Rule", "body": "No celular, a ação principal fica ao alcance do polegar e nunca atrás de barra fixa.", "section": "layout" },
-      { "name": "The No Sideways Scroll Rule", "body": "Nenhuma tela rola na horizontal a 360 px.", "section": "layout" },
-      { "name": "The Flat Desk Rule", "body": "Cartão, campo, painel e menu não têm sombra; só o FAB.", "section": "elevation" }
+      {
+        "name": "The One Accent Rule",
+        "body": "Só o azul-despacho indica ação. Verde, roxo ou rosa nunca são botão: são bloco.",
+        "section": "colors"
+      },
+      {
+        "name": "The Color Never Alone Rule",
+        "body": "Semáforo e bloco sempre vêm com texto.",
+        "section": "colors"
+      },
+      {
+        "name": "The Warm Means Deadline Rule",
+        "body": "Amarelo, laranja e vermelho ficam reservados a prazo e perigo.",
+        "section": "colors"
+      },
+      {
+        "name": "The 12px Floor Rule",
+        "body": "Nenhum texto abaixo de 12 px.",
+        "section": "typography"
+      },
+      {
+        "name": "The Thumb Zone Rule",
+        "body": "No celular, a ação principal fica ao alcance do polegar e nunca atrás de barra fixa.",
+        "section": "layout"
+      },
+      {
+        "name": "The No Sideways Scroll Rule",
+        "body": "Nenhuma tela rola na horizontal a 360 px.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Desk Rule",
+        "body": "Cartão, campo, painel e menu não têm sombra; só o FAB.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Spec Divergence Rule",
+        "body": "A especificação em tela/ guia a composição; onde a tabela de divergências do DESIGN.md diz outra coisa, vale o DESIGN.md. Ponto aberto vai para o PO.",
+        "section": "overview"
+      }
     ],
     "dos": [
       "Usar só variáveis de tokens.css e classes existentes antes de criar CSS novo.",
@@ -115,7 +242,9 @@
       "Receber da view valores prontos; regra de prazo no Service/Controller.",
       "Escapar dado dinâmico com e() e manter _csrf em todo POST.",
       "Ver cada tela nova a 360×800 e 1440×900, claro e escuro.",
-      "Usar .aviso-info para orientação e .alerta só para erro."
+      "Usar .aviso-info para orientação e .alerta só para erro.",
+      "Dar a cada tela os estados normal, erro e bloqueado/vazio quando existirem.",
+      "Manter 4,5:1 em texto e 3:1 em borda de controle, nos dois temas."
     ],
     "donts": [
       "Usar style=, onclick=, onsubmit= ou <script> inline.",
@@ -126,7 +255,10 @@
       "Pôr radio/checkbox dentro de .campo.",
       "Deixar Excluir sem data-confirmar ou permitir excluir o bloco A classificar.",
       "Adicionar gamificação ou dado de paciente/ouvidoria.",
-      "Editar os mockups de tela/."
+      "Editar os mockups de tela/.",
+      "Usar --inverso ou cor de bloco em botão.",
+      "Criar cor de bloco vermelha, laranja ou amarela.",
+      "Copiar nomes ou números dos mockups para seeds ou textos."
     ]
   }
 }

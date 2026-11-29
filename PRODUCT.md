@@ -16,6 +16,8 @@ Diretoria de Planejamento da Secretaria Municipal de Saúde de Americana/SP: de 
 - **Servidor:** trabalha só nas demandas dos blocos alocados a ele.
 - **Consulta:** só leitura dos blocos alocados.
 
+Acesso: login só com e-mail `@saudeamericana.com.br`; 5 tentativas erradas bloqueiam por 15 min; "Esqueci minha senha" manda link por e-mail (30 min, uso único). Administração (usuários, blocos, pessoas, parâmetros) é só do Diretor e toda mudança fica auditada. Verificação em duas etapas fica para a Fase 1b, entre o login e o Painel.
+
 O trabalho é feito em duas situações: no celular, entre reuniões e no corredor, para capturar e consultar; no desktop, na mesa, para triar, delegar e despachar.
 
 ## Product Purpose
@@ -29,7 +31,10 @@ Ferramenta interna, feita para a rotina de uma diretoria pública pequena: a uni
 ## Operating Context
 
 - Captura no celular em menos de 60 s (360 px) é o princípio que decide conflitos de UI: vale mais que visualização bonita.
-- Rotina diária: abrir "Hoje" (Painel do Dia), ver contadores, prioridades, próximos 7 dias, cobranças e travadas.
+- Tudo começa em "Hoje" (Painel do Dia): contadores (atrasadas, vencem até D-7, cobranças, travadas), até 5 prioridades, próximos 7 dias, cobranças e travadas (> 3 dias paradas). A reunião do dia entra na Sprint 6.
+- Navegação: Hoje, Demandas, Deleguei, Recebi, Blocos e "+ Capturar"; Administração só para o Diretor.
+- Captura: 4 campos obrigatórios, "Mais campos" para o resto, 7 canais de origem, atalhos de prazo Hoje/+7/+15, rascunho salvo no aparelho.
+- Status em 6 etapas, com linha do tempo só de leitura; demanda restrita aparece com cadeado e só para o Diretor.
 - Triagem pelo Diretor: o que entra sem bloco cai em "A classificar".
 - Mockups navegáveis de referência em `tela/*.html` (desktop/celular, claro/escuro) e especificação visual em `tela/SCDA · Especificação de interface.pdf`.
 
@@ -41,7 +46,9 @@ Ferramenta interna, feita para a rotina de uma diretoria pública pequena: a uni
 - CSP estrita: nada de CSS ou JS inline (`style=`, `onclick=`, `<script>` inline).
 - PWA mínimo: manifest + service worker com cache do Painel do Dia. Escrita offline não é exigida.
 - Fora do escopo da Fase 1: ingestão automática de e-mail/1DOC, push, app nativo, busca por conteúdo documental.
+- Integrações: Google Calendar e Drive só via Apps Script (com spike antes); digest diário às 7h por cron; endpoint de importação para o planejaDOC com chave + HMAC. Exportação CSV da lista.
 - Em aberto: escopo e sprint do "Painel de Controle" (item de menu novo pedido pelo PO em 29/11/2026; ver DESIGN.md).
+- Premissas da especificação de interface ainda "a validar" e onde estão: blocos (D1), calendário (D2), PHP do servidor (D3), horário do digest (D4), anexos em disco ou Drive (D5), retenção (D6), usuário Consulta real (D7), envio de e-mail (D8), 2FA (Fase 1b). Bloqueio de login, política de senha e link de redefinição já foram decididos pelo PO.
 
 ## Brand Commitments
 
@@ -51,7 +58,7 @@ Ferramenta interna, feita para a rotina de uma diretoria pública pequena: a uni
 
 ## Evidence on Hand
 
-- Mockups: `tela/` (não editar). Mapa das 20 telas por sprint: `docs/analise_telas.md`.
+- Mockups: `tela/` (não editar) e `tela/SCDA · Especificação de interface.pdf` (20 telas em 5 grupos: acesso, Hoje e captura, demandas e delegação, administração, desktop; celular e desktop, claro e escuro). Os dados dos mockups são ilustrativos. Mapa das telas por sprint: `docs/analise_telas.md`. Onde a especificação diverge do que foi medido, vale o `DESIGN.md`.
 - Dados reais de demanda não entram no repositório. **Nunca** armazenar dado de paciente nem demanda de ouvidoria (LGPD, restrição permanente); a tela de pessoas mostra esse aviso.
 - Não inventar números, órgãos ou nomes de pessoas em telas de exemplo além dos 12 blocos do seed.
 
