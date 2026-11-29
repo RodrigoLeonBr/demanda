@@ -1,0 +1,46 @@
+<?php
+declare(strict_types=1);
+
+namespace Services;
+
+final class Armazenamento
+{
+    public const LIMITE = 10485760;
+    public const MSG_TIPO = 'Esse tipo de arquivo não é aceito.';
+    public const MSG_TAMANHO = 'O arquivo passa de 10 MB.';
+
+    private const MIMES_ACEITOS = [
+        'application/pdf',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.oasis.opendocument.text',
+        'image/jpeg',
+        'image/png',
+    ];
+
+    public static function aceitar(string $caminhoTemporario, string $nomeOriginal): string
+    {
+        if (!is_file($caminhoTemporario)) {
+            throw new \InvalidArgumentException(self::MSG_TIPO);
+        }
+
+        $tamanho = filesize($caminhoTemporario);
+        if ($tamanho === false) {
+            throw new \InvalidArgumentException(self::MSG_TIPO);
+        }
+        if ($tamanho > self::LIMITE) {
+            throw new \InvalidArgumentException(self::MSG_TAMANHO);
+        }
+        if ($tamanho === 0) {
+            throw new \InvalidArgumentException(self::MSG_TIPO);
+        }
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($caminhoTemporario);
+        if ($mime === false || !in_array($mime, self::MIMES_ACEITOS, true)) {
+            throw new \InvalidArgumentException(self::MSG_TIPO);
+        }
+
+        return $mime;
+    }
+}
