@@ -2,10 +2,31 @@
 /** @var array<string,mixed> $demanda @var list<string> $destinos @var list<array<string,mixed>> $subtarefas @var array{feitas:int,total:int,minutos:int} $resumoSub @var list<array<string,mixed>> $timeline @var list<array<string,mixed>> $pessoas @var bool $podeEditar @var string $csrf @var string $erro @var string $aviso @var string $hoje @var array<string,string> $statusRotulos */
 $status = (string) ($demanda['status'] ?? 'entrada');
 $trilha = ['entrada', 'triagem', 'em_execucao', 'aguardando_terceiros', 'em_revisao', 'concluida'];
-$proximaData = $demanda['proxima_acao_data'] !== null && $demanda['proxima_acao_data'] !== ''
+$formatarDataBr = static function (string $iso): string {
+    if ($iso === '') {
+        return '';
+    }
+    $dt = \DateTime::createFromFormat('Y-m-d', $iso);
+
+    return $dt !== false ? $dt->format('d/m/Y') : $iso;
+};
+$exibirValorTimeline = static function (?string $valor) use ($formatarDataBr): string {
+    if ($valor === null || $valor === '') {
+        return '—';
+    }
+    $texto = (string) $valor;
+    if (\DateTime::createFromFormat('Y-m-d', $texto) !== false) {
+        return $formatarDataBr($texto);
+    }
+
+    return $texto;
+};
+
+$proximaDataIso = $demanda['proxima_acao_data'] !== null && $demanda['proxima_acao_data'] !== ''
     ? (string) $demanda['proxima_acao_data']
     : '';
-$acaoVencida = $proximaData !== '' && $proximaData < $hoje;
+$proximaDataExibir = $proximaDataIso !== '' ? $formatarDataBr($proximaDataIso) : '';
+$acaoVencida = $proximaDataIso !== '' && $proximaDataIso < $hoje;
 ?>
 <h1><?= e((string) $demanda['titulo']) ?></h1>
 <?php if ($erro !== ''): ?>
@@ -77,7 +98,7 @@ $acaoVencida = $proximaData !== '' && $proximaData < $hoje;
 <section class="secao-detalhe">
 <h2>Próximo passo</h2>
 <?php if (trim((string) ($demanda['proxima_acao'] ?? '')) !== ''): ?>
-<p class="<?= $acaoVencida ? 'acao-vencida' : '' ?>"><?= e((string) $demanda['proxima_acao']) ?><?php if ($proximaData !== ''): ?> · <?= e($proximaData) ?><?php endif ?></p>
+<p class="<?= $acaoVencida ? 'acao-vencida' : '' ?>"><?= e((string) $demanda['proxima_acao']) ?><?php if ($proximaDataExibir !== ''): ?> · <?= e($proximaDataExibir) ?><?php endif ?></p>
 <?php if ($podeEditar): ?>
 <form method="post" action="/demandas/<?= (int) $demanda['id'] ?>">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
@@ -145,7 +166,7 @@ $acaoVencida = $proximaData !== '' && $proximaData < $hoje;
 <span class="timeline-quando"><?= e((string) ($evt['quando'] ?? '')) ?></span>
 <span class="timeline-usuario"><?= e((string) ($evt['usuario_nome'] ?? '—')) ?></span>
 <span class="timeline-campo"><?= e((string) ($evt['campo'] ?? '')) ?></span>
-<span class="timeline-valores"><?= e((string) ($evt['valor_anterior'] ?? '—')) ?> → <?= e((string) ($evt['valor_novo'] ?? '—')) ?></span>
+<span class="timeline-valores"><?= e($exibirValorTimeline(isset($evt['valor_anterior']) ? (string) $evt['valor_anterior'] : null)) ?> → <?= e($exibirValorTimeline(isset($evt['valor_novo']) ? (string) $evt['valor_novo'] : null)) ?></span>
 </li>
 <?php endforeach ?>
 </ul>
