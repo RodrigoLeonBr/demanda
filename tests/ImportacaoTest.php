@@ -260,3 +260,108 @@ function test_us071_hash_repetido_409(): void
         restaurarEnv('API_SEGREDO', $antSegredo);
     }
 }
+
+function test_us070_corpo_grande(): void
+{
+    $bruto = str_repeat('x', 1048577);
+    $r = importacaoRoteador()->despachar(new Requisicao(
+        'POST',
+        '/api/v1/documentos/importar',
+        [],
+        [],
+        ['REMOTE_ADDR' => '127.0.0.1'],
+        null,
+        [],
+        $bruto,
+    ));
+    igual(413, $r->status);
+    contem('Corpo grande demais.', $r->corpo);
+}
+
+function test_us070_ip_fora_rejeita(): void
+{
+    $jpegB64 = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+    $json = json_encode([
+        'titulo' => 'IP allowlist',
+        'nome_arquivo' => 'foto.jpg',
+        'conteudo_base64' => $jpegB64,
+        'texto' => '',
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+    $antChave = getenv('API_CHAVE');
+    $antSegredo = getenv('API_SEGREDO');
+    putenv('API_CHAVE=chave-teste');
+    putenv('API_SEGREDO=segredo-teste');
+
+    db()->prepare('UPDATE configuracao SET valor = ? WHERE chave = ?')->execute(['["10.0.0.1"]', 'api_ip_allowlist']);
+    try {
+        $servidor = [
+            'REMOTE_ADDR' => '127.0.0.1',
+            'HTTP_X_API_KEY' => 'chave-teste',
+            'HTTP_X_ASSINATURA' => hash_hmac('sha256', $json, 'segredo-teste'),
+        ];
+        $r = importacaoRoteador()->despachar(new Requisicao(
+            'POST',
+            '/api/v1/documentos/importar',
+            [],
+            [],
+            $servidor,
+            null,
+            [],
+            $json,
+        ));
+        igual(403, $r->status);
+        contem('IP não autorizado.', $r->corpo);
+    } finally {
+        db()->prepare('UPDATE configuracao SET valor = ? WHERE chave = ?')->execute(['[]', 'api_ip_allowlist']);
+        restaurarEnv('API_CHAVE', $antChave);
+        restaurarEnv('API_SEGREDO', $antSegredo);
+    }
+}
+
+function test_us070_rate_limit(): void
+{
+    $json = '{"titulo":"taxa"}';
+
+    $antChave = getenv('API_CHAVE');
+    $antSegredo = getenv('API_SEGREDO');
+    putenv('API_CHAVE=chave-teste');
+    putenv('API_SEGREDO=segredo-teste');
+
+    db()->prepare('UPDATE configuracao SET valor = ? WHERE chave = ?')->execute(['1', 'api_limite_req_min']);
+    try {
+        $servidor = [
+            'REMOTE_ADDR' => '203.0.113.9',
+            'HTTP_X_API_KEY' => 'chave-errada',
+            'HTTP_X_ASSINATURA' => hash_hmac('sha256', $json, 'segredo-teste'),
+        ];
+        $r1 = importacaoRoteador()->despachar(new Requisicao(
+            'POST',
+            '/api/v1/documentos/importar',
+            [],
+            [],
+            $servidor,
+            null,
+            [],
+            $json,
+        ));
+        igual(401, $r1->status);
+
+        $r2 = importacaoRoteador()->despachar(new Requisicao(
+            'POST',
+            '/api/v1/documentos/importar',
+            [],
+            [],
+            $servidor,
+            null,
+            [],
+            $json,
+        ));
+        igual(429, $r2->status);
+        contem('Muitas requisições.', $r2->corpo);
+    } finally {
+        db()->prepare('UPDATE configuracao SET valor = ? WHERE chave = ?')->execute(['60', 'api_limite_req_min']);
+        restaurarEnv('API_CHAVE', $antChave);
+        restaurarEnv('API_SEGREDO', $antSegredo);
+    }
+}

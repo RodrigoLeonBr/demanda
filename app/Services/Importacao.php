@@ -15,10 +15,48 @@ final class Importacao
     public static function receber(string $bruto, array $servidor): array
     {
         $ip = (string) ($servidor['REMOTE_ADDR'] ?? '');
-        $chave = env('API_CHAVE');
-        $segredo = env('API_SEGREDO');
+        $ipLog = $ip !== '' ? $ip : null;
         $naoAutorizado = ['status' => 401, 'corpo' => ['erro' => 'Não autorizado.']];
         $invalido = ['status' => 422, 'corpo' => ['erro' => self::MSG_INVALIDO]];
+
+        if (strlen($bruto) > 1048576) {
+            self::registrarLog($ip, 413, 'corpo');
+
+            return ['status' => 413, 'corpo' => ['erro' => 'Corpo grande demais.']];
+        }
+
+        $stAllow = db()->prepare("SELECT valor FROM configuracao WHERE chave = 'api_ip_allowlist'");
+        $stAllow->execute();
+        $valorAllow = $stAllow->fetchColumn();
+        if ($valorAllow !== false) {
+            $lista = json_decode((string) $valorAllow, true);
+            if (is_array($lista) && $lista !== [] && !in_array($ip, $lista, true)) {
+                self::registrarLog($ip, 403, 'ip');
+
+                return ['status' => 403, 'corpo' => ['erro' => 'IP não autorizado.']];
+            }
+        }
+
+        $limite = 60;
+        $stLim = db()->prepare("SELECT valor FROM configuracao WHERE chave = 'api_limite_req_min'");
+        $stLim->execute();
+        $valorLim = $stLim->fetchColumn();
+        if ($valorLim !== false) {
+            $limite = (int) $valorLim;
+        }
+
+        $stTaxa = db()->prepare(
+            'SELECT COUNT(*) FROM importacao_log WHERE ip = ? AND criado_em >= NOW() - INTERVAL 1 MINUTE',
+        );
+        $stTaxa->execute([$ipLog]);
+        if ((int) $stTaxa->fetchColumn() >= $limite) {
+            self::registrarLog($ip, 429, 'taxa');
+
+            return ['status' => 429, 'corpo' => ['erro' => 'Muitas requisições.']];
+        }
+
+        $chave = env('API_CHAVE');
+        $segredo = env('API_SEGREDO');
 
         if ($chave === null || $chave === '' || $segredo === null || $segredo === '') {
             self::registrarLog($ip, 401, 'chave');
