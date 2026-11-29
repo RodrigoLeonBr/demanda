@@ -123,3 +123,116 @@ function test_us026_ordem_atrasada_hoje_d3_d7_resto(): void
     $ids = array_map(static fn (array $l): int => (int) $l['id'], Services\Demandas::listar($dir, []));
     igual([$atrasada, $hoje, $d3, $d7, $longe, $resto], $ids);
 }
+
+/** @return list<int> */
+function idsS3(array $cartoes): array
+{
+    return array_map(static fn (array $c): int => $c['id'], $cartoes);
+}
+
+function test_us036_exatamente_cinco_por_criticidade(): void
+{
+    $dir = diretorS3('us036@s3.saudeamericana.com.br');
+    $b = criarBloco('US036');
+    $d10 = demandaS3($b, 'em_execucao', 10);
+    $atrasada = demandaS3($b, 'em_execucao', -2);
+    $hoje = demandaS3($b, 'em_execucao', 0);
+    $d5 = demandaS3($b, 'em_execucao', 5);
+    $d3 = demandaS3($b, 'em_execucao', 3);
+    demandaS3($b, 'em_execucao', 20);
+    demandaS3($b, 'em_execucao', null);
+    demandaS3($b, 'triagem', -5);
+    $p = Services\Painel::montar($dir, Services\Semaforo::hoje());
+    igual([$atrasada, $hoje, $d3, $d5, $d10], idsS3($p['prioridades']));
+}
+
+function test_us036_sexto_assume_vaga(): void
+{
+    $dir = diretorS3('us036b@s3.saudeamericana.com.br');
+    $b = criarBloco('US036 vaga');
+    $ids = [];
+    foreach ([-1, 1, 2, 4, 6, 9] as $dias) {
+        $ids[] = demandaS3($b, 'em_execucao', $dias);
+    }
+    igual(array_slice($ids, 0, 5), idsS3(Services\Painel::montar($dir, Services\Semaforo::hoje())['prioridades']));
+    db()->prepare("UPDATE demanda SET status = 'concluida' WHERE id = ?")->execute([$ids[0]]);
+    igual(array_slice($ids, 1, 5), idsS3(Services\Painel::montar($dir, Services\Semaforo::hoje())['prioridades']));
+}
+
+function test_us027_aguardando_com_cobranca_vencida_entra_na_fila(): void
+{
+    $dir = diretorS3('us027@s3.saudeamericana.com.br');
+    $b = criarBloco('US027');
+    $pessoa = Services\Pessoas::criar(['nome' => 'DRS VII Campinas', 'tipo' => 'externo'], $dir['id'], '127.0.0.1');
+    $aguardar = ['aguardando_pessoa_id' => $pessoa, 'motivo_status' => 'Ofício enviado'];
+    $vencida = demandaS3($b, 'aguardando_terceiros', null, 0, $aguardar + ['aguardando_cobrar_em' => hojeMais(-1)]);
+    $hoje = demandaS3($b, 'aguardando_terceiros', null, 0, $aguardar + ['aguardando_cobrar_em' => hojeMais(0)]);
+    demandaS3($b, 'aguardando_terceiros', null, 0, $aguardar + ['aguardando_cobrar_em' => hojeMais(1)]);
+    demandaS3($b, 'em_execucao', 5, 0, ['aguardando_cobrar_em' => hojeMais(-3)]);
+    $p = Services\Painel::montar($dir, Services\Semaforo::hoje());
+    igual([$vencida, $hoje], idsS3($p['cobrancas']));
+    igual(['Vencida 1 dia', 'sem-atrasado'], [$p['cobrancas'][0]['cobranca_rotulo'], $p['cobrancas'][0]['cobranca_classe']]);
+    igual(['Cobrar hoje', 'sem-critico'], [$p['cobrancas'][1]['cobranca_rotulo'], $p['cobrancas'][1]['cobranca_classe']]);
+    igual('DRS VII Campinas', $p['cobrancas'][0]['pessoa']);
+    igual(2, $p['contadores']['cobrancas']);
+}
+
+function test_us040_parametro_muda_lista(): void
+{
+    $dir = diretorS3('us040@s3.saudeamericana.com.br');
+    $b = criarBloco('US040');
+    $cinco = demandaS3($b, 'triagem', null, 5);
+    $dois = demandaS3($b, 'em_execucao', 10, 2);
+    $p = Services\Painel::montar($dir, Services\Semaforo::hoje());
+    igual([$cinco], idsS3($p['travadas']));
+    igual('Travadas há mais de 3 dias', $p['travadas_titulo']);
+    db()->prepare('UPDATE configuracao SET valor = ? WHERE chave = ?')->execute(['1', 'dias_estagnacao']);
+    $p = Services\Painel::montar($dir, Services\Semaforo::hoje());
+    igual([$cinco, $dois], idsS3($p['travadas']));
+    igual('Travadas há mais de 1 dia', $p['travadas_titulo']);
+}
+
+function test_us047_travada_sem_movimentacao_e_sem_primeiro_passo(): void
+{
+    $dir = diretorS3('us047@s3.saudeamericana.com.br');
+    $b = criarBloco('US047');
+    $semPasso = demandaS3($b, 'triagem', null, 4, ['proxima_acao' => null]);
+    $parada = demandaS3($b, 'em_execucao', 30, 6);
+    demandaS3($b, 'em_execucao', 30, 3);
+    demandaS3($b, 'aguardando_terceiros', null, 10, ['aguardando_cobrar_em' => hojeMais(5)]);
+    demandaS3($b, 'concluida', null, 10);
+    $p = Services\Painel::montar($dir, Services\Semaforo::hoje());
+    igual([$parada, $semPasso], idsS3($p['travadas']));
+    igual('Sem movimentação há 6 dias', $p['travadas'][0]['motivo']);
+    igual('Sem primeiro passo há 4 dias', $p['travadas'][1]['motivo']);
+    igual(2, $p['contadores']['travadas']);
+    Services\Demandas::atualizar($semPasso, ['titulo' => 'US047 movida'], $dir, '127.0.0.1');
+    igual([$parada], idsS3(Services\Painel::montar($dir, Services\Semaforo::hoje())['travadas']));
+}
+
+function test_painel_respeita_bloco_e_restrita(): void
+{
+    $a = criarBloco('Painel A');
+    $outro = criarBloco('Painel B');
+    $srvId = criarUsuario('painel@s3.saudeamericana.com.br', 'servidor');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')->execute([$srvId, $a, 'leitura']);
+    $srv = ['id' => $srvId, 'papel' => 'servidor'];
+    $visivel = demandaS3($a, 'em_execucao', -1, 5);
+    demandaS3($outro, 'em_execucao', -1, 5);
+    demandaS3($a, 'em_execucao', -1, 5, ['restrita_diretor' => 1]);
+    demandaS3($a, 'aguardando_terceiros', null, 0, ['restrita_diretor' => 1, 'aguardando_cobrar_em' => hojeMais(-1)]);
+    $aClassificar = (int) db()->query("SELECT id FROM bloco WHERE nome = 'A classificar'")->fetchColumn();
+    demandaS3($aClassificar, 'em_execucao', -1, 5);
+
+    $p = Services\Painel::montar($srv, Services\Semaforo::hoje());
+    igual([$visivel], idsS3($p['prioridades']));
+    igual([$visivel], idsS3($p['travadas']));
+    igual(['atrasadas' => 1, 'vencem' => 0, 'cobrancas' => 0, 'travadas' => 1], $p['contadores']);
+
+    $d = Services\Painel::montar(diretorS3('painel-dir@s3.saudeamericana.com.br'), Services\Semaforo::hoje());
+    igual(4, $d['contadores']['atrasadas']);
+    igual(1, $d['contadores']['cobrancas']);
+
+    $semBloco = ['id' => criarUsuario('painel-sem@s3.saudeamericana.com.br', 'servidor'), 'papel' => 'servidor'];
+    igual(['atrasadas' => 0, 'vencem' => 0, 'cobrancas' => 0, 'travadas' => 0], Services\Painel::montar($semBloco, Services\Semaforo::hoje())['contadores']);
+}
