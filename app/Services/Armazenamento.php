@@ -119,4 +119,59 @@ final class Armazenamento
 
         return $id;
     }
+
+    /** @return array{caminho:string,nome:string,mime:string} */
+    public static function abrir(int $documentoId, array $usuario): array
+    {
+        $filtro = Demandas::filtroVisivel($usuario);
+        if ($filtro === null) {
+            self::negarDownload($documentoId, $usuario);
+        }
+
+        $st = db()->prepare(
+            'SELECT doc.caminho_ou_file_id, doc.nome_arquivo, doc.mime
+             FROM documento doc
+             INNER JOIN demanda d ON d.id = doc.demanda_id
+             WHERE doc.id = ? AND ' . $filtro['sql']
+        );
+        $st->execute(array_merge([$documentoId], $filtro['params']));
+        $row = $st->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false) {
+            self::negarDownload($documentoId, $usuario);
+        }
+
+        $caminhoRelativo = (string) ($row['caminho_ou_file_id'] ?? '');
+        if (
+            !str_starts_with($caminhoRelativo, 'storage/anexos/')
+            || str_contains($caminhoRelativo, '..')
+        ) {
+            self::negarDownload($documentoId, $usuario);
+        }
+
+        $caminhoAbs = RAIZ . '/' . $caminhoRelativo;
+        if (!is_file($caminhoAbs)) {
+            self::negarDownload($documentoId, $usuario);
+        }
+
+        return [
+            'caminho' => $caminhoAbs,
+            'nome' => (string) ($row['nome_arquivo'] ?? 'anexo'),
+            'mime' => (string) ($row['mime'] ?? 'application/octet-stream'),
+        ];
+    }
+
+    /** @param array<string, mixed> $usuario */
+    private static function negarDownload(int $documentoId, array $usuario): never
+    {
+        Auditoria::registrar(
+            'documento',
+            $documentoId,
+            'download_negado',
+            null,
+            'negado',
+            (int) ($usuario['id'] ?? 0),
+            null,
+        );
+        throw new \RuntimeException('Documento não encontrado.');
+    }
 }

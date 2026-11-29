@@ -65,3 +65,79 @@ function test_us054_grava_fora_do_webroot(): void
     db()->prepare('DELETE FROM documento WHERE id = ?')->execute([$docId]);
     unlink($tmp);
 }
+
+function jpegTeste1x1(): string
+{
+    $jpegB64 = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+    $conteudo = base64_decode($jpegB64, true);
+    confere($conteudo !== false, 'base64 jpeg válido');
+
+    return $conteudo;
+}
+
+function test_us055_sem_sessao_nega(): void
+{
+    $r = roteadorL25()->despachar(new Http\Requisicao('GET', '/documentos/1'));
+    igual(302, $r->status);
+    igual('/login', $r->cabecalhos['Location'] ?? '');
+}
+
+function test_us055_outro_bloco_nega_e_registra(): void
+{
+    $dirId = criarUsuario('us055-dir@s5.saudeamericana.com.br', 'diretor');
+    $dir = ['id' => $dirId, 'papel' => 'diretor'];
+    $blocoA = criarBloco('US055 A');
+    $blocoB = criarBloco('US055 B');
+    $srvId = criarUsuario('us055srv@s5.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$srvId, $blocoB, 'edicao']);
+    $srv = ['id' => $srvId, 'papel' => 'servidor'];
+
+    $demandaId = criarDemanda($blocoA);
+    $tmp = tempnam(sys_get_temp_dir(), 'scda');
+    file_put_contents($tmp, jpegTeste1x1());
+    $docId = Services\Armazenamento::gravar($demandaId, [
+        'tmp_name' => $tmp,
+        'name' => 'anexo-bloco-a.jpg',
+        'error' => UPLOAD_ERR_OK,
+    ], $dir);
+    unlink($tmp);
+
+    $negou = false;
+    try {
+        Services\Armazenamento::abrir($docId, $srv);
+    } catch (RuntimeException $e) {
+        $negou = $e->getMessage() === 'Documento não encontrado.';
+    }
+    confere($negou, 'servidor de outro bloco não abre');
+
+    $stMov = db()->prepare(
+        'SELECT campo, valor_novo FROM movimentacao
+         WHERE entidade = ? AND entidade_id = ? AND campo = ?'
+    );
+    $stMov->execute(['documento', $docId, 'download_negado']);
+    $mov = $stMov->fetch(PDO::FETCH_ASSOC);
+    confere($mov !== false, 'auditoria de download negado');
+    igual('download_negado', $mov['campo'] ?? null);
+    igual('negado', $mov['valor_novo'] ?? null);
+
+    $aberto = Services\Armazenamento::abrir($docId, $dir);
+    confere(isset($aberto['caminho'], $aberto['nome'], $aberto['mime']), 'abrir devolve chaves');
+    confere(is_file($aberto['caminho']), 'caminho absoluto existe');
+    igual('image/jpeg', $aberto['mime']);
+    igual('anexo-bloco-a.jpg', $aberto['nome']);
+
+    $resp = roteadorL25()->despachar(
+        new Http\Requisicao('GET', '/documentos/' . $docId, [], [], [], sessaoDe($dirId))
+    );
+    igual(200, $resp->status);
+    igual('image/jpeg', $resp->cabecalhos['Content-Type'] ?? '');
+    contem('attachment', $resp->cabecalhos['Content-Disposition'] ?? '');
+
+    $caminhoAbs = RAIZ . '/storage/anexos/' . $docId;
+    if (is_file($caminhoAbs)) {
+        unlink($caminhoAbs);
+    }
+    db()->prepare('DELETE FROM movimentacao WHERE entidade = ? AND entidade_id = ?')->execute(['documento', $docId]);
+    db()->prepare('DELETE FROM documento WHERE id = ?')->execute([$docId]);
+}

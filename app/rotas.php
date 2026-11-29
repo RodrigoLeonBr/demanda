@@ -14,6 +14,7 @@ return [
     'POST /demandas' => [Controllers\Demandas::class, 'criar', ['papel' => ['diretor', 'servidor']]],
     'POST /demandas/solicitante' => [Controllers\Demandas::class, 'novoSolicitante', ['papel' => ['diretor', 'servidor']]],
     'GET /pessoas/sugerir' => [Controllers\Pessoas::class, 'sugerir', ['papel' => ['diretor', 'servidor', 'consulta']]],
+    'GET /documentos/{id}' => [Controllers\Documentos::class, 'baixar', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'GET /demandas/{id}' => [Controllers\Demandas::class, 'ver', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'POST /demandas/{id}' => [Controllers\Demandas::class, 'salvar', ['papel' => ['diretor', 'servidor']]],
     'POST /demandas/{id}/delegacoes' => [Controllers\Demandas::class, 'novaDelegacao', ['papel' => ['diretor', 'servidor']]],
