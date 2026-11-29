@@ -8,6 +8,13 @@ use Http\Roteador;
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+// Sessões em storage/ (fora do /tmp compartilhado do HostGator) e vivas no servidor pelo prazo de "manter conectado".
+$pastaSessoes = RAIZ . '/storage/sessions';
+if (!is_dir($pastaSessoes)) {
+    @mkdir($pastaSessoes, 0700, true);
+}
+session_save_path($pastaSessoes);
+ini_set('session.gc_maxlifetime', (string) Http\Sessao::LEMBRAR_SEG);
 session_set_cookie_params(Http\Sessao::parametrosCookie($https));
 session_start();
 

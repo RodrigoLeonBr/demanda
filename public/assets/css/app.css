@@ -78,7 +78,48 @@ a:hover { color: var(--acao-texto-hover); }
   html.nav-fechada .nav-avatar { margin-right: 0; }
 }
 
-.entrada { max-width: 420px; margin: 0 auto; }
+/* Login e senha (mockup "Login · desktop"): painel da marca + formulário */
+.tela-entrada { min-height: 100vh; display: flex; flex-direction: column; }
+.entrada-marca { display: flex; align-items: center; gap: 14px; padding: 20px; background: var(--inverso); color: var(--sobre-escuro); }
+.entrada-marca-icone { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--superficie); color: var(--texto); display: flex; align-items: center; justify-content: center; }
+.entrada-marca-texto p { margin: 0; }
+.entrada-marca-nome { font: 600 22px/1 var(--fonte-titulo); letter-spacing: -0.02em; }
+.entrada-marca-sub { font-size: 14px; font-weight: 500; }
+.entrada-marca-desc, .entrada-marca-rodape { display: none; }
+.entrada { width: 100%; max-width: 440px; margin: 0 auto; padding: 28px 16px 40px; display: flex; flex-direction: column; gap: 20px; }
+.entrada-cabeca h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: -0.01em; }
+.entrada-cabeca p { margin: 0; font-size: 14.5px; }
+.entrada-form { display: flex; flex-direction: column; gap: 16px; padding: 24px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-grande); }
+.entrada-form .campo { margin: 0; }
+.entrada-form label { font-size: 13px; font-weight: 600; }
+.entrada-form .campo input { min-height: 48px; }
+.campo-senha { position: relative; }
+.campo-senha input { padding-right: 92px !important; }
+.alternar-senha { position: absolute; right: 2px; top: 2px; bottom: 2px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--acao-texto); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.campo-check { display: flex; align-items: center; gap: 10px; min-height: var(--toque); font-size: 14px !important; font-weight: 500 !important; cursor: pointer; }
+.botao-entrada { min-height: 50px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
+.entrada-link { align-self: flex-start; display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; font-weight: 600; }
+.entrada-voltar { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: var(--toque); font-size: 14px; font-weight: 600; text-decoration: none; }
+.entrada-nota { margin: 0; display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--texto-sec); }
+.entrada-nota svg { flex: none; margin-top: 2px; }
+.entrada-ok { margin: 0; background: var(--info-fundo); color: var(--info-texto); border: 1px solid var(--info-borda); border-radius: var(--raio); padding: 10px 12px; }
+.requisitos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--texto-sec); }
+.requisitos li { display: flex; align-items: center; gap: 8px; }
+.requisitos li::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--controle-borda, var(--borda)); }
+.requisitos li.ok { color: var(--texto); }
+.requisitos li.ok::before { background: var(--acao); border-color: var(--acao); }
+@media (min-width: 900px) {
+  .tela-entrada { flex-direction: row; }
+  .entrada-marca { flex: 1 1 420px; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 40px; padding: 56px 56px 40px; }
+  .entrada-marca-icone { width: 56px; height: 56px; border-radius: 16px; }
+  .entrada-marca-texto { display: flex; flex-direction: column; gap: 14px; max-width: 460px; }
+  .entrada-marca-nome { font-size: 52px; }
+  .entrada-marca-sub { font-size: 20px; line-height: 1.35; }
+  .entrada-marca-desc { display: block; font-size: 15px; line-height: 1.55; opacity: .8; }
+  .entrada-marca-rodape { display: block; margin: 0; font-size: 13px; opacity: .8; }
+  .entrada { flex: 1 1 480px; max-width: none; justify-content: center; align-items: center; padding: 48px 32px; }
+  .entrada > * { width: 100%; max-width: 440px; }
+}
 .campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .campo input:not([type="radio"]):not([type="checkbox"]), .campo select, .campo textarea {
   width: 100%; padding: 8px 12px; border: 1px solid var(--campo-borda); border-radius: var(--raio);

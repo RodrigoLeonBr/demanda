@@ -5,6 +5,9 @@ namespace Http;
 
 final class Sessao
 {
+    /** "Manter conectado": validade do cookie e da sessão no servidor. */
+    public const LEMBRAR_SEG = 30 * 86400;
+
     private array $dados;
 
     public function __construct(array &$dados, private $regenerar = null)
@@ -20,15 +23,31 @@ final class Sessao
     }
 
     /** @return array{lifetime:int,path:string,secure:bool,httponly:bool,samesite:string} */
-    public static function parametrosCookie(bool $https): array
+    public static function parametrosCookie(bool $https, bool $lembrar = false): array
     {
         return [
-            'lifetime' => 0,
+            'lifetime' => $lembrar ? self::LEMBRAR_SEG : 0,
             'path' => '/',
             'secure' => $https,
             'httponly' => true,
             'samesite' => 'Lax',
         ];
+    }
+
+    /** Reemite o cookie da sessão ativa com validade de 30 dias (o padrão some ao fechar o navegador). */
+    public static function manterConectado(bool $https): void
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE || headers_sent()) {
+            return;
+        }
+        $p = self::parametrosCookie($https, true);
+        setcookie(session_name(), (string) session_id(), [
+            'expires' => time() + $p['lifetime'],
+            'path' => $p['path'],
+            'secure' => $p['secure'],
+            'httponly' => $p['httponly'],
+            'samesite' => $p['samesite'],
+        ]);
     }
 
     public function get(string $chave, mixed $padrao = null): mixed

@@ -32,6 +32,11 @@ final class Sessao
         }
         $r = Auth::entrar($email, $senha, $ip, $userAgent, $sessao);
         if ($r['ok']) {
+            if (($req->corpo['lembrar'] ?? '') === '1') {
+                $https = !empty($req->servidor['HTTPS']) && $req->servidor['HTTPS'] !== 'off';
+                \Http\Sessao::manterConectado($https);
+            }
+
             return Resposta::redirecionar('/');
         }
         $csrf = Csrf::emitir($sessao);
@@ -39,6 +44,7 @@ final class Sessao
         return Resposta::html(View::entrada('login', 'Entrar', [
             'csrf' => $csrf,
             'erro' => (string) ($r['erro'] ?? Auth::MSG_GENERICA),
+            'email' => $email,
         ]));
     }
 
