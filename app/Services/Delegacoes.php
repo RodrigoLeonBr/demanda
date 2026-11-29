@@ -54,6 +54,80 @@ final class Delegacoes
         return $id;
     }
 
+    /** @return array{cobrar_hoje: list<array<string, mixed>>, em_dia: list<array<string, mixed>>, devolvidas: list<array<string, mixed>>} */
+    public static function listarDeleguei(array $usuario, string $hoje): array
+    {
+        $vazio = ['cobrar_hoje' => [], 'em_dia' => [], 'devolvidas' => []];
+        $filtro = Demandas::filtroVisivel($usuario);
+        if ($filtro === null) {
+            return $vazio;
+        }
+
+        $deId = (int) $usuario['id'];
+        $limiteDev = (new \DateTimeImmutable($hoje, new \DateTimeZone('America/Sao_Paulo')))
+            ->modify('-7 days')
+            ->format('Y-m-d');
+
+        $st = db()->prepare(
+            'SELECT del.id, del.demanda_id, d.titulo, u.nome AS para_usuario_nome,
+                    del.prazo_retorno, del.proxima_cobranca_em, del.status_cobranca
+             FROM delegacao del
+             INNER JOIN demanda d ON d.id = del.demanda_id
+             INNER JOIN usuario u ON u.id = del.para_usuario_id
+             WHERE del.de_usuario_id = ?
+               AND ' . $filtro['sql'] . '
+               AND (
+                    del.status_cobranca IN (\'pendente\', \'cobrada\')
+                    OR (del.status_cobranca = \'devolvida\' AND DATE(del.devolvida_em) >= ?)
+               )'
+        );
+        $st->execute(array_merge([$deId], $filtro['params'], [$limiteDev]));
+
+        $cobrarHoje = [];
+        $emDia = [];
+        $devolvidas = [];
+
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $item = [
+                'id' => (int) $row['id'],
+                'demanda_id' => (int) $row['demanda_id'],
+                'titulo' => (string) $row['titulo'],
+                'para_usuario_nome' => (string) $row['para_usuario_nome'],
+                'prazo_retorno' => (string) $row['prazo_retorno'],
+                'proxima_cobranca_em' => $row['proxima_cobranca_em'] !== null
+                    ? (string) $row['proxima_cobranca_em']
+                    : null,
+                'status_cobranca' => (string) $row['status_cobranca'],
+            ];
+
+            if ($item['status_cobranca'] === 'devolvida') {
+                $devolvidas[] = $item;
+                continue;
+            }
+
+            $prox = $item['proxima_cobranca_em'];
+            if ($prox === null || $prox <= $hoje) {
+                $cobrarHoje[] = $item;
+            } else {
+                $emDia[] = $item;
+            }
+        }
+
+        usort(
+            $cobrarHoje,
+            static fn (array $a, array $b): int => strcmp(
+                $a['proxima_cobranca_em'] ?? '',
+                $b['proxima_cobranca_em'] ?? ''
+            )
+        );
+
+        return [
+            'cobrar_hoje' => $cobrarHoje,
+            'em_dia' => $emDia,
+            'devolvidas' => $devolvidas,
+        ];
+    }
+
     private static function dataIso(mixed $valor): bool
     {
         if ($valor === null || $valor === '') {
