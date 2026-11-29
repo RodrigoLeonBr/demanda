@@ -1,3 +1,4 @@
 if (navigator.serviceWorker) {
-  navigator.serviceWorker.register('sw.js');
+  var base = document.documentElement.dataset.base || '';
+  navigator.serviceWorker.register(base + '/sw.js', { scope: base + '/' });
 }

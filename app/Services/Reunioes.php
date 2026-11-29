@@ -512,7 +512,7 @@ final class Reunioes
     /** @return ?array<string,mixed> */
     private static function reuniaoPorId(int $reuniaoId): ?array
     {
-        $st = db()->prepare('SELECT id, bloco_id FROM reuniao WHERE id = ?');
+        $st = db()->prepare('SELECT id, bloco_id, status FROM reuniao WHERE id = ?');
         $st->execute([$reuniaoId]);
         $linha = $st->fetch(\PDO::FETCH_ASSOC);
 

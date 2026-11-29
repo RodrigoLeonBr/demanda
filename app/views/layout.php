@@ -40,7 +40,7 @@ if ($usuario !== null) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-base="<?= BASE ?>"><?php // BASE lido via dataset.base nos scripts externos; evita inline-script bloqueado por CSP ?>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -49,7 +49,6 @@ if ($usuario !== null) {
 <link rel="stylesheet" href="<?= asset('/assets/css/tokens.css') ?>">
 <link rel="stylesheet" href="<?= asset('/assets/css/app.css') ?>">
 <link rel="manifest" href="<?= BASE ?>/manifest.webmanifest">
-<script>window.APP_BASE='<?= BASE ?>';</script>
 <script src="<?= asset('/assets/js/tema.js') ?>"></script>
 <script src="<?= asset('/assets/js/sw-registro.js') ?>" defer></script>
 <script src="<?= asset('/assets/js/confirmar.js') ?>" defer></script>
