@@ -75,3 +75,64 @@ function test_us050_decisoes_em_ordem(): void
     $listaSrv = Services\Reunioes::decisoes($reuniaoId, $servidor);
     igual(0, count($listaSrv));
 }
+
+function test_us051_converter_sem_responsavel_ou_prazo_rejeita(): void
+{
+    $diretor = ['id' => criarUsuario('dir-us051@teste.local', 'diretor'), 'papel' => 'diretor'];
+    $reuniaoId = Services\Reunioes::criar([
+        'titulo' => 'Alinhamento semanal',
+        'data_hora' => '2026-11-30 10:00:00',
+    ], $diretor, '127.0.0.1');
+    $itemId = Services\Reunioes::adicionarDecisao($reuniaoId, 'Priorizar o ofício', $diretor);
+
+    $antes = (int) db()->query('SELECT COUNT(*) FROM demanda')->fetchColumn();
+
+    $erro = '';
+    try {
+        Services\Reunioes::converter($itemId, ['prazo_data' => '2026-12-15'], $diretor, '127.0.0.1');
+    } catch (InvalidArgumentException $e) {
+        $erro = $e->getMessage();
+    }
+    igual(Services\Reunioes::MSG_CONVERTER, $erro);
+    igual($antes, (int) db()->query('SELECT COUNT(*) FROM demanda')->fetchColumn());
+
+    $stItem = db()->prepare('SELECT demanda_id FROM ata_item WHERE id = ?');
+    $stItem->execute([$itemId]);
+    igual(null, $stItem->fetchColumn());
+}
+
+function test_us051_origem_reuniao(): void
+{
+    $diretor = ['id' => criarUsuario('dir-us051b@teste.local', 'diretor'), 'papel' => 'diretor'];
+    $blocoId = criarBloco('Bloco reunião US-051');
+    $reuniaoId = Services\Reunioes::criar([
+        'titulo' => 'Reunião com bloco',
+        'data_hora' => '2026-12-01 14:00:00',
+        'bloco_id' => $blocoId,
+    ], $diretor, '127.0.0.1');
+    $itemId = Services\Reunioes::adicionarDecisao($reuniaoId, 'Responder o ofício', $diretor);
+    $paraId = criarUsuario('srv-us051@teste.local', 'servidor');
+
+    $demandaId = Services\Reunioes::converter($itemId, [
+        'responsavel_id' => $paraId,
+        'prazo_data' => '2026-12-15',
+    ], $diretor, '127.0.0.1');
+
+    $st = db()->prepare(
+        'SELECT canal_origem, reuniao_id, titulo, responsavel_id, prazo_data, status, bloco_id FROM demanda WHERE id = ?'
+    );
+    $st->execute([$demandaId]);
+    $demanda = $st->fetch(\PDO::FETCH_ASSOC);
+    confere($demanda !== false, 'demanda criada');
+    igual('reuniao', $demanda['canal_origem']);
+    igual($reuniaoId, (int) $demanda['reuniao_id']);
+    igual('Responder o ofício', $demanda['titulo']);
+    igual($paraId, (int) $demanda['responsavel_id']);
+    igual('2026-12-15', $demanda['prazo_data']);
+    igual('entrada', $demanda['status']);
+    igual($blocoId, (int) $demanda['bloco_id']);
+
+    $stItem = db()->prepare('SELECT demanda_id FROM ata_item WHERE id = ?');
+    $stItem->execute([$itemId]);
+    igual($demandaId, (int) $stItem->fetchColumn());
+}

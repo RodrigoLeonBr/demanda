@@ -7,6 +7,7 @@ final class Reunioes
 {
     public const MSG_TITULO = 'Informe o título da reunião.';
     public const MSG_DATA = 'Informe a data e a hora da reunião.';
+    public const MSG_CONVERTER = 'Informe o responsável e o prazo para converter a decisão.';
 
     private const CALENDARIOS = ['compartilhado', 'pessoal', 'ambos', 'nenhum'];
 
@@ -107,6 +108,81 @@ final class Reunioes
         }
 
         return $itens;
+    }
+
+    public static function converter(int $itemId, array $entrada, array $usuario, string $ip): int
+    {
+        $st = db()->prepare(
+            'SELECT ai.id, ai.reuniao_id, ai.texto_decisao, ai.demanda_id, r.bloco_id
+             FROM ata_item ai
+             INNER JOIN reuniao r ON r.id = ai.reuniao_id
+             WHERE ai.id = ?'
+        );
+        $st->execute([$itemId]);
+        $item = $st->fetch(\PDO::FETCH_ASSOC);
+        if ($item === false) {
+            throw new \RuntimeException('Reunião não encontrada.');
+        }
+
+        $reuniao = ['id' => (int) $item['reuniao_id'], 'bloco_id' => $item['bloco_id']];
+        if (!self::visivel($reuniao, $usuario)) {
+            throw new \RuntimeException('Reunião não encontrada.');
+        }
+
+        if ($item['demanda_id'] !== null && $item['demanda_id'] !== '') {
+            throw new \RuntimeException('Esta decisão já virou demanda.');
+        }
+
+        $responsavelBruto = $entrada['responsavel_id'] ?? null;
+        $responsavelOk = false;
+        $responsavelId = 0;
+        if ($responsavelBruto !== null && $responsavelBruto !== '') {
+            $responsavelId = (int) $responsavelBruto;
+            $stUser = db()->prepare('SELECT 1 FROM usuario WHERE id = ? AND ativo = 1');
+            $stUser->execute([$responsavelId]);
+            $responsavelOk = $stUser->fetchColumn() !== false;
+        }
+
+        $prazoBruto = $entrada['prazo_data'] ?? null;
+        if (!$responsavelOk || !self::dataIso($prazoBruto)) {
+            throw new \InvalidArgumentException(self::MSG_CONVERTER);
+        }
+        $prazoData = (string) $prazoBruto;
+
+        $titulo = mb_substr(trim((string) $item['texto_decisao']), 0, 200);
+
+        $criar = [
+            'titulo' => $titulo,
+            'canal_origem' => 'reuniao',
+            'prazo_status' => 'definido',
+            'prazo_data' => $prazoData,
+            'responsavel_id' => $responsavelId,
+        ];
+        if ($item['bloco_id'] !== null && $item['bloco_id'] !== '') {
+            $criar['bloco_id'] = (int) $item['bloco_id'];
+        }
+
+        $resultado = Demandas::criar($criar, $usuario, $ip);
+        $demandaId = (int) $resultado['id'];
+
+        db()->prepare('UPDATE demanda SET reuniao_id = ? WHERE id = ?')
+            ->execute([(int) $item['reuniao_id'], $demandaId]);
+
+        db()->prepare(
+            'UPDATE ata_item SET demanda_id = ?, responsavel_id = ?, prazo_data = ? WHERE id = ?'
+        )->execute([$demandaId, $responsavelId, $prazoData, $itemId]);
+
+        return $demandaId;
+    }
+
+    private static function dataIso(mixed $valor): bool
+    {
+        if ($valor === null || $valor === '') {
+            return false;
+        }
+        $dt = \DateTime::createFromFormat('Y-m-d', (string) $valor);
+
+        return $dt !== false && $dt->format('Y-m-d') === (string) $valor;
     }
 
     private static function normalizarDataHora(string $bruto): ?string
