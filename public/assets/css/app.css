@@ -60,7 +60,7 @@ a:hover { color: var(--acao-texto-hover); }
 input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--acao); }
 .botao { display: inline-flex; align-items: center; justify-content: center; padding: 0 16px; border: 0; border-radius: var(--raio); background: var(--acao); color: var(--sobre-escuro); font-weight: 700; text-decoration: none; }
 .botao:hover { color: var(--sobre-escuro); }
-.alerta { background: var(--critico-fundo); color: var(--critico-texto); border: 1px solid var(--critico-borda); border-radius: var(--raio); padding: 10px 12px; }
+.alerta, .aviso { background: var(--critico-fundo); color: var(--critico-texto); border: 1px solid var(--critico-borda); border-radius: var(--raio); padding: 10px 12px; }
 .tabela { width: 100%; border-collapse: collapse; }
 .tabela th, .tabela td { text-align: left; padding: 8px; border-bottom: 1px solid var(--divisor); }
 

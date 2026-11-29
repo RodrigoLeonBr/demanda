@@ -173,3 +173,17 @@ function test_us033_servidor_outro_bloco_nao_ve(): void
     }
     confere($criou, 'servidor de outro bloco não cria');
 }
+
+function test_us030_deleguei_mostra_grupos(): void
+{
+    $dirId = criarUsuario('us030html@s4.saudeamericana.com.br', 'diretor');
+    $dir = ['id' => $dirId, 'papel' => 'diretor'];
+    $para = criarUsuario('us030htmlpara@s4.saudeamericana.com.br');
+    $ontem = (new DateTimeImmutable('today', new DateTimeZone('America/Sao_Paulo')))->modify('-1 day')->format('Y-m-d');
+    $demanda = criarDemanda(criarBloco('US030html'));
+    Services\Delegacoes::criar($demanda, ['para_usuario_id' => $para, 'prazo_retorno' => $ontem], $dir, '127.0.0.1');
+    $html = roteadorL25()->despachar(new Http\Requisicao('GET', '/deleguei', [], [], [], sessaoDe($dirId)))->corpo;
+    contem('Cobrar hoje', $html);
+    contem('Em dia', $html);
+    contem('Devolvidas na semana', $html);
+}

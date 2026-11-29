@@ -7,6 +7,8 @@ use Http\Requisicao;
 use Http\Resposta;
 use Http\View;
 use Services\Auth;
+use Services\Csrf;
+use Services\Delegacoes;
 use Services\Painel;
 use Services\Semaforo;
 
@@ -37,24 +39,88 @@ final class Inicio
         }
     }
 
-    // ponytail: aviso provisório; as telas reais chegam na Sprint 4 (delegação).
     public function deleguei(Requisicao $req): Resposta
     {
-        return $this->emBreve($req, 'Deleguei', 'deleguei', 'O acompanhamento do que você delegou chega na Sprint 4.');
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $hoje = Semaforo::hoje();
+        $lista = Delegacoes::listarDeleguei($usuario, $hoje);
+        $csrf = $req->sessao !== null ? Csrf::emitir($req->sessao) : '';
+        $podeGravar = in_array($usuario['papel'] ?? '', ['diretor', 'servidor'], true);
+
+        return Resposta::html(View::pagina('deleguei', 'Deleguei', [
+            'lista' => $lista,
+            'csrf' => $csrf,
+            'pode_gravar' => $podeGravar,
+            'erro' => (string) ($req->query['erro'] ?? ''),
+            'usuario' => $usuario,
+            'sessao' => $req->sessao,
+        ], 'deleguei'));
     }
 
     public function recebi(Requisicao $req): Resposta
     {
-        return $this->emBreve($req, 'Recebi', 'recebi', 'As delegações recebidas chegam na Sprint 4.');
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $csrf = $req->sessao !== null ? Csrf::emitir($req->sessao) : '';
+        $podeGravar = in_array($usuario['papel'] ?? '', ['diretor', 'servidor'], true);
+
+        return Resposta::html(View::pagina('recebi', 'Recebi', [
+            'lista' => Delegacoes::listarRecebi($usuario),
+            'csrf' => $csrf,
+            'pode_gravar' => $podeGravar,
+            'erro' => (string) ($req->query['erro'] ?? ''),
+            'usuario' => $usuario,
+            'sessao' => $req->sessao,
+        ], 'recebi'));
     }
 
-    private function emBreve(Requisicao $req, string $titulo, string $ativo, string $mensagem): Resposta
+    public function cobrar(Requisicao $req, int $id): Resposta
     {
-        return Resposta::html(View::pagina('em_breve', $titulo, [
-            'tituloTela' => $titulo,
-            'mensagem' => $mensagem,
-            'usuario' => Auth::usuarioAtual($req->sessao),
-            'sessao' => $req->sessao,
-        ], $ativo));
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
+        $corpo = $req->corpo;
+        $obs = $corpo['observacao'] ?? null;
+        try {
+            Delegacoes::cobrar(
+                $id,
+                (string) ($corpo['proxima'] ?? ''),
+                (string) ($corpo['canal'] ?? ''),
+                $obs !== null ? (string) $obs : null,
+                $usuario,
+                $ip
+            );
+        } catch (\InvalidArgumentException | \RuntimeException $e) {
+            return Resposta::redirecionar('/deleguei?erro=' . rawurlencode($e->getMessage()));
+        }
+
+        return Resposta::redirecionar('/deleguei');
+    }
+
+    public function responder(Requisicao $req, int $id): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
+        try {
+            Delegacoes::responder($id, (string) ($req->corpo['resposta'] ?? ''), $usuario, $ip);
+        } catch (\InvalidArgumentException | \RuntimeException $e) {
+            return Resposta::redirecionar('/recebi?erro=' . rawurlencode($e->getMessage()));
+        }
+
+        return Resposta::redirecionar('/recebi');
     }
 }

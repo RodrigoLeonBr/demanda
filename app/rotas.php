@@ -6,6 +6,8 @@ return [
     'GET /' => [Controllers\Inicio::class, 'index', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'GET /deleguei' => [Controllers\Inicio::class, 'deleguei', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'GET /recebi' => [Controllers\Inicio::class, 'recebi', ['papel' => ['diretor', 'servidor', 'consulta']]],
+    'POST /deleguei/{id}/cobrar' => [Controllers\Inicio::class, 'cobrar', ['papel' => ['diretor', 'servidor']]],
+    'POST /recebi/{id}/responder' => [Controllers\Inicio::class, 'responder', ['papel' => ['diretor', 'servidor']]],
     'GET /demandas' => [Controllers\Demandas::class, 'lista', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'GET /demandas/buscar' => [Controllers\Demandas::class, 'buscar', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'GET /demandas/nova' => [Controllers\Demandas::class, 'nova', ['papel' => ['diretor', 'servidor']]],
