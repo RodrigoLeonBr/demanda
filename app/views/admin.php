@@ -1,3 +1,6 @@
+<?php
+/** @var array{backup:string,resultado:string,restauracao:string} $operacao @var array{configurado:bool,falhas_calendario:int} $integracoes */
+?>
 <h1>Administração</h1>
 <nav class="cartao" aria-label="Cadastros">
 <ul class="lista-cadastros">
@@ -6,5 +9,26 @@
 <li><a href="/pessoas">Pessoas e órgãos</a></li>
 <li><a href="/admin/roteiros">Roteiros</a></li>
 <li><a href="/admin/parametros">Parâmetros</a></li>
+<li><a href="/admin/log">Log de auditoria</a></li>
 </ul>
 </nav>
+<section class="cartao">
+<h2>Operação</h2>
+<dl class="lista-parametros">
+<dt>Backup</dt>
+<dd><?= e($operacao['backup']) ?></dd>
+<dt>Resultado</dt>
+<dd><?= e($operacao['resultado']) ?></dd>
+<dt>Restauração</dt>
+<dd><?= e($operacao['restauracao']) ?></dd>
+</dl>
+</section>
+<section class="cartao">
+<h2>Integrações</h2>
+<dl class="lista-parametros">
+<dt>Apps Script</dt>
+<dd><?= e($integracoes['configurado'] ? 'Configurado' : 'Não configurado') ?></dd>
+<dt>Falhas de calendário</dt>
+<dd><?= (int) $integracoes['falhas_calendario'] ?></dd>
+</dl>
+</section>
