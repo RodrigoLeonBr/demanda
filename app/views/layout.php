@@ -28,6 +28,7 @@ if ($usuario !== null) {
 <link rel="stylesheet" href="/assets/css/tokens.css">
 <link rel="stylesheet" href="/assets/css/app.css">
 <link rel="manifest" href="/manifest.webmanifest">
+<script src="/assets/js/tema.js"></script>
 <script src="/assets/js/sw-registro.js" defer></script>
 <script src="/assets/js/confirmar.js" defer></script>
 </head>
@@ -39,6 +40,7 @@ if ($usuario !== null) {
   <?php if ($diretor): ?>
     <a class="topo-link" href="/admin"<?= $ativo === 'admin' ? ' aria-current="page"' : '' ?>>Administração</a>
   <?php endif ?>
+  <button class="btn-tema" aria-label="Mudar tema">☽</button>
   <?php if ($sessao !== null): ?>
     <form class="topo-sair" method="post" action="/sair">
       <input type="hidden" name="_csrf" value="<?= e($csrfSair) ?>">
@@ -49,26 +51,31 @@ if ($usuario !== null) {
 <?php endif ?>
 <div class="shell">
   <nav class="nav" aria-label="Navegação principal">
-    <a class="nav-marca" href="/">SCDA</a>
-    <a class="capturar" href="/demandas/nova"><span aria-hidden="true">+ </span>Capturar</a>
-    <ul>
-      <?php foreach ($destinos as $chave => [$href, $rotulo]): ?>
-        <li><a href="<?= e($href) ?>"<?= $chave === $ativo ? ' aria-current="page"' : '' ?>><?= e($rotulo) ?><?php if ($chave === 'deleguei' && $badgeDeleguei > 0): ?><span class="nav-badge" aria-label="<?= (int) $badgeDeleguei ?> cobranças pendentes"><?= (int) $badgeDeleguei ?></span><?php endif ?><?php if ($chave === 'recebi' && $badgeRecebi > 0): ?><span class="nav-badge" aria-label="<?= (int) $badgeRecebi ?> delegações recebidas"><?= (int) $badgeRecebi ?></span><?php endif ?></a></li>
-      <?php endforeach ?>
-    </ul>
-    <?php if ($usuario !== null): ?>
-    <div class="nav-rodape">
-      <?php if ($diretor): ?>
-        <a class="nav-extra" href="/admin"<?= $ativo === 'admin' ? ' aria-current="page"' : '' ?>>Administração</a>
-      <?php endif ?>
-      <?php if ($sessao !== null): ?>
-        <form class="nav-sair" method="post" action="/sair">
-          <input type="hidden" name="_csrf" value="<?= e($csrfSair) ?>">
-          <button type="submit" class="nav-sair-btn">Sair</button>
-        </form>
+    <button class="nav-hamburger" aria-label="Recolher menu" aria-expanded="true">☰</button>
+    <button class="btn-tema nav-tema-mini" aria-label="Mudar tema">☽</button>
+    <div class="nav-conteudo">
+      <a class="nav-marca" href="/">SCDA</a>
+      <a class="capturar" href="/demandas/nova"><span aria-hidden="true">+ </span>Capturar</a>
+      <ul>
+        <?php foreach ($destinos as $chave => [$href, $rotulo]): ?>
+          <li><a href="<?= e($href) ?>"<?= $chave === $ativo ? ' aria-current="page"' : '' ?>><?= e($rotulo) ?><?php if ($chave === 'deleguei' && $badgeDeleguei > 0): ?><span class="nav-badge" aria-label="<?= (int) $badgeDeleguei ?> cobranças pendentes"><?= (int) $badgeDeleguei ?></span><?php endif ?><?php if ($chave === 'recebi' && $badgeRecebi > 0): ?><span class="nav-badge" aria-label="<?= (int) $badgeRecebi ?> delegações recebidas"><?= (int) $badgeRecebi ?></span><?php endif ?></a></li>
+        <?php endforeach ?>
+      </ul>
+      <?php if ($usuario !== null): ?>
+      <div class="nav-rodape">
+        <?php if ($diretor): ?>
+          <a class="nav-extra" href="/admin"<?= $ativo === 'admin' ? ' aria-current="page"' : '' ?>>Administração</a>
+        <?php endif ?>
+        <button class="btn-tema" aria-label="Mudar tema">☽</button>
+        <?php if ($sessao !== null): ?>
+          <form class="nav-sair" method="post" action="/sair">
+            <input type="hidden" name="_csrf" value="<?= e($csrfSair) ?>">
+            <button type="submit" class="nav-sair-btn">Sair</button>
+          </form>
+        <?php endif ?>
+      </div>
       <?php endif ?>
     </div>
-    <?php endif ?>
   </nav>
   <main id="conteudo" class="conteudo"><?= $conteudo ?></main>
 </div>
