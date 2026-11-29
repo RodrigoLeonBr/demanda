@@ -24,10 +24,12 @@
 </form>
 <?php if ($somenteLeitura !== []): ?>
 <h2>Demais parâmetros</h2>
-<dl class="lista-parametros">
+<dl class="dados-demanda">
 <?php foreach ($somenteLeitura as $linha): ?>
+<div>
 <dt><?= e($linha['chave']) ?></dt>
-<dd><?= e($linha['valor']) ?><?php if ($linha['descricao'] !== null && $linha['descricao'] !== ''): ?> <span class="texto-secundario">— <?= e($linha['descricao']) ?></span><?php endif ?></dd>
+<dd><?= e($linha['valor']) ?><?php if ($linha['descricao'] !== null && $linha['descricao'] !== ''): ?> <span class="texto-sec">— <?= e($linha['descricao']) ?></span><?php endif ?></dd>
+</div>
 <?php endforeach ?>
 </dl>
 <?php endif ?>

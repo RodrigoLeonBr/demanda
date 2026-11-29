@@ -14,21 +14,16 @@
 </nav>
 <section class="cartao">
 <h2>Operação</h2>
-<dl class="lista-parametros">
-<dt>Backup</dt>
-<dd><?= e($operacao['backup']) ?></dd>
-<dt>Resultado</dt>
-<dd><?= e($operacao['resultado']) ?></dd>
-<dt>Restauração</dt>
-<dd><?= e($operacao['restauracao']) ?></dd>
+<dl class="dados-demanda">
+<div><dt>Backup</dt><dd><?= e($operacao['backup']) ?></dd></div>
+<div><dt>Resultado</dt><dd><?= e($operacao['resultado']) ?></dd></div>
+<div><dt>Restauração</dt><dd><?= e($operacao['restauracao']) ?></dd></div>
 </dl>
 </section>
 <section class="cartao">
 <h2>Integrações</h2>
-<dl class="lista-parametros">
-<dt>Apps Script</dt>
-<dd><?= e($integracoes['configurado'] ? 'Configurado' : 'Não configurado') ?></dd>
-<dt>Falhas de calendário</dt>
-<dd><?= (int) $integracoes['falhas_calendario'] ?></dd>
+<dl class="dados-demanda">
+<div><dt>Apps Script</dt><dd><?= e($integracoes['configurado'] ? 'Configurado' : 'Não configurado') ?></dd></div>
+<div><dt>Falhas de calendário</dt><dd><?= (int) $integracoes['falhas_calendario'] ?></dd></div>
 </dl>
 </section>
