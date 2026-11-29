@@ -63,7 +63,13 @@ $reunioes_hoje = $reunioes_hoje ?? [];
 <?php endif ?>
 <section class="painel-secao" aria-labelledby="t-proximos">
 <div class="painel-cabeca"><h2 id="t-proximos">Próximos 7 dias</h2><span class="texto-sec">além das prioridades</span></div>
-<?php if ($painel['proximos'] === []): ?>
+<?php
+$subtarefasProximas = $painel['subtarefas_proximas'] ?? [];
+$demais = $painel['demais'] ?? [];
+$mostrarLista = $painel['proximos'] !== [] || $subtarefasProximas !== [] || $demais !== [];
+$statusAbrev = ['entrada' => 'Entr.', 'triagem' => 'Tri.', 'em_revisao' => 'Rev.', 'aguardando_terceiros' => 'Ag.'];
+?>
+<?php if (!$mostrarLista): ?>
 <p class="vazio">Nenhum outro prazo nos próximos 7 dias.</p>
 <?php else: ?>
 <ul class="lista-painel" id="lista-proximos">
@@ -74,6 +80,26 @@ $reunioes_hoje = $reunioes_hoje ?? [];
 <span class="sem <?= e($p['prazo_classe']) ?>"><?= e($p['prazo_marca']) ?></span>
 </li>
 <?php endforeach ?>
+<?php if ($subtarefasProximas !== []): ?>
+<li class="item-sep" role="presentation">Subtarefas</li>
+<?php foreach ($subtarefasProximas as $s): ?>
+<li class="item-painel item-proximo">
+<span class="item-dia"><span><?= e($s['dia_semana']) ?></span><?= e($s['dia']) ?></span>
+<span><span class="titulo-demanda"><?= e($s['descricao']) ?></span><a class="chip-bloco <?= e($s['bloco_classe']) ?>" href="<?= BASE ?>/demandas/<?= (int) $s['demanda_id'] ?>"><?= e($s['bloco']) ?></a></span>
+<span class="sem <?= e($s['prazo_classe']) ?>"><?= e($s['prazo_marca']) ?></span>
+</li>
+<?php endforeach ?>
+<?php endif ?>
+<?php if ($demais !== []): ?>
+<li class="item-sep" role="presentation">Demais demandas</li>
+<?php foreach ($demais as $p): ?>
+<li class="item-painel item-proximo">
+<span class="item-dia"><?= e($statusAbrev[$p['status']] ?? '') ?></span>
+<span><a class="titulo-demanda" href="<?= BASE ?>/demandas/<?= (int) $p['id'] ?>"><?= e($p['titulo']) ?></a><span class="chip-bloco <?= e($p['bloco_classe']) ?>"><?= e($p['bloco']) ?></span></span>
+<span class="sem <?= e($p['prazo_classe']) ?>"><?= e($p['prazo_rotulo']) ?></span>
+</li>
+<?php endforeach ?>
+<?php endif ?>
 </ul>
 <button type="button" class="botao-sec painel-mais" id="btn-mais-prox" hidden>Mostrar mais</button>
 <?php endif ?>

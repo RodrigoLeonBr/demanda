@@ -100,6 +100,64 @@ final class Painel
         usort($cobrancas, static fn (array $a, array $b): int => $a['cobrar_em'] <=> $b['cobrar_em']);
         usort($travadas, static fn (array $a, array $b): int => $b['dias_parada'] <=> $a['dias_parada']);
 
+        // Seções extras quando proximos < LIMITE: subtarefas e demais demandas
+        $subtarefasProximas = [];
+        $demais = [];
+        if ($filtro !== null && count($proximos) < self::LIMITE_PRIORIDADES) {
+            $stSub = db()->prepare(
+                "SELECT s.id, s.descricao, s.prazo_data,
+                        d.id AS demanda_id,
+                        b.sigla AS bloco_sigla, b.paleta AS bloco_paleta
+                 FROM subtarefa s
+                 INNER JOIN demanda d ON d.id = s.demanda_id
+                 INNER JOIN bloco b ON b.id = d.bloco_id
+                 WHERE s.status IN ('pendente', 'em_andamento')
+                   AND s.prazo_data IS NOT NULL
+                   AND s.prazo_data <= DATE_ADD(?, INTERVAL ? DAY)
+                   AND d.status NOT IN ('concluida', 'arquivada')
+                   AND {$filtro['sql']}
+                 ORDER BY s.prazo_data, s.id"
+            );
+            $stSub->execute(array_merge([$hoje, $limites['atencao']], $filtro['params']));
+            foreach ($stSub->fetchAll(\PDO::FETCH_ASSOC) as $sub) {
+                $prazo = (string) $sub['prazo_data'];
+                $sem = Semaforo::nivel('definido', $prazo, $hoje, $limites);
+                $data = new \DateTimeImmutable($prazo);
+                $subtarefasProximas[] = [
+                    'id' => (int) $sub['id'],
+                    'descricao' => (string) $sub['descricao'],
+                    'demanda_id' => (int) $sub['demanda_id'],
+                    'bloco_classe' => Blocos::classePaleta($sub['bloco_paleta']),
+                    'bloco' => trim((string) $sub['bloco_sigla']),
+                    'dia_semana' => self::SEMANA[(int) $data->format('w')],
+                    'dia' => $data->format('d/m'),
+                    'prazo_classe' => $sem['classe'],
+                    'prazo_marca' => $sem['marca'] !== '' ? $sem['marca'] : $sem['rotulo'],
+                ];
+            }
+            $stDemais = db()->prepare(
+                "SELECT d.id, d.titulo, d.status, d.prazo_status, d.prazo_data, d.proxima_acao,
+                        d.prioridade, d.aguardando_cobrar_em, d.ultima_movimentacao_em,
+                        b.nome AS bloco_nome, b.sigla AS bloco_sigla, b.paleta AS bloco_paleta,
+                        u.nome AS responsavel_nome, p.nome AS aguardando_nome
+                 FROM demanda d
+                 INNER JOIN bloco b ON b.id = d.bloco_id
+                 LEFT JOIN usuario u ON u.id = d.responsavel_id
+                 LEFT JOIN pessoa_orgao p ON p.id = d.aguardando_pessoa_id
+                 WHERE d.status NOT IN ('concluida', 'arquivada', 'em_execucao')
+                   AND NOT (d.prazo_status = 'definido' AND d.prazo_data IS NOT NULL
+                            AND d.prazo_data <= DATE_ADD(?, INTERVAL ? DAY))
+                   AND {$filtro['sql']}
+                 ORDER BY CASE WHEN d.prazo_status = 'definido' AND d.prazo_data IS NOT NULL THEN 0 ELSE 1 END,
+                          d.prazo_data, d.id
+                 LIMIT 10"
+            );
+            $stDemais->execute(array_merge([$hoje, $limites['atencao']], $filtro['params']));
+            foreach ($stDemais->fetchAll(\PDO::FETCH_ASSOC) as $l) {
+                $demais[] = self::cartao($l, $hoje, $limites);
+            }
+        }
+
         // Aplica ordem manual do drag do usuário para hoje
         $ordemSalva = self::ordemSalva((int) $usuario['id'], $hoje);
         if ($ordemSalva !== []) {
@@ -124,6 +182,8 @@ final class Painel
             ],
             'prioridades' => $prioridades,
             'proximos' => $proximos,
+            'subtarefas_proximas' => $subtarefasProximas,
+            'demais' => $demais,
             'cobrancas' => $cobrancas,
             'travadas' => $travadas,
         ];
@@ -145,6 +205,7 @@ final class Painel
         return [
             'id' => (int) $l['id'],
             'titulo' => (string) $l['titulo'],
+            'status' => (string) $l['status'],
             'bloco' => $sigla !== '' ? $sigla : (string) $l['bloco_nome'],
             'bloco_classe' => Blocos::classePaleta($l['bloco_paleta']),
             'prazo_rotulo' => $sem['rotulo'],
