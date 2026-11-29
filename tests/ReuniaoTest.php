@@ -45,3 +45,33 @@ function test_us046_roteiro_gera_subtarefas_editaveis_sem_alterar_modelo(): void
     $etapas = json_decode($etapasDepois, true);
     igual('Ler o pedido', $etapas[0]['descricao']);
 }
+
+function test_us050_decisoes_em_ordem(): void
+{
+    $diretor = ['id' => criarUsuario('dir-us050@teste.local', 'diretor'), 'papel' => 'diretor'];
+    $reuniaoId = Services\Reunioes::criar([
+        'titulo' => 'Pauta de novembro',
+        'data_hora' => '2026-11-29 09:00:00',
+        'calendario_destino' => 'ambos',
+    ], $diretor, '127.0.0.1');
+
+    $st = db()->prepare('SELECT calendario_destino, status, bloco_id FROM reuniao WHERE id = ?');
+    $st->execute([$reuniaoId]);
+    $linha = $st->fetch(\PDO::FETCH_ASSOC);
+    confere($linha !== false, 'reunião gravada');
+    igual('ambos', $linha['calendario_destino']);
+    igual('agendada', $linha['status']);
+
+    Services\Reunioes::adicionarDecisao($reuniaoId, 'Segunda', $diretor);
+    Services\Reunioes::adicionarDecisao($reuniaoId, 'Primeira', $diretor);
+
+    $lista = Services\Reunioes::decisoes($reuniaoId, $diretor);
+    igual(2, count($lista));
+    igual('Segunda', $lista[0]['texto_decisao']);
+    igual('Primeira', $lista[1]['texto_decisao']);
+
+    $srvId = criarUsuario('srv-us050@teste.local', 'servidor');
+    $servidor = ['id' => $srvId, 'papel' => 'servidor'];
+    $listaSrv = Services\Reunioes::decisoes($reuniaoId, $servidor);
+    igual(0, count($listaSrv));
+}
