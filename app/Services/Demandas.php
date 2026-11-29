@@ -28,6 +28,31 @@ final class Demandas
         'outro' => 'Outro',
     ];
 
+    public const ROTULOS_CAMPO = [
+        'titulo' => 'Título',
+        'descricao' => 'Descrição',
+        'canal_origem' => 'Origem',
+        'referencia_origem' => 'Referência de origem',
+        'protocolo' => 'Protocolo',
+        'bloco_id' => 'Bloco',
+        'tipo_id' => 'Tipo',
+        'solicitante_id' => 'Solicitante',
+        'responsavel_id' => 'Responsável',
+        'prazo_status' => 'Prazo',
+        'prazo_data' => 'Data do prazo',
+        'status' => 'Status',
+        'motivo_status' => 'Motivo',
+        'proxima_acao' => 'Próxima ação',
+        'proxima_acao_data' => 'Data da próxima ação',
+        'aguardando_pessoa_id' => 'Aguardando',
+        'aguardando_cobrar_em' => 'Cobrar em',
+        'evidencia_texto' => 'Evidência',
+        'evidencia_protocolo_saida' => 'Protocolo de saída',
+        'evidencia_data_saida' => 'Data de saída',
+        'esforco_estimado_min' => 'Esforço (min)',
+        'restrita_diretor' => 'Restrita ao Diretor',
+    ];
+
     /** @return list<string> */
     public static function codigosOrigem(): array
     {
@@ -447,6 +472,68 @@ final class Demandas
     }
 
     /** @return ?array<string,mixed> */
+    /**
+     * Textos prontos do topo do detalhe.
+     * @return array{bloco:string,bloco_classe:string,origem:string,referencia:string,solicitante:string,responsavel:string,prazo:string,prazo_classe:string}
+     */
+    public static function cabecalho(array $demanda): array
+    {
+        $st = db()->prepare(
+            'SELECT b.nome, b.sigla, b.paleta, p.nome AS solicitante
+             FROM bloco b LEFT JOIN pessoa_orgao p ON p.id = ?
+             WHERE b.id = ?'
+        );
+        $st->execute([$demanda['solicitante_id'], (int) $demanda['bloco_id']]);
+        $r = $st->fetch(\PDO::FETCH_ASSOC) ?: [];
+        $sigla = trim((string) ($r['sigla'] ?? ''));
+        $prazoStatus = (string) $demanda['prazo_status'];
+        $prazoData = $demanda['prazo_data'] !== null ? (string) $demanda['prazo_data'] : null;
+        $canal = (string) $demanda['canal_origem'];
+
+        return [
+            'bloco' => $sigla !== '' ? $sigla : (string) ($r['nome'] ?? ''),
+            'bloco_classe' => Blocos::classePaleta($r['paleta'] ?? null),
+            'origem' => self::ROTULOS_ORIGEM[$canal] ?? $canal,
+            'referencia' => (string) ($demanda['protocolo'] ?? $demanda['referencia_origem'] ?? ''),
+            'solicitante' => (string) ($r['solicitante'] ?? ''),
+            'responsavel' => (string) ($demanda['responsavel_nome'] ?? ''),
+            'prazo' => Prazo::rotulo($prazoStatus, $prazoData),
+            'prazo_classe' => Prazo::classe($prazoStatus),
+        ];
+    }
+
+    /** Valor de movimentação em texto de gente: rótulo, nome no lugar de id, data dd/mm/aaaa. */
+    public static function valorLegivel(string $campo, ?string $valor): string
+    {
+        if ($valor === null || $valor === '') {
+            return '—';
+        }
+
+        return match ($campo) {
+            'status' => StatusDemanda::ROTULOS[$valor] ?? ucfirst($valor),
+            'canal_origem' => self::ROTULOS_ORIGEM[$valor] ?? $valor,
+            'prazo_status' => Prazo::rotulo($valor, null),
+            'restrita_diretor' => $valor === '1' ? 'Sim' : 'Não',
+            'bloco_id' => self::nomePorId('bloco', $valor),
+            'responsavel_id' => self::nomePorId('usuario', $valor),
+            'solicitante_id', 'aguardando_pessoa_id' => self::nomePorId('pessoa_orgao', $valor),
+            default => preg_match('/^\d{4}-\d{2}-\d{2}$/', $valor) === 1
+                && ($dt = \DateTimeImmutable::createFromFormat('!Y-m-d', $valor)) !== false
+                ? $dt->format('d/m/Y')
+                : $valor,
+        };
+    }
+
+    private static function nomePorId(string $tabela, string $id): string
+    {
+        // ponytail: $tabela vem só do match de valorLegivel(), nunca da requisição.
+        $st = db()->prepare("SELECT nome FROM {$tabela} WHERE id = ?");
+        $st->execute([(int) $id]);
+        $nome = $st->fetchColumn();
+
+        return $nome !== false ? (string) $nome : '#' . $id;
+    }
+
     public static function porId(int $id, array $usuario, string $ip): ?array
     {
         $st = db()->prepare(

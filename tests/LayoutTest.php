@@ -145,3 +145,55 @@ function test_l25_listar_e_porid_trazem_responsavel(): void
     igual('Teste', $linhas[0]['responsavel_nome'] ?? null);
     igual('Teste', Services\Demandas::porId($id, $usuario, '127.0.0.1')['responsavel_nome'] ?? null);
 }
+
+function test_l25_detalhe_mostra_cabecalho_da_demanda(): void
+{
+    $dir = criarUsuario('det@l25.saudeamericana.com.br', 'diretor');
+    $bloco = criarBloco('Detalhe L25');
+    $pessoa = Services\Pessoas::criar(['nome' => 'Câmara Municipal L25', 'tipo' => 'externo'], $dir, '127.0.0.1');
+    db()->prepare(
+        'INSERT INTO demanda (titulo, bloco_id, canal_origem, status, prazo_status, prazo_data, responsavel_id, solicitante_id, protocolo)
+         VALUES (?,?,?,?,?,?,?,?,?)'
+    )->execute(['Requerimento L25', $bloco, '1doc', 'entrada', 'definido', '2026-12-05', $dir, $pessoa, '2026.000.777-2']);
+    $id = (int) db()->lastInsertId();
+    $html = htmlL25('/demandas/' . $id, $dir);
+    contem('>Detalhe L25<', $html);
+    contem('1DOC · 2026.000.777-2', $html);
+    contem('Câmara Municipal L25', $html);
+    contem('Prazo: 05/12/2026', $html);
+    contem('<details class="painel-acao">', $html);
+}
+
+function test_l25_subtarefa_escolhe_responsavel_por_nome(): void
+{
+    $dir = criarUsuario('sub@l25.saudeamericana.com.br', 'diretor');
+    $id = criarDemanda(criarBloco('Sub L25'));
+    $html = htmlL25('/demandas/' . $id, $dir);
+    contem('<select id="sub-responsavel" name="responsavel_id">', $html);
+    confere(!str_contains($html, 'type="number" id="sub-responsavel"'), 'responsável por ID removido');
+    contem('Nenhuma subtarefa', $html);
+}
+
+function test_l25_linha_do_tempo_com_rotulos(): void
+{
+    $dir = ['id' => criarUsuario('tl@l25.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    $r = Services\Demandas::criar(['titulo' => 'Linha L25', 'canal_origem' => 'interno', 'prazo_status' => 'sem_prazo'], $dir, '127.0.0.1');
+    Services\Demandas::atualizar((int) $r['id'], ['status' => 'triagem'], $dir, '127.0.0.1');
+    $html = htmlL25('/demandas/' . (int) $r['id'], (int) $dir['id']);
+    contem('Título: — → Linha L25', $html);
+    contem('Status: Entrada → Triagem', $html);
+    confere(!str_contains($html, '>titulo<'), 'nome de coluna cru');
+}
+
+function test_l25_valor_legivel(): void
+{
+    igual('—', Services\Demandas::valorLegivel('titulo', null));
+    igual('Em execução', Services\Demandas::valorLegivel('status', 'em_execucao'));
+    igual('Pendente', Services\Demandas::valorLegivel('status', 'pendente'));
+    igual('WhatsApp', Services\Demandas::valorLegivel('canal_origem', 'whatsapp'));
+    igual('A definir', Services\Demandas::valorLegivel('prazo_status', 'a_definir'));
+    igual('Sim', Services\Demandas::valorLegivel('restrita_diretor', '1'));
+    igual('05/12/2026', Services\Demandas::valorLegivel('prazo_data', '2026-12-05'));
+    $bloco = criarBloco('Valor L25');
+    igual('Valor L25', Services\Demandas::valorLegivel('bloco_id', (string) $bloco));
+}

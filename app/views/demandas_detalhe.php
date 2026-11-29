@@ -1,39 +1,33 @@
 <?php
-/** @var array<string,mixed> $demanda @var list<string> $destinos @var list<array<string,mixed>> $subtarefas @var array{feitas:int,total:int,minutos:int} $resumoSub @var list<array<string,mixed>> $timeline @var list<array<string,mixed>> $pessoas @var bool $podeEditar @var string $csrf @var string $erro @var string $aviso @var string $hoje @var array<string,string> $statusRotulos */
+/** @var array<string,mixed> $demanda @var array<string,string> $cabecalho @var bool $acaoVencida @var list<string> $destinos @var list<array<string,mixed>> $subtarefas @var array{feitas:int,total:int,minutos:int} $resumoSub @var list<array<string,mixed>> $timeline @var list<array<string,mixed>> $pessoas @var list<array<string,mixed>> $responsaveis @var bool $podeEditar @var string $csrf @var string $erro @var string $aviso @var array<string,string> $statusRotulos */
 $status = (string) ($demanda['status'] ?? 'entrada');
 $trilha = ['entrada', 'triagem', 'em_execucao', 'aguardando_terceiros', 'em_revisao', 'concluida'];
-$formatarDataBr = static function (string $iso): string {
-    if ($iso === '') {
-        return '';
-    }
-    $dt = \DateTime::createFromFormat('Y-m-d', $iso);
+$dataBr = static function (?string $iso): string {
+    $dt = $iso !== null && $iso !== '' ? \DateTimeImmutable::createFromFormat('!Y-m-d', $iso) : false;
 
-    return $dt !== false ? $dt->format('d/m/Y') : $iso;
+    return $dt !== false ? $dt->format('d/m/Y') : '';
 };
-$exibirValorTimeline = static function (?string $valor) use ($formatarDataBr): string {
-    if ($valor === null || $valor === '') {
-        return '—';
-    }
-    $texto = (string) $valor;
-    if (\DateTime::createFromFormat('Y-m-d', $texto) !== false) {
-        return $formatarDataBr($texto);
-    }
-
-    return $texto;
-};
-
-$proximaDataIso = $demanda['proxima_acao_data'] !== null && $demanda['proxima_acao_data'] !== ''
-    ? (string) $demanda['proxima_acao_data']
-    : '';
-$proximaDataExibir = $proximaDataIso !== '' ? $formatarDataBr($proximaDataIso) : '';
-$acaoVencida = $proximaDataIso !== '' && $proximaDataIso < $hoje;
+$proximaIso = (string) ($demanda['proxima_acao_data'] ?? '');
+$idDemanda = (int) $demanda['id'];
 ?>
+<p class="migalha"><a href="/demandas">Demandas</a> <span aria-hidden="true">›</span> #<?= $idDemanda ?></p>
 <h1><?= e((string) $demanda['titulo']) ?></h1>
+<p class="meta-demanda">
+<span class="chip-bloco <?= e($cabecalho['bloco_classe']) ?>"><?= e($cabecalho['bloco']) ?></span>
+<span class="selo-status"><?= e($statusRotulos[$status] ?? $status) ?></span>
+<span class="sem <?= e($cabecalho['prazo_classe']) ?>">Prazo: <?= e($cabecalho['prazo']) ?></span>
+<?php if ((int) ($demanda['restrita_diretor'] ?? 0) === 1): ?><span class="selo-restrita">Restrita</span><?php endif ?>
+</p>
+<dl class="dados-demanda">
+<div><dt>Origem</dt><dd><?= e($cabecalho['origem']) ?><?php if ($cabecalho['referencia'] !== ''): ?> · <?= e($cabecalho['referencia']) ?><?php endif ?></dd></div>
+<div><dt>Solicitante</dt><dd><?= e($cabecalho['solicitante'] !== '' ? $cabecalho['solicitante'] : '—') ?></dd></div>
+<div><dt>Responsável</dt><dd><?= e($cabecalho['responsavel'] !== '' ? $cabecalho['responsavel'] : '—') ?></dd></div>
+</dl>
 <?php if ($erro !== ''): ?>
 <p class="alerta" role="alert"><?= e($erro) ?></p>
 <?php endif ?>
 <?php if ($aviso !== ''): ?>
-<p class="alerta" role="status"><?= e($aviso) ?></p>
+<p class="aviso-info" role="status"><?= e($aviso) ?></p>
 <?php endif ?>
 <?php if ($status === 'arquivada'): ?>
 <p><strong>Arquivada</strong> <?= e((string) ($demanda['motivo_status'] ?? '')) ?></p>
@@ -46,8 +40,10 @@ $acaoVencida = $proximaDataIso !== '' && $proximaDataIso < $hoje;
 </ol>
 </nav>
 <?php endif ?>
-<?php if ($podeEditar): ?>
-<form class="form-detalhe" method="post" action="/demandas/<?= (int) $demanda['id'] ?>">
+<?php if ($podeEditar && $destinos !== []): ?>
+<details class="painel-acao">
+<summary class="botao-sec">Mudar status</summary>
+<form class="form-detalhe" method="post" action="/demandas/<?= $idDemanda ?>">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="status-destino">Mudar status para</label>
@@ -96,13 +92,16 @@ $acaoVencida = $proximaDataIso !== '' && $proximaDataIso < $hoje;
 </div>
 <button type="submit" class="botao">Salvar status</button>
 </form>
+</details>
 <?php endif ?>
 <section class="secao-detalhe">
 <h2>Próximo passo</h2>
 <?php if (trim((string) ($demanda['proxima_acao'] ?? '')) !== ''): ?>
-<p class="<?= $acaoVencida ? 'acao-vencida' : '' ?>"><?= e((string) $demanda['proxima_acao']) ?><?php if ($proximaDataExibir !== ''): ?> · <?= e($proximaDataExibir) ?><?php endif ?></p>
+<p class="proximo-passo<?= $acaoVencida ? ' acao-vencida' : '' ?>"><?= e((string) $demanda['proxima_acao']) ?><?php if ($proximaIso !== ''): ?> · <?= e($dataBr($proximaIso)) ?><?php endif ?></p>
 <?php if ($podeEditar): ?>
-<form method="post" action="/demandas/<?= (int) $demanda['id'] ?>">
+<details class="painel-acao">
+<summary class="botao">Feito, definir o próximo</summary>
+<form method="post" action="/demandas/<?= $idDemanda ?>">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <input type="hidden" name="feito" value="1">
 <div class="campo">
@@ -113,8 +112,9 @@ $acaoVencida = $proximaDataIso !== '' && $proximaDataIso < $hoje;
 <label for="proxima_acao_data_nova">Data</label>
 <input type="date" id="proxima_acao_data_nova" name="proxima_acao_data" required>
 </div>
-<button type="submit" class="botao">Feito, definir o próximo</button>
+<button type="submit" class="botao">Salvar próximo passo</button>
 </form>
+</details>
 <?php endif ?>
 <?php else: ?>
 <p class="texto-sec">Nenhuma ação definida.</p>
@@ -122,13 +122,24 @@ $acaoVencida = $proximaDataIso !== '' && $proximaDataIso < $hoje;
 </section>
 <section class="secao-detalhe">
 <h2>Subtarefas</h2>
+<?php if ($subtarefas === []): ?>
+<p class="texto-sec">Nenhuma subtarefa. Quebre o trabalho em passos de 15 a 30 min.</p>
+<?php else: ?>
 <p><?= (int) $resumoSub['feitas'] ?> de <?= (int) $resumoSub['total'] ?> · faltam <?= (int) $resumoSub['minutos'] ?> min</p>
 <ul class="lista-subtarefas">
 <?php foreach ($subtarefas as $sub): ?>
-<li>
-<?= e((string) $sub['descricao']) ?>
-<?php if ($podeEditar && (string) ($sub['status'] ?? '') !== 'concluida' && (string) ($sub['status'] ?? '') !== 'cancelada'): ?>
-<form class="form-inline" method="post" action="/demandas/<?= (int) $demanda['id'] ?>/subtarefas/<?= (int) $sub['id'] ?>/concluir">
+<?php
+$subStatus = (string) ($sub['status'] ?? '');
+$meta = array_values(array_filter([
+    (string) ($sub['responsavel_nome'] ?? ''),
+    $sub['esforco_min'] !== null ? (int) $sub['esforco_min'] . ' min' : '',
+    $dataBr(isset($sub['prazo_data']) ? (string) $sub['prazo_data'] : null),
+]));
+?>
+<li class="subtarefa<?= $subStatus === 'concluida' ? ' subtarefa-feita' : '' ?>">
+<span class="subtarefa-texto"><?= e((string) $sub['descricao']) ?><?php if ($meta !== []): ?><span class="texto-sec"><?= e(implode(' · ', $meta)) ?></span><?php endif ?></span>
+<?php if ($podeEditar && $subStatus !== 'concluida' && $subStatus !== 'cancelada'): ?>
+<form class="form-inline" method="post" action="/demandas/<?= $idDemanda ?>/subtarefas/<?= (int) $sub['id'] ?>/concluir">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <button type="submit" class="botao-sec">Concluir</button>
 </form>
@@ -136,8 +147,11 @@ $acaoVencida = $proximaDataIso !== '' && $proximaDataIso < $hoje;
 </li>
 <?php endforeach ?>
 </ul>
+<?php endif ?>
 <?php if ($podeEditar): ?>
-<form method="post" action="/demandas/<?= (int) $demanda['id'] ?>/subtarefas">
+<details class="painel-acao">
+<summary class="botao-sec">Adicionar subtarefa de 15 a 30 min</summary>
+<form method="post" action="/demandas/<?= $idDemanda ?>/subtarefas">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="sub-descricao">Descrição</label>
@@ -145,18 +159,28 @@ $acaoVencida = $proximaDataIso !== '' && $proximaDataIso < $hoje;
 </div>
 <div class="campo">
 <label for="sub-responsavel">Responsável</label>
-<input type="number" id="sub-responsavel" name="responsavel_id" min="1">
+<select id="sub-responsavel" name="responsavel_id">
+<option value="">—</option>
+<?php foreach ($responsaveis as $resp): ?>
+<option value="<?= (int) $resp['id'] ?>"><?= e((string) $resp['nome']) ?></option>
+<?php endforeach ?>
+</select>
 </div>
 <div class="campo">
 <label for="sub-prazo">Prazo</label>
 <input type="date" id="sub-prazo" name="prazo_data">
 </div>
 <div class="campo">
-<label for="sub-esforco">Esforço (min)</label>
-<input type="number" id="sub-esforco" name="esforco_min" min="1">
+<label for="sub-esforco">Esforço</label>
+<select id="sub-esforco" name="esforco_min">
+<option value="">—</option>
+<option value="15">15 min</option>
+<option value="30">30 min</option>
+</select>
 </div>
 <button type="submit" class="botao">Adicionar subtarefa</button>
 </form>
+</details>
 <?php endif ?>
 </section>
 <section class="secao-detalhe">
@@ -164,10 +188,8 @@ $acaoVencida = $proximaDataIso !== '' && $proximaDataIso < $hoje;
 <ul class="linha-do-tempo">
 <?php foreach ($timeline as $evt): ?>
 <li>
-<span class="timeline-quando"><?= e((string) ($evt['quando'] ?? '')) ?></span>
-<span class="timeline-usuario"><?= e((string) ($evt['usuario_nome'] ?? '—')) ?></span>
-<span class="timeline-campo"><?= e((string) ($evt['campo'] ?? '')) ?></span>
-<span class="timeline-valores"><?= e($exibirValorTimeline(isset($evt['valor_anterior']) ? (string) $evt['valor_anterior'] : null)) ?> → <?= e($exibirValorTimeline(isset($evt['valor_novo']) ? (string) $evt['valor_novo'] : null)) ?></span>
+<span class="timeline-quando"><?= e((string) $evt['quando']) ?> · <?= e((string) ($evt['usuario_nome'] ?? '—')) ?></span>
+<span class="timeline-campo"><?= e((string) $evt['campo_rotulo']) ?>: <?= e((string) $evt['antes']) ?> → <?= e((string) $evt['depois']) ?></span>
 </li>
 <?php endforeach ?>
 </ul>

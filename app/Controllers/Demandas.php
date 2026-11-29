@@ -158,6 +158,9 @@ final class Demandas
 
         return Resposta::html(View::pagina('demandas_detalhe', (string) $demanda['titulo'], [
             'demanda' => $demanda,
+            'cabecalho' => DemandasService::cabecalho($demanda),
+            'responsaveis' => UsuariosService::ativos(),
+            'acaoVencida' => ($demanda['proxima_acao_data'] ?? '') !== '' && $demanda['proxima_acao_data'] < $hoje,
             'destinos' => $destinos,
             'subtarefas' => $subtarefas,
             'resumoSub' => $resumoSub,
@@ -323,8 +326,11 @@ final class Demandas
     /** @return list<array<string,mixed>> */
     private function subtarefasDaDemanda(int $demandaId): array
     {
-        $st = db()->prepare('SELECT * FROM subtarefa WHERE demanda_id = ? ORDER BY ordem, id');
-
+        $st = db()->prepare(
+            'SELECT s.*, u.nome AS responsavel_nome
+             FROM subtarefa s LEFT JOIN usuario u ON u.id = s.responsavel_id
+             WHERE s.demanda_id = ? ORDER BY s.ordem, s.id'
+        );
         $st->execute([$demandaId]);
 
         return $st->fetchAll(\PDO::FETCH_ASSOC);
@@ -374,6 +380,12 @@ final class Demandas
         foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             $dt = new \DateTimeImmutable((string) $row['criado_em'], $fuso);
             $row['quando'] = $dt->format('d/m/Y H:i');
+            $campo = (string) $row['campo'];
+            $row['campo_rotulo'] = $row['entidade'] === 'subtarefa'
+                ? 'Subtarefa'
+                : (DemandasService::ROTULOS_CAMPO[$campo] ?? $campo);
+            $row['antes'] = DemandasService::valorLegivel($campo, $row['valor_anterior'] !== null ? (string) $row['valor_anterior'] : null);
+            $row['depois'] = DemandasService::valorLegivel($campo, $row['valor_novo'] !== null ? (string) $row['valor_novo'] : null);
             $linhas[] = $row;
         }
 
