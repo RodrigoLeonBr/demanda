@@ -4,3 +4,7 @@
 # autoavaliação pessoal do PO: não versionar (PRD §1.4)
 /ResultadosFerramentaEspect_*.pdf
 /.claude/settings.local.json
+# impeccable: versionar só o design.json; críticas, cache e config local ficam na máquina
+/.impeccable/critique/
+/.impeccable/hook.cache.json
+/.impeccable/config.local.json

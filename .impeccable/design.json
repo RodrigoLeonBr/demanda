@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T12:00:00-03:00",
+  "title": "Design System: SCDA",
+  "extensions": {
+    "colorMeta": {
+      "acao": { "role": "primary", "displayName": "Azul-Despacho", "canonical": "var(--acao)", "dark": "#2F6DB5", "textDark": "#8DB8F2" },
+      "fundo": { "role": "neutral", "displayName": "Fundo de Mesa", "canonical": "var(--fundo)", "dark": "#0F161E" },
+      "superficie": { "role": "neutral", "displayName": "Papel", "canonical": "var(--superficie)", "dark": "#18212B" },
+      "borda": { "role": "neutral", "displayName": "Borda", "canonical": "var(--borda)", "dark": "#2B3643" },
+      "texto": { "role": "neutral", "displayName": "Tinta", "canonical": "var(--texto)", "dark": "#E8EDF2" },
+      "texto-sec": { "role": "neutral", "displayName": "Tinta Secundária", "canonical": "var(--texto-sec)", "dark": "#A9B4C0" },
+      "atencao-fundo": { "role": "signal", "displayName": "Atenção (D-7 a D-4)", "canonical": "var(--atencao-fundo)", "dark": "#332709" },
+      "critico-fundo": { "role": "signal", "displayName": "Crítico (D-3 até hoje)", "canonical": "var(--critico-fundo)", "dark": "#3A2113" },
+      "atrasado": { "role": "signal", "displayName": "Atrasado", "canonical": "var(--atrasado)", "dark": "#B42323", "textDark": "#FF9B94" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Título da tela", "purpose": "h1, um por tela." },
+      "headline": { "displayName": "Título de seção", "purpose": "h2 das seções do detalhe e painéis." },
+      "body": { "displayName": "Corpo", "purpose": "Texto, valores e células." },
+      "label": { "displayName": "Rótulo", "purpose": "Rótulos de campo, abas, selos, cabeçalhos." }
+    },
+    "shadows": [
+      { "name": "fab", "value": "0 4px 14px rgb(0 0 0 / .25)", "purpose": "Só o FAB + Capturar no celular. Nenhuma outra sombra." }
+    ],
+    "motion": [],
+    "breakpoints": [
+      { "name": "mobile", "value": "360px", "purpose": "Largura mínima de projeto." },
+      { "name": "detalhe-3col", "value": "768px", "purpose": "Grade de dados do detalhe em 3 colunas." },
+      { "name": "desktop", "value": "1024px", "purpose": "Menu lateral, tabela em vez de cartões, captura sem barra fixa." }
+    ],
+    "source": ["public/assets/css/tokens.css", "public/assets/css/app.css"]
+  },
+  "components": [
+    {
+      "name": "Botão primário",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação principal da área. Um por área.",
+      "html": "<button class=\"ds-botao\">Registrar demanda</button>",
+      "css": ".ds-botao { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--acao, #1D4E89); color: #fff; font: 700 15px Inter, system-ui, sans-serif; cursor: pointer; } .ds-botao:focus-visible { outline: 3px solid var(--acao-borda, #1D4E89); outline-offset: 2px; }"
+    },
+    {
+      "name": "Botão secundário",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ação de apoio e summary do painel de ação.",
+      "html": "<button class=\"ds-botao-sec\">Mudar status</button>",
+      "css": ".ds-botao-sec { min-height: 44px; padding: 0 12px; border: 1px solid var(--borda, #DDE2E7); border-radius: 10px; background: var(--superficie, #fff); color: var(--texto, #142130); font: 600 15px Inter, system-ui, sans-serif; cursor: pointer; } .ds-botao-sec:focus-visible { outline: 3px solid var(--acao-borda, #1D4E89); outline-offset: 2px; }"
+    },
+    {
+      "name": "Botão de perigo",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Excluir. Sempre em form com data-confirmar e com o nome do item em sr-only.",
+      "html": "<button class=\"ds-botao-perigo\">Excluir</button>",
+      "css": ".ds-botao-perigo { min-height: 44px; padding: 0 12px; border: 1px solid var(--atrasado-texto, #B91C1C); border-radius: 10px; background: transparent; color: var(--atrasado-texto, #B91C1C); font: 600 15px Inter, system-ui, sans-serif; cursor: pointer; } .ds-botao-perigo:hover { background: var(--critico-fundo, #FFE4CC); } .ds-botao-perigo:focus-visible { outline: 3px solid var(--acao-borda, #1D4E89); outline-offset: 2px; }"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Rótulo acima, controle de 44 px.",
+      "html": "<label class=\"ds-campo\"><span>Título</span><input class=\"ds-input\" type=\"text\"></label>",
+      "css": ".ds-campo { display: flex; flex-direction: column; gap: 6px; font: 15px/1.5 Inter, system-ui, sans-serif; color: var(--texto, #142130); } .ds-input { min-height: 44px; padding: 8px 12px; border: 1px solid var(--campo-borda, #8A95A2); border-radius: 10px; background: var(--superficie, #fff); color: inherit; font: inherit; } .ds-input:focus-visible { outline: 3px solid var(--acao-borda, #1D4E89); outline-offset: 2px; }"
+    },
+    {
+      "name": "Chip de filtro",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Filtro de lista; ativo com aria-current.",
+      "html": "<a class=\"ds-chip\" aria-current=\"page\" href=\"#\">Todas</a><a class=\"ds-chip\" href=\"#\">Internos</a>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; margin-right: 8px; border: 1px solid var(--borda, #DDE2E7); border-radius: 999px; background: var(--superficie, #fff); color: var(--texto-2, #2B3846); font: 600 15px Inter, system-ui, sans-serif; text-decoration: none; } .ds-chip:hover { border-color: var(--acao-borda, #1D4E89); } .ds-chip[aria-current=\"page\"] { background: var(--acao, #1D4E89); border-color: var(--acao, #1D4E89); color: #fff; }"
+    },
+    {
+      "name": "Selos de semáforo",
+      "kind": "custom",
+      "refersTo": "selo-neutro",
+      "description": "Nível de prazo sempre com texto.",
+      "html": "<span class=\"ds-sem ds-neutro\">12/12/2026</span> <span class=\"ds-sem ds-atencao\">D-5</span> <span class=\"ds-sem ds-critico\">D-2</span> <span class=\"ds-sem ds-atrasado\">Atrasada 2 dias</span>",
+      "css": ".ds-sem { display: inline-block; padding: 2px 8px; border-radius: 999px; font: 600 12.5px Inter, system-ui, sans-serif; border: 1px solid transparent; } .ds-neutro { background: #EEF1F4; color: #3E4A57; border-color: #D5DBE1; } .ds-atencao { background: #FEF3C7; color: #854D0E; border-color: #F2D27A; } .ds-critico { background: #FFE4CC; color: #9A3412; border-color: #F5B385; } .ds-atrasado { background: #B91C1C; color: #fff; }"
+    },
+    {
+      "name": "Cartão de lista",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Linha de .tabela-cartoes no celular: rótulo à esquerda, valor à direita.",
+      "html": "<div class=\"ds-cartao\"><a href=\"#\">Resposta ao TCE</a><div class=\"ds-linha\"><span>Bloco</span><span>● Contratos</span></div><div class=\"ds-linha\"><span>Prazo</span><span>30/11/2026</span></div></div>",
+      "css": ".ds-cartao { padding: 8px 16px; background: var(--superficie, #fff); border: 1px solid var(--borda, #DDE2E7); border-radius: 16px; font: 15px/1.5 Inter, system-ui, sans-serif; color: var(--texto, #142130); } .ds-cartao a { display: inline-flex; min-height: 44px; align-items: center; color: var(--acao-texto, #1D4E89); font-weight: 600; } .ds-linha { display: flex; gap: 8px; padding: 4px 0; } .ds-linha span:first-child { flex: 0 0 96px; font-size: 12.5px; color: var(--texto-sec, #4A5766); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "A Mesa de Despacho",
+    "overview": "O SCDA é a mesa de despacho de uma diretoria pública pequena: cada demanda chega, recebe bloco, prazo e próxima ação, e sai despachada. O visual é sóbrio e institucional, denso o bastante para caber o dia inteiro numa tela, e calmo o bastante para que a única coisa que chame atenção seja o que vence. A mesa tem uma gaveta nova: o Painel de Controle, item de menu próprio (PO, 29/11/2026), no mesmo sistema; escopo e sprint a definir.",
+    "keyCharacteristics": [
+      "Plano, sem sombras, com camadas tonais.",
+      "Um só acento (azul-despacho) para ação; semáforo e blocos só como sinal, sempre com texto.",
+      "Alvos de toque de 44 px.",
+      "Tema claro e escuro automáticos.",
+      "Português claro e curto nos rótulos."
+    ],
+    "rules": [
+      { "name": "The One Accent Rule", "body": "Só o azul-despacho indica ação. Verde, roxo ou rosa nunca são botão: são bloco.", "section": "colors" },
+      { "name": "The Color Never Alone Rule", "body": "Semáforo e bloco sempre vêm com texto.", "section": "colors" },
+      { "name": "The Warm Means Deadline Rule", "body": "Amarelo, laranja e vermelho ficam reservados a prazo e perigo.", "section": "colors" },
+      { "name": "The 12px Floor Rule", "body": "Nenhum texto abaixo de 12 px.", "section": "typography" },
+      { "name": "The Thumb Zone Rule", "body": "No celular, a ação principal fica ao alcance do polegar e nunca atrás de barra fixa.", "section": "layout" },
+      { "name": "The No Sideways Scroll Rule", "body": "Nenhuma tela rola na horizontal a 360 px.", "section": "layout" },
+      { "name": "The Flat Desk Rule", "body": "Cartão, campo, painel e menu não têm sombra; só o FAB.", "section": "elevation" }
+    ],
+    "dos": [
+      "Usar só variáveis de tokens.css e classes existentes antes de criar CSS novo.",
+      "Manter todo alvo tocável com ≥ 44 px.",
+      "Mostrar valores legíveis vindos das constantes de rótulo do Service.",
+      "Receber da view valores prontos; regra de prazo no Service/Controller.",
+      "Escapar dado dinâmico com e() e manter _csrf em todo POST.",
+      "Ver cada tela nova a 360×800 e 1440×900, claro e escuro.",
+      "Usar .aviso-info para orientação e .alerta só para erro."
+    ],
+    "donts": [
+      "Usar style=, onclick=, onsubmit= ou <script> inline.",
+      "Pôr algo fixo no rodapé do celular que cubra a ação principal.",
+      "Usar sombra para hierarquia.",
+      "Usar cor sem texto, ou cor de bloco como cor de ação.",
+      "Baixar fonte de 12 px para caber.",
+      "Pôr radio/checkbox dentro de .campo.",
+      "Deixar Excluir sem data-confirmar ou permitir excluir o bloco A classificar.",
+      "Adicionar gamificação ou dado de paciente/ouvidoria.",
+      "Editar os mockups de tela/."
+    ]
+  }
+}

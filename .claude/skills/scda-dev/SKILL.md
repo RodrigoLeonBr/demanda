@@ -10,7 +10,7 @@ description: Use ao planejar, implementar, testar ou revisar qualquer parte do S
 1. `CLAUDE.md`: restrições de stack, regras de negócio e decisões do PO.
 2. `docs/superpowers/plans/2026-11-28-roadmap-fase1.md`: o que cada sprint entrega e quais testes prova.
 3. O plano detalhado do sprint atual em `docs/superpowers/plans/` (`*-sprint-N-*.md`).
-4. Se o sprint tem tela: `docs/analise_telas.md` e o mockup correspondente em `tela/`. Para ver o mockup, rode `preview_start` com o nome `mockups` (porta 8084) e leia o texto das telas pelos `iframe`.
+4. Se o sprint tem tela: `DESIGN.md` e `PRODUCT.md` (sistema visual e regras de tela; obrigatórios), `docs/analise_telas.md` e o mockup correspondente em `tela/`. Para ver o mockup, rode `preview_start` com o nome `mockups` (porta 8084) e leia o texto das telas pelos `iframe`.
 
 Sprint sem plano detalhado: escreva-o primeiro com `superpowers:writing-plans`, usando o roadmap como spec, e só depois implemente.
 
@@ -111,7 +111,16 @@ Não dá para automatizar sem browser: tempo de captura < 60 s, layout a 360 px,
 - [ ] `storage/logs/php.log` sem erro novo (`docker exec scda-web tail -n 50 storage/logs/php.log`)
 - [ ] Regra no Service, SQL com prepared statement, validação no servidor
 - [ ] Textos em pt-BR, datas dd/mm/aaaa
-- [ ] Tela vista a 360 px e em desktop, claro e escuro (`resize_window` + screenshot no Browser pane)
+- [ ] Tela vista a 360 px e em desktop, claro e escuro (`resize_window` + screenshot no Browser pane), seguindo os Do's/Don'ts do `DESIGN.md`. Medição por tela, a 360×800 e 1440×900 (esperado: `overflow` false e `pequenos` vazio):
+
+  ```js
+  ({ overflow: document.documentElement.scrollWidth > innerWidth,
+     pequenos: [...document.querySelectorAll('a, button, input, select, summary')]
+       .filter(e => e.offsetParent && !e.closest('.pular, p, td, .linha-do-tempo, .segmentado'))
+       .filter(e => { const r = e.getBoundingClientRect(); return r.height < 44 && r.width > 0; })
+       .map(e => e.tagName + ':' + (e.textContent.trim() || e.name)) })
+  ```
+- [ ] Padrão visual novo e durável registrado no `DESIGN.md`
 - [ ] POST com CSRF; rota protegida por papel **e** por bloco
 - [ ] Commit pequeno por tarefa, mensagem em pt-BR no imperativo (`feat: …`, `fix: …`, `test: …`, `docs: …`)
 
