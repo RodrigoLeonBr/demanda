@@ -10,11 +10,13 @@ description: Use ao planejar, implementar, testar ou revisar qualquer parte do S
 1. `CLAUDE.md`: restrições de stack, regras de negócio e decisões do PO.
 2. `docs/superpowers/plans/2026-11-28-roadmap-fase1.md`: o que cada sprint entrega e quais testes prova.
 3. O plano detalhado do sprint atual em `docs/superpowers/plans/` (`*-sprint-N-*.md`).
-4. Se o sprint tem tela: `DESIGN.md` e `PRODUCT.md` (sistema visual e regras de tela; obrigatórios), `docs/analise_telas.md` e o mockup correspondente em `tela/`. Para ver o mockup, rode `preview_start` com o nome `mockups` (porta 8084) e leia o texto das telas pelos `iframe`.
+4. Se o sprint tem tela: `DESIGN.md` (mapa) e `.impeccable/design-full.md` (texto completo: componentes e Do's/Don'ts), `PRODUCT.md`, `docs/analise_telas.md` e o mockup correspondente em `tela/`. Para ver o mockup, rode `preview_start` com o nome `mockups` (porta 8084) e leia o texto das telas pelos `iframe`. Para desenhar ou revisar a tela, use a skill Impeccable (seção "No Cursor").
 
 Sprint sem plano detalhado: escreva-o primeiro com `superpowers:writing-plans`, usando o roadmap como spec, e só depois implemente.
 
-Sprints 0, 1, 2 e 2.5 estão integradas em `main` (registros em `docs/testes/sprint-1.md`, `sprint-2.md` e `sprint-2-5.md`; 108 testes, 0 falhas). A Sprint 2.5 deixou os componentes de layout (`.tabela-cartoes`, `.segmentado`, `.botao-perigo`, `.chips`, `.topo`) e `Demandas::cabecalho/valorLegivel`: reuse-os. O plano da Sprint 3 é `docs/superpowers/plans/2026-11-28-sprint-3-prazo.md`. Sprints continuam sequenciais: um subagente por tarefa, sem paralelizar.
+Sprints 0–3 integradas na linha de trabalho atual (0–2.5 em `main`; Sprint 3 na branch `sprint-3`). Registros em `docs/testes/sprint-1.md`, `sprint-2.md`, `sprint-2-5.md` e `sprint-3.md` (127 testes, 0 falhas). A Sprint 2.5 deixou os componentes de layout (`.tabela-cartoes`, `.segmentado`, `.botao-perigo`, `.chips`, `.topo`) e `Demandas::cabecalho/valorLegivel`: reuse-os. O plano da Sprint 4 (Delegação) ainda não existe; o recorte está no roadmap. Sprints continuam sequenciais: um subagente por tarefa, sem paralelizar.
+
+Telas da sprint ativa passam pela skill Impeccable v4.12.0 (Cursor: `.cursor/skills/impeccable`; Claude: `.claude/skills/impeccable`), em modo Operate. O mundo visual está no mapa `DESIGN.md` e, por extenso, em `.impeccable/design-full.md`: a skill critica e encaixa; não substitui o sistema nem autoriza tela fora do plano. `shape` antes de construir; `critique`, `polish` ou `audit` antes de dar por pronta. No Windows: `.cursor/skills/impeccable/scripts/impeccable.cmd`. Conferido em 29/11/2026.
 
 ## No Cursor
 
@@ -29,6 +31,7 @@ O sprint em execução é sequencial. Um subagente por tarefa, revisão da spec 
 | `javascript_tool` | `Runtime.evaluate` no browser |
 | `read_console_messages` | console do browser |
 | Skill tool do Claude | ler o `SKILL.md` do plugin e seguir |
+| Skill Impeccable (`shape`, `critique`, `polish`, `audit`) | `.cursor/skills/impeccable`; no Windows, `scripts/impeccable.cmd` |
 
 Não acrescentar skill genérica de PHP, Laravel ou segurança. A regra de ameaça está no `CLAUDE.md` e no DoD abaixo. No fechamento do sprint, a revisão de diff de segurança é a skill `review-security`. Ponytail encolhe o diff; não dispensa `tests/run.php` no container nem a tela a 360 px. Caveman fica desligado: a resposta do projeto é em português.
 
@@ -39,6 +42,9 @@ docker compose up -d --build                           # sobe scda-web em http:/
 docker exec scda-web php tests/run.php                 # recria scda_test, migra e roda todos os testes
 docker exec scda-web php tests/run.php us011           # só testes cujo nome contém "us011"
 docker exec scda-web php database/migrar.php           # aplica migrações pendentes no banco scda (dev)
+docker exec scda-web php tests/carga.php criar         # 500 demandas de carga no banco scda (dev)
+docker exec scda-web php tests/carga.php medir         # tempo de Painel::montar com a carga
+docker exec scda-web php tests/carga.php limpar        # remove as demandas [CARGA]; rode sempre ao terminar
 docker exec scda-web curl -s -o /dev/null -w "%{http_code}\n" http://localhost/   # smoke
 ```
 
