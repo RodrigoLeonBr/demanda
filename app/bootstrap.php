@@ -3,7 +3,15 @@ declare(strict_types=1);
 
 define('RAIZ', dirname(__DIR__));
 // APP_BASE em .env: vazio em dev, '/demanda' em produção.
-define('BASE', rtrim((string) (getenv('APP_BASE') ?: ''), '/'));
+// Lê .env diretamente pois env() ainda não está definida neste ponto.
+(static function (): void {
+    $val = getenv('APP_BASE');
+    if ($val === false) {
+        $ini = @parse_ini_file(RAIZ . '/.env', false, INI_SCANNER_RAW) ?: [];
+        $val = $ini['APP_BASE'] ?? '';
+    }
+    define('BASE', rtrim((string) $val, '/'));
+})();
 date_default_timezone_set('America/Sao_Paulo');
 mb_internal_encoding('UTF-8');
 
