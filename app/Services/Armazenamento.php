@@ -43,4 +43,80 @@ final class Armazenamento
 
         return $mime;
     }
+
+    public static function gravar(int $demandaId, array $arquivo, array $usuario): int
+    {
+        $erroUpload = (int) ($arquivo['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($erroUpload !== UPLOAD_ERR_OK) {
+            throw new \InvalidArgumentException(self::MSG_TIPO);
+        }
+
+        $filtro = Demandas::filtroVisivel($usuario);
+        if ($filtro === null) {
+            throw new \RuntimeException('Demanda não encontrada.');
+        }
+        $stDemanda = db()->prepare(
+            'SELECT 1 FROM demanda d WHERE d.id = ? AND ' . $filtro['sql']
+        );
+        $stDemanda->execute(array_merge([$demandaId], $filtro['params']));
+        if ($stDemanda->fetchColumn() === false) {
+            throw new \RuntimeException('Demanda não encontrada.');
+        }
+
+        $tmpName = (string) ($arquivo['tmp_name'] ?? '');
+        $nomeOriginal = (string) ($arquivo['name'] ?? '');
+        $mime = self::aceitar($tmpName, $nomeOriginal);
+
+        $nomeArquivo = basename($nomeOriginal);
+        if (strlen($nomeArquivo) > 255) {
+            $nomeArquivo = substr($nomeArquivo, 0, 255);
+        }
+
+        $tamanho = filesize($tmpName);
+        if ($tamanho === false) {
+            throw new \InvalidArgumentException(self::MSG_TIPO);
+        }
+
+        $hash = hash_file('sha256', $tmpName);
+        if ($hash === false) {
+            throw new \InvalidArgumentException(self::MSG_TIPO);
+        }
+
+        $criadoPor = (int) $usuario['id'];
+
+        db()->prepare(
+            'INSERT INTO documento (
+                demanda_id, origem_armazenamento, nome_arquivo, mime, tamanho_bytes, hash_sha256, criado_por, caminho_ou_file_id
+            ) VALUES (?,?,?,?,?,?,?,?)'
+        )->execute([
+            $demandaId,
+            'disco',
+            $nomeArquivo,
+            $mime,
+            $tamanho,
+            $hash,
+            $criadoPor,
+            null,
+        ]);
+
+        $id = (int) db()->lastInsertId();
+
+        $pasta = RAIZ . '/storage/anexos';
+        if (!is_dir($pasta)) {
+            mkdir($pasta, 0775, true);
+        }
+
+        $destinoAbs = $pasta . '/' . $id;
+        $caminhoRelativo = 'storage/anexos/' . $id;
+
+        if (!copy($tmpName, $destinoAbs)) {
+            db()->prepare('DELETE FROM documento WHERE id = ?')->execute([$id]);
+            throw new \RuntimeException('Não foi possível gravar o anexo.');
+        }
+
+        db()->prepare('UPDATE documento SET caminho_ou_file_id = ? WHERE id = ?')
+            ->execute([$caminhoRelativo, $id]);
+
+        return $id;
+    }
 }
