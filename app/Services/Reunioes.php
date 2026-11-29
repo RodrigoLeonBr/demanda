@@ -8,6 +8,8 @@ final class Reunioes
     public const MSG_TITULO = 'Informe o título da reunião.';
     public const MSG_DATA = 'Informe a data e a hora da reunião.';
     public const MSG_CONVERTER = 'Informe o responsável e o prazo para converter a decisão.';
+    public const MSG_ENCERRAR = 'Toda decisão precisa virar demanda ou ter um descarte justificado.';
+    public const MSG_DESCARTE = 'Informe o motivo do descarte.';
 
     private const CALENDARIOS = ['compartilhado', 'pessoal', 'ambos', 'nenhum'];
 
@@ -173,6 +175,78 @@ final class Reunioes
         )->execute([$demandaId, $responsavelId, $prazoData, $itemId]);
 
         return $demandaId;
+    }
+
+    public static function descartar(int $itemId, string $motivo, array $usuario): void
+    {
+        $st = db()->prepare(
+            'SELECT ai.id, ai.reuniao_id, ai.demanda_id, r.bloco_id
+             FROM ata_item ai
+             INNER JOIN reuniao r ON r.id = ai.reuniao_id
+             WHERE ai.id = ?'
+        );
+        $st->execute([$itemId]);
+        $item = $st->fetch(\PDO::FETCH_ASSOC);
+        if ($item === false) {
+            throw new \RuntimeException('Reunião não encontrada.');
+        }
+
+        $reuniao = ['id' => (int) $item['reuniao_id'], 'bloco_id' => $item['bloco_id']];
+        if (!self::visivel($reuniao, $usuario)) {
+            throw new \RuntimeException('Reunião não encontrada.');
+        }
+
+        if ($item['demanda_id'] !== null && $item['demanda_id'] !== '') {
+            throw new \RuntimeException('Esta decisão já virou demanda.');
+        }
+
+        $motivo = trim($motivo);
+        if ($motivo === '') {
+            throw new \InvalidArgumentException(self::MSG_DESCARTE);
+        }
+        if (strlen($motivo) > 500) {
+            throw new \InvalidArgumentException('O motivo cabe em 500 caracteres.');
+        }
+
+        db()->prepare('UPDATE ata_item SET descarte_motivo = ? WHERE id = ?')
+            ->execute([$motivo, $itemId]);
+    }
+
+    public static function encerrar(int $reuniaoId, array $usuario, string $ip): void
+    {
+        $reuniao = self::reuniaoPorId($reuniaoId);
+        if ($reuniao === null || !self::visivel($reuniao, $usuario)) {
+            throw new \RuntimeException('Reunião não encontrada.');
+        }
+
+        $st = db()->prepare(
+            'SELECT demanda_id, descarte_motivo FROM ata_item WHERE reuniao_id = ?'
+        );
+        $st->execute([$reuniaoId]);
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $linha) {
+            $temDemanda = $linha['demanda_id'] !== null && $linha['demanda_id'] !== '';
+            $motivoDescarte = trim((string) ($linha['descarte_motivo'] ?? ''));
+            if (!$temDemanda && $motivoDescarte === '') {
+                throw new \InvalidArgumentException(self::MSG_ENCERRAR);
+            }
+        }
+
+        $stAntes = db()->prepare('SELECT status FROM reuniao WHERE id = ?');
+        $stAntes->execute([$reuniaoId]);
+        $statusAntes = (string) $stAntes->fetchColumn();
+
+        db()->prepare('UPDATE reuniao SET status = ? WHERE id = ?')
+            ->execute(['realizada', $reuniaoId]);
+
+        Auditoria::registrar(
+            'reuniao',
+            $reuniaoId,
+            'status',
+            $statusAntes,
+            'realizada',
+            (int) $usuario['id'],
+            $ip
+        );
     }
 
     private static function dataIso(mixed $valor): bool

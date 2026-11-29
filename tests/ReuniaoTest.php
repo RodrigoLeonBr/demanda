@@ -136,3 +136,48 @@ function test_us051_origem_reuniao(): void
     $stItem->execute([$itemId]);
     igual($demandaId, (int) $stItem->fetchColumn());
 }
+
+function test_rf30_encerrar_exige_demanda_ou_descarte_justificado(): void
+{
+    $diretor = ['id' => criarUsuario('dir-rf30@teste.local', 'diretor'), 'papel' => 'diretor'];
+    $reuniaoId = Services\Reunioes::criar([
+        'titulo' => 'Conselho do dia',
+        'data_hora' => '2026-11-29 15:00:00',
+    ], $diretor, '127.0.0.1');
+    $item1 = Services\Reunioes::adicionarDecisao($reuniaoId, 'Aprovar o relatório', $diretor);
+    $item2 = Services\Reunioes::adicionarDecisao($reuniaoId, 'Abrir chamado jurídico', $diretor);
+
+    $stStatus = db()->prepare('SELECT status FROM reuniao WHERE id = ?');
+
+    $erro = '';
+    try {
+        Services\Reunioes::encerrar($reuniaoId, $diretor, '127.0.0.1');
+    } catch (InvalidArgumentException $e) {
+        $erro = $e->getMessage();
+    }
+    igual(Services\Reunioes::MSG_ENCERRAR, $erro);
+    $stStatus->execute([$reuniaoId]);
+    igual('agendada', $stStatus->fetchColumn());
+
+    Services\Reunioes::descartar($item1, 'Fora do escopo da diretoria', $diretor);
+
+    $erro = '';
+    try {
+        Services\Reunioes::encerrar($reuniaoId, $diretor, '127.0.0.1');
+    } catch (InvalidArgumentException $e) {
+        $erro = $e->getMessage();
+    }
+    igual(Services\Reunioes::MSG_ENCERRAR, $erro);
+    $stStatus->execute([$reuniaoId]);
+    igual('agendada', $stStatus->fetchColumn());
+
+    $paraId = criarUsuario('srv-rf30@teste.local', 'servidor');
+    Services\Reunioes::converter($item2, [
+        'responsavel_id' => $paraId,
+        'prazo_data' => '2026-12-20',
+    ], $diretor, '127.0.0.1');
+
+    Services\Reunioes::encerrar($reuniaoId, $diretor, '127.0.0.1');
+    $stStatus->execute([$reuniaoId]);
+    igual('realizada', $stStatus->fetchColumn());
+}
