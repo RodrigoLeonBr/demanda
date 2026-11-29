@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /** @var list<array<string,mixed>> $lista @var string $csrf @var bool $pode_gravar @var string $erro */
 $dataBr = static function (?string $iso): string {
     $dt = $iso !== null && $iso !== '' ? \DateTimeImmutable::createFromFormat('!Y-m-d', $iso) : false;
@@ -16,10 +16,10 @@ $dataBr = static function (?string $iso): string {
 <ul class="lista-painel">
 <?php foreach ($lista as $item): ?>
 <li class="item-painel">
-<a class="titulo-demanda" href="/demandas/<?= (int) $item['demanda_id'] ?>"><?= e((string) $item['titulo']) ?></a>
+<a class="titulo-demanda" href="<?= BASE ?>/demandas/<?= (int) $item['demanda_id'] ?>"><?= e((string) $item['titulo']) ?></a>
 <p class="item-meta">De <?= e((string) $item['de_usuario_nome']) ?> · Prazo <?= e($dataBr((string) $item['prazo_retorno'])) ?></p>
 <?php if ($pode_gravar): ?>
-<form method="post" action="/recebi/<?= (int) $item['id'] ?>/responder">
+<form method="post" action="<?= BASE ?>/recebi/<?= (int) $item['id'] ?>/responder">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="resposta-<?= (int) $item['id'] ?>">Resposta</label>
@@ -27,7 +27,7 @@ $dataBr = static function (?string $iso): string {
 </div>
 <button type="submit" class="botao">Devolver</button>
 </form>
-<form method="post" action="/recebi/<?= (int) $item['id'] ?>/anexo" enctype="multipart/form-data">
+<form method="post" action="<?= BASE ?>/recebi/<?= (int) $item['id'] ?>/anexo" enctype="multipart/form-data">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="arquivo-<?= (int) $item['id'] ?>">Anexo</label>

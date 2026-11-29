@@ -1,10 +1,10 @@
-<?php
+﻿<?php
 /** @var array<string,string> $origens @var list<array<string,mixed>> $blocos @var list<array<string,mixed>> $tipos @var list<array<string,mixed>> $responsaveis @var bool $diretor @var string $csrf @var array<string,mixed> $entrada @var string $erro @var string $aviso @var bool $duplicado */
 $v = static fn (string $c): string => e((string) ($entrada[$c] ?? ''));
 $prazoStatus = (string) ($entrada['prazo_status'] ?? '');
 $confirmar = $duplicado ? 1 : 0;
 ?>
-<p class="captura-topo"><a class="fechar" href="/demandas" aria-label="Fechar a captura">✕</a></p>
+<p class="captura-topo"><a class="fechar" href="<?= BASE ?>/demandas" aria-label="Fechar a captura">✕</a></p>
 <h1>Capturar demanda</h1>
 <?php if ($erro !== ''): ?>
 <p class="alerta" role="alert"><?= e($erro) ?></p>
@@ -12,7 +12,7 @@ $confirmar = $duplicado ? 1 : 0;
 <?php if ($aviso !== ''): ?>
 <p class="alerta" role="alert"><?= e($aviso) ?></p>
 <?php endif ?>
-<form id="form-captura" class="form-captura" method="post" action="/demandas">
+<form id="form-captura" class="form-captura" method="post" action="<?= BASE ?>/demandas">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <?php if ($duplicado): ?>
 <input type="hidden" name="confirmar_duplicidade" value="1">

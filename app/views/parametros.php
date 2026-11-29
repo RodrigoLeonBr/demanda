@@ -1,12 +1,12 @@
-<?php
+﻿<?php
 /** @var list<array{chave:string,valor:string,descricao:?string}> $somenteLeitura @var array<string,string> $valores @var string $csrf @var string $erro */
 ?>
-<p class="migalha"><a href="/admin">Administração</a> <span aria-hidden="true">›</span> Parâmetros</p>
+<p class="migalha"><a href="<?= BASE ?>/admin">Administração</a> <span aria-hidden="true">›</span> Parâmetros</p>
 <h1>Parâmetros</h1>
 <?php if ($erro !== ''): ?>
 <p class="alerta" role="alert"><?= e($erro) ?></p>
 <?php endif ?>
-<form method="post" action="/admin/parametros" class="form-detalhe cartao">
+<form method="post" action="<?= BASE ?>/admin/parametros" class="form-detalhe cartao">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="dias_prazo_atencao">Dias de atenção</label>

@@ -1,20 +1,20 @@
 {
   "name": "SCDA",
   "short_name": "SCDA",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "lang": "pt-BR",
   "background_color": "#F3F5F7",
   "theme_color": "#1D4E89",
   "icons": [
     {
-      "src": "/assets/icone-192.png",
+      "src": "./assets/icone-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/assets/icone-512.png",
+      "src": "./assets/icone-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }

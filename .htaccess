@@ -1,0 +1,15 @@
+Options -Indexes
+RewriteEngine On
+
+# Bloqueia acesso direto a diretórios não-públicos
+RewriteRule ^(app|storage|database|cron|vendor|tests|\.env|\.git)(\/|$) - [F,L]
+RewriteRule ^public(\/|$) - [F,L]
+
+# Arquivos estáticos de public/ (assets, manifest, sw, etc.)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^(assets|manifest\.webmanifest|sw\.js|favicon\.ico|icone.*)(.*) public/$1$2 [L]
+
+# Tudo o mais vai para o front controller
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ public/index.php [QSA,L]

@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /** @var list<array<string,mixed>> $demandas @var array<int,array<string,mixed>> $blocosPorId @var string $origemFiltro @var string $busca @var string $aba @var array{abertas:int,entrada:int,execucao:int,aguardando:int,travadas:int} $contadores @var list<array{id:int,nome:string,filtros:array<string,string>}> $visoes @var bool $pode_gravar @var string $csrf @var string $erro @var bool $diretor @var string $hoje @var array<string,string> $origens @var array<string,string> $statusRotulos */
 $dataBr = static function (?string $iso): string {
     $dt = $iso !== null && $iso !== '' ? \DateTimeImmutable::createFromFormat('!Y-m-d', $iso) : false;
@@ -31,7 +31,7 @@ $hrefCsv = '/demandas.csv' . ($queryCsv !== [] ? '?' . http_build_query($queryCs
 <?php if ($erro !== ''): ?>
 <p class="alerta" role="alert"><?= e($erro) ?></p>
 <?php endif ?>
-<form class="form-filtros" method="get" action="/demandas">
+<form class="form-filtros" method="get" action="<?= BASE ?>/demandas">
 <input type="hidden" name="aba" value="<?= e($aba) ?>">
 <div class="campo campo-busca">
 <label for="busca-lista">Buscar</label>
@@ -82,7 +82,7 @@ $hrefVisao = '/demandas' . ($paramsVisao !== [] ? '?' . http_build_query($params
 <?php if ($pode_gravar): ?>
 <details class="painel-acao salvar-visao">
 <summary class="botao-sec">Salvar visão atual</summary>
-<form class="form-filtros" method="post" action="/demandas/visoes">
+<form class="form-filtros" method="post" action="<?= BASE ?>/demandas/visoes">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <input type="hidden" name="aba" value="<?= e($aba) ?>">
 <input type="hidden" name="q" value="<?= e($busca) ?>">
@@ -119,7 +119,7 @@ $proximaAcao = trim((string) ($d['proxima_acao'] ?? ''));
 $proximaIso = (string) ($d['proxima_acao_data'] ?? '');
 ?>
 <tr>
-<td data-rotulo="Demanda"><a class="titulo-demanda" href="/demandas/<?= (int) $d['id'] ?>"><?= e((string) $d['titulo']) ?></a><?php if ($referencia !== ''): ?> <span class="texto-sec ref-demanda"><?= e($referencia) ?></span><?php endif ?><?php if ($diretor && (int) ($d['restrita_diretor'] ?? 0) === 1): ?> <span class="sem sem-neutro">Restrita</span><?php endif ?></td>
+<td data-rotulo="Demanda"><a class="titulo-demanda" href="<?= BASE ?>/demandas/<?= (int) $d['id'] ?>"><?= e((string) $d['titulo']) ?></a><?php if ($referencia !== ''): ?> <span class="texto-sec ref-demanda"><?= e($referencia) ?></span><?php endif ?><?php if ($diretor && (int) ($d['restrita_diretor'] ?? 0) === 1): ?> <span class="sem sem-neutro">Restrita</span><?php endif ?></td>
 <td data-rotulo="Bloco"><?php if ($sigla !== ''): ?><span class="chip-bloco <?= e(Services\Blocos::classePaleta($bloco['paleta'] ?? null)) ?>"><?= e($sigla) ?></span><?php endif ?></td>
 <td data-rotulo="Status"><?= e($statusRotulos[(string) $d['status']] ?? (string) $d['status']) ?></td>
 <td data-rotulo="Prazo"><span class="sem <?= e((string) $d['prazo_classe']) ?>"><?= e((string) $d['prazo_rotulo']) ?></span></td>

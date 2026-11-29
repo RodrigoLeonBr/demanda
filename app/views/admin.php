@@ -1,15 +1,15 @@
-<?php
+﻿<?php
 /** @var array{backup:string,resultado:string,restauracao:string} $operacao @var array{configurado:bool,falhas_calendario:int} $integracoes */
 ?>
 <h1>Administração</h1>
 <nav class="cartao" aria-label="Cadastros">
 <ul class="lista-cadastros">
-<li><a href="/usuarios">Usuários</a></li>
-<li><a href="/blocos">Blocos</a></li>
-<li><a href="/pessoas">Pessoas e órgãos</a></li>
-<li><a href="/admin/roteiros">Roteiros</a></li>
-<li><a href="/admin/parametros">Parâmetros</a></li>
-<li><a href="/admin/log">Log de auditoria</a></li>
+<li><a href="<?= BASE ?>/usuarios">Usuários</a></li>
+<li><a href="<?= BASE ?>/blocos">Blocos</a></li>
+<li><a href="<?= BASE ?>/pessoas">Pessoas e órgãos</a></li>
+<li><a href="<?= BASE ?>/admin/roteiros">Roteiros</a></li>
+<li><a href="<?= BASE ?>/admin/parametros">Parâmetros</a></li>
+<li><a href="<?= BASE ?>/admin/log">Log de auditoria</a></li>
 </ul>
 </nav>
 <section class="cartao">

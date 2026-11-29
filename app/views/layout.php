@@ -17,12 +17,12 @@ $icones = [
 $icone = static fn (string $nome, int $tam = 20): string =>
     '<svg class="icone" width="' . $tam . '" height="' . $tam . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $icones[$nome] . '</svg>';
 $destinos = [
-    'hoje' => ['/', 'Hoje'],
-    'demandas' => ['/demandas', 'Demandas'],
-    'deleguei' => ['/deleguei', 'Deleguei'],
-    'recebi' => ['/recebi', 'Recebi'],
-    'reunioes' => ['/reunioes', 'Reuniões'],
-    'blocos' => ['/blocos', 'Blocos'],
+    'hoje' => [BASE . '/', 'Hoje'],
+    'demandas' => [BASE . '/demandas', 'Demandas'],
+    'deleguei' => [BASE . '/deleguei', 'Deleguei'],
+    'recebi' => [BASE . '/recebi', 'Recebi'],
+    'reunioes' => [BASE . '/reunioes', 'Reuniões'],
+    'blocos' => [BASE . '/blocos', 'Blocos'],
 ];
 $csrfSair = $sessao !== null ? Services\Csrf::emitir($sessao) : '';
 $diretor = is_array($usuario) && ($usuario['papel'] ?? '') === 'diretor';
@@ -48,7 +48,8 @@ if ($usuario !== null) {
 <title><?= e($titulo) ?> · SCDA</title>
 <link rel="stylesheet" href="<?= asset('/assets/css/tokens.css') ?>">
 <link rel="stylesheet" href="<?= asset('/assets/css/app.css') ?>">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" href="<?= BASE ?>/manifest.webmanifest">
+<script>window.APP_BASE='<?= BASE ?>';</script>
 <script src="<?= asset('/assets/js/tema.js') ?>"></script>
 <script src="<?= asset('/assets/js/sw-registro.js') ?>" defer></script>
 <script src="<?= asset('/assets/js/confirmar.js') ?>" defer></script>
@@ -57,13 +58,13 @@ if ($usuario !== null) {
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <?php if ($usuario !== null): ?>
 <header class="topo">
-  <a class="topo-marca" href="/">SCDA</a>
+  <a class="topo-marca" href="<?= BASE ?>/">SCDA</a>
   <?php if ($diretor): ?>
-    <a class="topo-link" href="/admin"<?= $ativo === 'admin' ? ' aria-current="page"' : '' ?>>Administração</a>
+    <a class="topo-link" href="<?= BASE ?>/admin"<?= $ativo === 'admin' ? ' aria-current="page"' : '' ?>>Administração</a>
   <?php endif ?>
   <button type="button" class="btn-tema" aria-label="Mudar tema"></button>
   <?php if ($sessao !== null): ?>
-    <form class="topo-sair" method="post" action="/sair">
+    <form class="topo-sair" method="post" action="<?= BASE ?>/sair">
       <input type="hidden" name="_csrf" value="<?= e($csrfSair) ?>">
       <button type="submit" class="topo-link">Sair</button>
     </form>
@@ -73,13 +74,13 @@ if ($usuario !== null) {
 <div class="shell">
   <nav class="nav" aria-label="Navegação principal">
     <div class="nav-topo">
-      <a class="nav-marca" href="/" title="Início">
+      <a class="nav-marca" href="<?= BASE ?>/" title="Início">
         <span class="nav-marca-icone"><?= $icone('marca') ?></span>
         <span class="nav-rotulo nav-marca-texto"><strong>SCDA</strong><small>Diretoria de Planejamento</small></span>
       </a>
       <button type="button" class="nav-hamburger" aria-label="Recolher menu" aria-expanded="true"><?= $icone('menu') ?></button>
     </div>
-    <a class="capturar" href="/demandas/nova" title="Capturar demanda"><?= $icone('mais', 18) ?><span class="nav-rotulo">Capturar<span class="nav-rotulo-extra"> demanda</span></span></a>
+    <a class="capturar" href="<?= BASE ?>/demandas/nova" title="Capturar demanda"><?= $icone('mais', 18) ?><span class="nav-rotulo">Capturar<span class="nav-rotulo-extra"> demanda</span></span></a>
     <ul>
       <?php foreach ($destinos as $chave => [$href, $rotulo]): ?>
         <li><a href="<?= e($href) ?>" title="<?= e($rotulo) ?>"<?= $chave === $ativo ? ' aria-current="page"' : '' ?>><?= $icone($chave) ?><span class="nav-rotulo"><?= e($rotulo) ?></span><?php if ($chave === 'deleguei' && $badgeDeleguei > 0): ?><span class="nav-badge" aria-label="<?= (int) $badgeDeleguei ?> cobranças pendentes"><?= (int) $badgeDeleguei ?></span><?php endif ?><?php if ($chave === 'recebi' && $badgeRecebi > 0): ?><span class="nav-badge" aria-label="<?= (int) $badgeRecebi ?> delegações recebidas"><?= (int) $badgeRecebi ?></span><?php endif ?></a></li>
@@ -88,14 +89,14 @@ if ($usuario !== null) {
     <?php if ($usuario !== null): ?>
     <div class="nav-rodape">
       <?php if ($diretor): ?>
-        <a class="nav-extra" href="/admin" title="Administração"<?= $ativo === 'admin' ? ' aria-current="page"' : '' ?>><?= $icone('admin') ?><span class="nav-rotulo">Administração</span></a>
+        <a class="nav-extra" href="<?= BASE ?>/admin" title="Administração"<?= $ativo === 'admin' ? ' aria-current="page"' : '' ?>><?= $icone('admin') ?><span class="nav-rotulo">Administração</span></a>
       <?php endif ?>
       <div class="nav-usuario">
         <span class="nav-avatar" aria-hidden="true"><?= e($iniciais) ?></span>
         <span class="nav-rotulo nav-usuario-nome"><strong><?= e($nomeUsuario) ?></strong><small><?= e(Services\Usuarios::ROTULOS_PAPEL[$usuario['papel'] ?? ''] ?? '') ?></small></span>
         <button type="button" class="btn-tema" aria-label="Mudar tema"></button>
         <?php if ($sessao !== null): ?>
-          <form class="nav-sair" method="post" action="/sair">
+          <form class="nav-sair" method="post" action="<?= BASE ?>/sair">
             <input type="hidden" name="_csrf" value="<?= e($csrfSair) ?>">
             <button type="submit" class="nav-sair-btn" aria-label="Sair" title="Sair"><?= $icone('sair', 18) ?></button>
           </form>

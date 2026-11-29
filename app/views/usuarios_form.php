@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /** @var array<string,mixed>|null $usuario @var array<int,string> $matriz @var list<array<string,mixed>> $blocos @var string $csrf @var string $erro @var string $aviso */
 $novo = $usuario === null;
 $papel = $novo ? 'servidor' : (string) $usuario['papel'];
@@ -71,9 +71,9 @@ $nivelAtual = $matriz[$bid] ?? 'nenhum';
 <button type="submit" class="botao"><?= $novo ? 'Criar usuário' : 'Salvar' ?></button>
 </form>
 <?php if (!$novo): ?>
-<form method="post" action="/usuarios/<?= (int) $usuario['id'] ?>/redefinir">
+<form method="post" action="<?= BASE ?>/usuarios/<?= (int) $usuario['id'] ?>/redefinir">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <button type="submit" class="botao-sec">Enviar link de redefinição de senha</button>
 </form>
 <?php endif ?>
-<p><a href="/usuarios">Voltar à lista</a></p>
+<p><a href="<?= BASE ?>/usuarios">Voltar à lista</a></p>

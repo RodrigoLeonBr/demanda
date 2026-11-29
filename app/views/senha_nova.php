@@ -1,7 +1,7 @@
-<?php
+﻿<?php
 /** @var string $csrf @var string $token @var string $erro */
 ?>
-<a class="entrada-voltar" href="/login"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>Cancelar</a>
+<a class="entrada-voltar" href="<?= BASE ?>/login"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>Cancelar</a>
 <div class="entrada-cabeca">
 <h1>Crie uma nova senha</h1>
 <p class="texto-sec">O link vale por 30 minutos e só pode ser usado uma vez.</p>
@@ -9,7 +9,7 @@
 <?php if ($erro !== ''): ?>
 <p class="alerta" role="alert"><?= e($erro) ?></p>
 <?php endif ?>
-<form class="entrada-form" method="post" action="/senha/nova">
+<form class="entrada-form" method="post" action="<?= BASE ?>/senha/nova">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <input type="hidden" name="token" value="<?= e($token) ?>">
 <div class="campo">

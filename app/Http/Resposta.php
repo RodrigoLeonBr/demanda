@@ -28,7 +28,8 @@ final class Resposta
 
     public static function redirecionar(string $destino): self
     {
-        return new self(302, '', ['Location' => $destino]);
+        $base = defined('BASE') ? BASE : '';
+        return new self(302, '', ['Location' => $base . $destino]);
     }
 
     public function enviar(): void

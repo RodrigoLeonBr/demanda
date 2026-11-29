@@ -1,7 +1,7 @@
-<?php
+﻿<?php
 /** @var string $csrf @var string $msg */
 ?>
-<a class="entrada-voltar" href="/login"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Voltar para o login</a>
+<a class="entrada-voltar" href="<?= BASE ?>/login"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Voltar para o login</a>
 <div class="entrada-cabeca">
 <h1>Redefinir senha</h1>
 <p class="texto-sec">Informe seu e-mail institucional. Enviaremos um link para você criar uma nova senha.</p>
@@ -9,7 +9,7 @@
 <?php if ($msg !== ''): ?>
 <p class="entrada-ok" role="status"><?= e($msg) ?></p>
 <?php endif ?>
-<form class="entrada-form" method="post" action="/senha/pedir">
+<form class="entrada-form" method="post" action="<?= BASE ?>/senha/pedir">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="email">E-mail institucional</label>

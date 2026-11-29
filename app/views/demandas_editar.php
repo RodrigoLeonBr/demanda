@@ -1,22 +1,22 @@
-<?php
+﻿<?php
 /** @var array<string,mixed> $demanda @var array<string,mixed> $valores @var string $erro @var array<string,string> $origens @var list<array<string,mixed>> $blocos @var list<array<string,mixed>> $tipos @var list<array<string,mixed>> $responsaveis @var list<array<string,mixed>> $pessoas @var bool $diretor @var string $csrf */
 $idDemanda = (int) $demanda['id'];
 $v = static fn (string $c): string => e((string) ($valores[$c] ?? ''));
 $sel = static fn (string $c, mixed $valor): string => (string) ($valores[$c] ?? '') === (string) $valor ? ' selected' : '';
 $prazoStatus = (string) ($valores['prazo_status'] ?? 'sem_prazo');
 ?>
-<p class="migalha"><a href="/demandas">Demandas</a> <span aria-hidden="true">›</span> <a href="/demandas/<?= $idDemanda ?>">#<?= $idDemanda ?></a></p>
+<p class="migalha"><a href="<?= BASE ?>/demandas">Demandas</a> <span aria-hidden="true">›</span> <a href="<?= BASE ?>/demandas/<?= $idDemanda ?>">#<?= $idDemanda ?></a></p>
 <div class="cabeca-pagina">
 <h1>Editar demanda</h1>
 <p class="cabeca-acoes so-desktop">
-<a class="botao-sec" href="/demandas/<?= $idDemanda ?>">Cancelar</a>
+<a class="botao-sec" href="<?= BASE ?>/demandas/<?= $idDemanda ?>">Cancelar</a>
 <button type="submit" form="form-edicao" class="botao">Salvar alterações</button>
 </p>
 </div>
 <?php if ($erro !== ''): ?>
 <p class="alerta" role="alert"><?= e($erro) ?></p>
 <?php endif ?>
-<form id="form-edicao" class="form-colunas" method="post" action="/demandas/<?= $idDemanda ?>/editar">
+<form id="form-edicao" class="form-colunas" method="post" action="<?= BASE ?>/demandas/<?= $idDemanda ?>/editar">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo campo-largo">
 <label for="titulo">Título</label>
@@ -110,6 +110,6 @@ if ($esforcoAtual !== '' && !isset($esforcos[$esforcoAtual])) {
 <p class="texto-sec campo-largo">Status, próximo passo e subtarefas mudam na tela da demanda. Não registre dados de pacientes nem de ouvidoria.</p>
 <p class="botoes campo-largo so-celular">
 <button type="submit" class="botao">Salvar alterações</button>
-<a class="botao-sec" href="/demandas/<?= $idDemanda ?>">Cancelar</a>
+<a class="botao-sec" href="<?= BASE ?>/demandas/<?= $idDemanda ?>">Cancelar</a>
 </p>
 </form>

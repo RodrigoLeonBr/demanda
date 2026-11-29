@@ -20,6 +20,10 @@ final class Requisicao
     public static function doAmbiente(): self
     {
         $caminho = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        $base = defined('BASE') ? BASE : '';
+        if ($base !== '' && str_starts_with($caminho, $base)) {
+            $caminho = substr($caminho, strlen($base));
+        }
         $tipo = (string) ($_SERVER['CONTENT_TYPE'] ?? '');
         $bruto = str_contains($tipo, 'application/json') ? (string) file_get_contents('php://input') : '';
         return new self(

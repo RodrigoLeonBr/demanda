@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /** @var array<string,mixed> $demanda @var array<string,string> $cabecalho @var bool $acaoVencida @var bool $foco @var list<string> $destinos @var list<array<string,mixed>> $subtarefas @var array{feitas:int,total:int,minutos:int} $resumoSub @var list<array<string,mixed>> $timeline @var list<array<string,mixed>> $pessoas @var list<array<string,mixed>> $responsaveis @var list<array<string,mixed>> $delegacoes @var list<array{id:int,nome_arquivo:string,tamanho_bytes:int}> $anexos @var list<array{id:int,nome:string}> $roteiros @var list<array<string,mixed>> $usuarios @var bool $podeEditar @var string $csrf @var string $erro @var string $aviso @var array<string,string> $statusRotulos */
 $roteiros = $roteiros ?? [];
 $rotulosDelegacao = ['pendente' => 'Pendente', 'cobrada' => 'Cobrada', 'devolvida' => 'Devolvida', 'cancelada' => 'Cancelada'];
@@ -17,7 +17,7 @@ $origemLinha = $cabecalho['origem'] . ($cabecalho['referencia'] !== '' ? ' · ' 
 $esforco = $demanda['esforco_estimado_min'] !== null ? (int) $demanda['esforco_estimado_min'] . ' min' : '';
 $kb = static fn (int $bytes): string => max(1, (int) round($bytes / 1024)) . ' KB';
 ?>
-<p class="migalha"><a href="/demandas">Demandas</a> <span aria-hidden="true">›</span> #<?= $idDemanda ?><?php if ($cabecalho['tipo'] !== ''): ?> · <?= e($cabecalho['tipo']) ?><?php endif ?></p>
+<p class="migalha"><a href="<?= BASE ?>/demandas">Demandas</a> <span aria-hidden="true">›</span> #<?= $idDemanda ?><?php if ($cabecalho['tipo'] !== ''): ?> · <?= e($cabecalho['tipo']) ?><?php endif ?></p>
 <div class="cabeca-pagina cabeca-detalhe">
 <div class="cabeca-titulo">
 <span class="chip-bloco <?= e($cabecalho['bloco_classe']) ?>"><?= e($cabecalho['bloco_nome'] !== '' ? $cabecalho['bloco_nome'] : $cabecalho['bloco']) ?></span>
@@ -27,7 +27,7 @@ $kb = static fn (int $bytes): string => max(1, (int) round($bytes / 1024)) . ' K
 <p class="cabeca-acoes">
 <span class="selo-status"><?= e($statusRotulos[$status] ?? $status) ?></span>
 <?php if ((int) ($demanda['restrita_diretor'] ?? 0) === 1): ?><span class="selo-restrita">Restrita</span><?php endif ?>
-<?php if ($podeEditar): ?><a class="botao-sec" href="/demandas/<?= $idDemanda ?>/editar">Editar dados</a><?php endif ?>
+<?php if ($podeEditar): ?><a class="botao-sec" href="<?= BASE ?>/demandas/<?= $idDemanda ?>/editar">Editar dados</a><?php endif ?>
 </p>
 </div>
 <p class="meta-demanda">
@@ -58,7 +58,7 @@ $kb = static fn (int $bytes): string => max(1, (int) round($bytes / 1024)) . ' K
 <?php if ($podeEditar && $destinos !== []): ?>
 <details class="painel-acao">
 <summary class="botao-sec">Mudar status</summary>
-<form class="form-detalhe" method="post" action="/demandas/<?= $idDemanda ?>">
+<form class="form-detalhe" method="post" action="<?= BASE ?>/demandas/<?= $idDemanda ?>">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="status-destino">Mudar status para</label>
@@ -122,7 +122,7 @@ $kb = static fn (int $bytes): string => max(1, (int) round($bytes / 1024)) . ' K
 <?php if ($podeEditar): ?>
 <details class="painel-acao"<?= $foco ? ' open' : '' ?>>
 <summary class="botao-sec"><?= $temAcao ? 'Feito, definir o próximo' : 'Definir próxima ação' ?></summary>
-<form method="post" action="/demandas/<?= $idDemanda ?>">
+<form method="post" action="<?= BASE ?>/demandas/<?= $idDemanda ?>">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <input type="hidden" name="feito" value="1">
 <div class="campo">
@@ -143,7 +143,7 @@ $kb = static fn (int $bytes): string => max(1, (int) round($bytes / 1024)) . ' K
 <h2 id="t-cobranca">Cobrança</h2>
 <p>Cobrar em <?= e($dataBr(isset($demanda['aguardando_cobrar_em']) ? (string) $demanda['aguardando_cobrar_em'] : null)) ?></p>
 <?php if ($podeEditar): ?>
-<form method="post" action="/demandas/<?= $idDemanda ?>">
+<form method="post" action="<?= BASE ?>/demandas/<?= $idDemanda ?>">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="cobrar_nova">Cobrei. Próxima cobrança em</label>
@@ -177,11 +177,11 @@ $aberta = $subStatus !== 'concluida';
 <span class="subtarefa-texto"><span><?= e((string) $sub['descricao']) ?></span><?php if ($meta !== []): ?><span class="texto-sec"><?= e(implode(' · ', $meta)) ?></span><?php endif ?></span>
 <?php if ($podeEditar && $aberta): ?>
 <span class="subtarefa-acoes">
-<form class="form-inline" method="post" action="/demandas/<?= $idDemanda ?>/subtarefas/<?= (int) $sub['id'] ?>/concluir">
+<form class="form-inline" method="post" action="<?= BASE ?>/demandas/<?= $idDemanda ?>/subtarefas/<?= (int) $sub['id'] ?>/concluir">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <button type="submit" class="botao-sec">Concluir<span class="sr-only"> <?= e((string) $sub['descricao']) ?></span></button>
 </form>
-<form class="form-inline" method="post" action="/demandas/<?= $idDemanda ?>/subtarefas/<?= (int) $sub['id'] ?>/cancelar" data-confirmar="Remover a subtarefa “<?= e((string) $sub['descricao']) ?>”? Ela fica registrada na linha do tempo.">
+<form class="form-inline" method="post" action="<?= BASE ?>/demandas/<?= $idDemanda ?>/subtarefas/<?= (int) $sub['id'] ?>/cancelar" data-confirmar="Remover a subtarefa “<?= e((string) $sub['descricao']) ?>”? Ela fica registrada na linha do tempo.">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <button type="submit" class="botao-perigo">Remover<span class="sr-only"> <?= e((string) $sub['descricao']) ?></span></button>
 </form>
@@ -194,7 +194,7 @@ $aberta = $subStatus !== 'concluida';
 <?php if ($podeEditar): ?>
 <details class="painel-acao">
 <summary class="botao-sec">Adicionar subtarefa de 15 a 30 min</summary>
-<form method="post" action="/demandas/<?= $idDemanda ?>/subtarefas">
+<form method="post" action="<?= BASE ?>/demandas/<?= $idDemanda ?>/subtarefas">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="sub-descricao">Descrição</label>
@@ -227,7 +227,7 @@ $aberta = $subStatus !== 'concluida';
 <?php if ($roteiros !== []): ?>
 <details class="painel-acao">
 <summary class="botao-sec">Quebrar com roteiro</summary>
-<form method="post" action="/demandas/<?= $idDemanda ?>/roteiro" class="form-detalhe">
+<form method="post" action="<?= BASE ?>/demandas/<?= $idDemanda ?>/roteiro" class="form-detalhe">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="template_id">Roteiro de quebra</label>
@@ -298,7 +298,7 @@ $respostaDel = $del['resposta'] ?? null;
 <?php if ($podeEditar): ?>
 <details class="painel-acao">
 <summary class="botao-sec">Delegar parte desta demanda</summary>
-<form method="post" action="/demandas/<?= $idDemanda ?>/delegacoes">
+<form method="post" action="<?= BASE ?>/demandas/<?= $idDemanda ?>/delegacoes">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="delegacao-para">Responsável</label>
@@ -325,14 +325,14 @@ $respostaDel = $del['resposta'] ?? null;
 <?php else: ?>
 <ul class="lista-anexos">
 <?php foreach ($anexos as $doc): ?>
-<li><a href="/documentos/<?= (int) $doc['id'] ?>"><?= e((string) $doc['nome_arquivo']) ?></a> <span class="texto-sec"><?= e($kb((int) $doc['tamanho_bytes'])) ?></span></li>
+<li><a href="<?= BASE ?>/documentos/<?= (int) $doc['id'] ?>"><?= e((string) $doc['nome_arquivo']) ?></a> <span class="texto-sec"><?= e($kb((int) $doc['tamanho_bytes'])) ?></span></li>
 <?php endforeach ?>
 </ul>
 <?php endif ?>
 <?php if ($podeEditar): ?>
 <details class="painel-acao">
 <summary class="botao-sec">Anexar arquivo</summary>
-<form method="post" action="/demandas/<?= $idDemanda ?>/anexos" enctype="multipart/form-data">
+<form method="post" action="<?= BASE ?>/demandas/<?= $idDemanda ?>/anexos" enctype="multipart/form-data">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="arquivo-demanda">Arquivo <span class="texto-sec">(pdf, docx, xlsx, odt, jpg, png · 10 MB)</span></label>

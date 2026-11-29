@@ -1,11 +1,7 @@
 const CACHE_NAME = 'scda-painel-v2';
-const PRECACHE = [
-  '/',
-  '/assets/css/app.css',
-  '/assets/css/tokens.css',
-  '/assets/icone-192.png',
-  '/assets/icone-512.png',
-];
+// Relative to SW location: works in any subdirectory (/demanda/ or /)
+const SCOPE = self.registration ? new URL(self.registration.scope).pathname : '/';
+const PRECACHE = [SCOPE, SCOPE + 'assets/css/app.css', SCOPE + 'assets/css/tokens.css', SCOPE + 'assets/icone-192.png', SCOPE + 'assets/icone-512.png'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

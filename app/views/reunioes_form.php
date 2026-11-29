@@ -1,13 +1,13 @@
-<?php
+﻿<?php
 /** @var string $csrf @var string $erro @var array<string,mixed> $entrada */
 $v = static fn (string $c): string => e((string) ($entrada[$c] ?? ''));
 ?>
-<p class="migalha"><a href="/reunioes">Reuniões</a> <span aria-hidden="true">›</span> Nova</p>
+<p class="migalha"><a href="<?= BASE ?>/reunioes">Reuniões</a> <span aria-hidden="true">›</span> Nova</p>
 <h1>Nova reunião</h1>
 <?php if ($erro !== ''): ?>
 <p class="alerta" role="alert"><?= e($erro) ?></p>
 <?php endif ?>
-<form method="post" action="/reunioes" class="form-detalhe">
+<form method="post" action="<?= BASE ?>/reunioes" class="form-detalhe">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="titulo">Título</label>

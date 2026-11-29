@@ -185,7 +185,7 @@
       limparLista(lista);
       return;
     }
-    fetch('/pessoas/sugerir?q=' + encodeURIComponent(termo), { credentials: 'same-origin' })
+    fetch((window.APP_BASE || '') + '/pessoas/sugerir?q=' + encodeURIComponent(termo), { credentials: 'same-origin' })
       .then(function (r) {
         return r.json();
       })

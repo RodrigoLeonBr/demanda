@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /** @var array<string,mixed> $bloco @var string $csrf @var string $erro @var bool $podeEditar */
 $paleta = $bloco['paleta'] !== null ? (int) $bloco['paleta'] : 1;
 ?>
@@ -7,7 +7,7 @@ $paleta = $bloco['paleta'] !== null ? (int) $bloco['paleta'] : 1;
 <p class="alerta" role="alert"><?= e($erro) ?></p>
 <?php endif ?>
 <?php if ($podeEditar): ?>
-<form method="post" action="/blocos/<?= (int) $bloco['id'] ?>">
+<form method="post" action="<?= BASE ?>/blocos/<?= (int) $bloco['id'] ?>">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="nome">Nome</label>

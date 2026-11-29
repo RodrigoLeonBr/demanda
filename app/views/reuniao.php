@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /** @var array{id:int,titulo:string,data_hora:string,status:string,itens:list<array<string,mixed>>} $ata @var list<array{id:int|string,nome:string}> $usuarios @var bool $pode_gravar @var string $csrf @var string $erro */
 $idReuniao = (int) $ata['id'];
 $agendada = ($ata['status'] ?? '') === 'agendada';
@@ -8,7 +8,7 @@ $dataBr = static function (string $dataHora): string {
     return $dt !== false ? $dt->format('d/m/Y H:i') : $dataHora;
 };
 ?>
-<p class="migalha"><a href="/reunioes">Reuniões</a> <span aria-hidden="true">›</span> <?= e($ata['titulo']) ?></p>
+<p class="migalha"><a href="<?= BASE ?>/reunioes">Reuniões</a> <span aria-hidden="true">›</span> <?= e($ata['titulo']) ?></p>
 <p class="texto-sec">Modo reunião</p>
 <h1><?= e($ata['titulo']) ?></h1>
 <?php if (!$agendada): ?>
@@ -19,7 +19,7 @@ $dataBr = static function (string $dataHora): string {
 <p class="alerta" role="alert"><?= e($erro) ?></p>
 <?php endif ?>
 <?php if ($pode_gravar && $agendada): ?>
-<form method="post" action="/reunioes/<?= $idReuniao ?>/decisoes" class="form-detalhe">
+<form method="post" action="<?= BASE ?>/reunioes/<?= $idReuniao ?>/decisoes" class="form-detalhe">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="texto-decisao">Nova decisão</label>
@@ -45,7 +45,7 @@ $podeAcao = $pode_gravar && $agendada && !$temDemanda && !$temDescarte;
 <p><?= e((string) $item['texto_decisao']) ?></p>
 <?php if ($temDemanda): ?>
 <p class="item-meta">
-<a href="/demandas/<?= (int) $demandaId ?>"><?= e((string) ($item['demanda_titulo'] ?? 'Demanda')) ?></a>
+<a href="<?= BASE ?>/demandas/<?= (int) $demandaId ?>"><?= e((string) ($item['demanda_titulo'] ?? 'Demanda')) ?></a>
 · <?= e((string) ($item['demanda_status'] ?? '')) ?>
 </p>
 <?php endif ?>
@@ -53,7 +53,7 @@ $podeAcao = $pode_gravar && $agendada && !$temDemanda && !$temDescarte;
 <p class="item-meta">Descartado: <?= e((string) $descarte) ?></p>
 <?php endif ?>
 <?php if ($podeAcao): ?>
-<form method="post" action="/reunioes/<?= $idReuniao ?>/itens/<?= $itemId ?>/converter" class="form-detalhe">
+<form method="post" action="<?= BASE ?>/reunioes/<?= $idReuniao ?>/itens/<?= $itemId ?>/converter" class="form-detalhe">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="resp-<?= $itemId ?>">Responsável</label>
@@ -70,7 +70,7 @@ $podeAcao = $pode_gravar && $agendada && !$temDemanda && !$temDescarte;
 </div>
 <button type="submit" class="botao-sec">Converter em demanda</button>
 </form>
-<form method="post" action="/reunioes/<?= $idReuniao ?>/itens/<?= $itemId ?>/descartar" class="form-detalhe">
+<form method="post" action="<?= BASE ?>/reunioes/<?= $idReuniao ?>/itens/<?= $itemId ?>/descartar" class="form-detalhe">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="motivo-<?= $itemId ?>">Motivo do descarte</label>
@@ -84,7 +84,7 @@ $podeAcao = $pode_gravar && $agendada && !$temDemanda && !$temDescarte;
 </ol>
 <?php endif ?>
 <?php if ($pode_gravar && $agendada): ?>
-<form method="post" action="/reunioes/<?= $idReuniao ?>/encerrar" class="botoes">
+<form method="post" action="<?= BASE ?>/reunioes/<?= $idReuniao ?>/encerrar" class="botoes">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <button type="submit" class="botao">Encerrar</button>
 </form>

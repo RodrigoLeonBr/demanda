@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /** @var string $aba @var string $filtroUsuario @var list<array{quando:string,entidade:string,campo:string,antes:string,depois:string,usuario_id:?int,usuario:string}> $alteracoes @var list<array{quando:string,email:string,ip:string,sucesso:int,motivo:string}> $acessos */
 $queryChip = $filtroUsuario !== '' ? ['usuario' => $filtroUsuario] : [];
 $hrefAlteracoes = '/admin/log' . ($queryChip !== [] ? '?' . http_build_query($queryChip) : '');
@@ -6,7 +6,7 @@ $queryAcessos = array_merge($queryChip, ['aba' => 'acessos']);
 $hrefAcessos = '/admin/log?' . http_build_query($queryAcessos);
 $hrefCsv = '/admin/log.csv' . ($filtroUsuario !== '' ? '?' . http_build_query(['usuario' => $filtroUsuario]) : '');
 ?>
-<p class="migalha"><a href="/admin">Administração</a> <span aria-hidden="true">›</span> Log</p>
+<p class="migalha"><a href="<?= BASE ?>/admin">Administração</a> <span aria-hidden="true">›</span> Log</p>
 <h1>Log de auditoria</h1>
 <nav aria-label="Abas do log">
 <ul class="chips">
@@ -15,7 +15,7 @@ $hrefCsv = '/admin/log.csv' . ($filtroUsuario !== '' ? '?' . http_build_query(['
 </ul>
 </nav>
 <?php if ($aba === 'alteracoes'): ?>
-<form class="form-filtros" method="get" action="/admin/log">
+<form class="form-filtros" method="get" action="<?= BASE ?>/admin/log">
 <div class="campo">
 <label for="filtro-usuario">Usuário</label>
 <input id="filtro-usuario" name="usuario" type="number" min="1" step="1" value="<?= e($filtroUsuario) ?>" inputmode="numeric">

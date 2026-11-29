@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 define('RAIZ', dirname(__DIR__));
+// APP_BASE em .env: vazio em dev, '/demanda' em produção.
+define('BASE', rtrim((string) (getenv('APP_BASE') ?: ''), '/'));
 date_default_timezone_set('America/Sao_Paulo');
 mb_internal_encoding('UTF-8');
 
@@ -56,5 +58,5 @@ function e(?string $texto): string
 /** URL de asset com a data do arquivo: deploy novo invalida o cache do navegador. */
 function asset(string $caminho): string
 {
-    return $caminho . '?v=' . (int) @filemtime(RAIZ . '/public' . $caminho);
+    return BASE . $caminho . '?v=' . (int) @filemtime(RAIZ . '/public' . $caminho);
 }

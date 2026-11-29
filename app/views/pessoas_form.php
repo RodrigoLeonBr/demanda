@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /** @var array<string,mixed>|null $pessoa @var string $csrf @var string $erro */
 $editando = $pessoa !== null;
 $tipo = $editando ? (string) $pessoa['tipo'] : 'externo';
@@ -43,9 +43,9 @@ $tipo = $editando ? (string) $pessoa['tipo'] : 'externo';
 <button type="submit" class="botao"><?= $editando ? 'Salvar' : 'Criar' ?></button>
 </form>
 <?php if ($editando && (int) ($pessoa['ativo'] ?? 1) === 1): ?>
-<form method="post" action="/pessoas/<?= (int) $pessoa['id'] ?>">
+<form method="post" action="<?= BASE ?>/pessoas/<?= (int) $pessoa['id'] ?>">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <button type="submit" name="desativar" value="1" class="botao-sec">Desativar</button>
 </form>
 <?php endif ?>
-<p><a href="/pessoas">Voltar à lista</a></p>
+<p><a href="<?= BASE ?>/pessoas">Voltar à lista</a></p>
