@@ -16,6 +16,7 @@ final class Demandas
     public const MSG_EXECUCAO = 'Em execução exige a próxima ação e a data.';
     public const MSG_PROXIMO = 'Defina o próximo passo, de até 30 min.';
     public const MSG_EVIDENCIA = 'Concluir exige um texto de evidência ou o protocolo e a data de saída.';
+    public const AVISO_SUBTAREFAS = 'Há subtarefas pendentes.';
 
     /** @return list<string> */
     public static function codigosOrigem(): array
@@ -368,7 +369,18 @@ final class Demandas
             db()->prepare('UPDATE demanda SET ' . implode(', ', $updates) . ' WHERE id = ?')->execute($params);
         }
 
-        return ['aviso' => null];
+        $aviso = null;
+        if ($statusNovo !== $statusAtual && $statusNovo === 'concluida') {
+            $stSub = db()->prepare(
+                "SELECT COUNT(*) FROM subtarefa WHERE demanda_id = ? AND status IN ('pendente', 'em_andamento')"
+            );
+            $stSub->execute([$id]);
+            if ((int) $stSub->fetchColumn() > 0) {
+                $aviso = self::AVISO_SUBTAREFAS;
+            }
+        }
+
+        return ['aviso' => $aviso];
     }
 
     /** @return list<array<string,mixed>> */

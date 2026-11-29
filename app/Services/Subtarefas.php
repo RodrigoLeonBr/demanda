@@ -1,0 +1,55 @@
+<?php
+declare(strict_types=1);
+
+namespace Services;
+
+final class Subtarefas
+{
+    public static function adicionar(int $demandaId, array $entrada, array $usuario, string $ip): int
+    {
+        $demanda = Demandas::porId($demandaId, $usuario, $ip);
+        if ($demanda === null || !Acesso::podeEditar($usuario, (int) $demanda['bloco_id'])) {
+            throw new \InvalidArgumentException('Sem permissão.');
+        }
+        $descricao = trim((string) ($entrada['descricao'] ?? ''));
+        if ($descricao === '') {
+            throw new \InvalidArgumentException('Informe a descrição da subtarefa.');
+        }
+        $ordem = db()->prepare('SELECT COALESCE(MAX(ordem), 0) + 1 FROM subtarefa WHERE demanda_id = ?');
+        $ordem->execute([$demandaId]);
+        db()->prepare(
+            'INSERT INTO subtarefa (demanda_id, descricao, responsavel_id, prazo_data, esforco_min, ordem) VALUES (?,?,?,?,?,?)'
+        )->execute([
+            $demandaId,
+            $descricao,
+            $entrada['responsavel_id'] ?? null,
+            $entrada['prazo_data'] ?? null,
+            $entrada['esforco_min'] ?? null,
+            (int) $ordem->fetchColumn(),
+        ]);
+
+        return (int) db()->lastInsertId();
+    }
+
+    public static function concluir(int $id, array $usuario, string $ip): void
+    {
+        $st = db()->prepare('SELECT * FROM subtarefa WHERE id = ?');
+        $st->execute([$id]);
+        $sub = $st->fetch(\PDO::FETCH_ASSOC);
+        if ($sub === false) {
+            throw new \InvalidArgumentException('Subtarefa não encontrada.');
+        }
+        if ((string) $sub['status'] === 'concluida') {
+            return;
+        }
+        $demandaId = (int) $sub['demanda_id'];
+        $demanda = Demandas::porId($demandaId, $usuario, $ip);
+        if ($demanda === null || !Acesso::podeEditar($usuario, (int) $demanda['bloco_id'])) {
+            throw new \InvalidArgumentException('Sem permissão.');
+        }
+        $usuarioId = (int) $usuario['id'];
+        db()->prepare('UPDATE subtarefa SET status = ?, concluida_em = NOW() WHERE id = ?')
+            ->execute(['concluida', $id]);
+        Auditoria::registrar('subtarefa', $id, 'status', 'pendente', 'concluida', $usuarioId, $ip);
+    }
+}

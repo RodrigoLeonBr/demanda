@@ -342,3 +342,38 @@ function test_us022_restrita_some_para_servidor_lista_busca_url(): void
     confere(!in_array($id, $idsBusca, true), 'busca');
     igual(null, Services\Demandas::porId($id, $servidor, '127.0.0.1'));
 }
+
+function test_us018_subtarefa_concluida_grava_data(): void
+{
+    $bloco = criarBloco('Sub');
+    $demanda = criarDemanda($bloco);
+    $uid = criarUsuario('dir@sub.saudeamericana.com.br', 'diretor');
+    $usuario = ['id' => $uid, 'papel' => 'diretor'];
+    $sub = Services\Subtarefas::adicionar($demanda, [
+        'descricao' => 'Montar a planilha',
+        'esforco_min' => 30,
+    ], $usuario, '127.0.0.1');
+    Services\Subtarefas::concluir($sub, $usuario, '127.0.0.1');
+    $st = db()->prepare('SELECT status, concluida_em FROM subtarefa WHERE id = ?');
+    $st->execute([$sub]);
+    $linha = $st->fetch();
+    igual('concluida', $linha['status']);
+    confere($linha['concluida_em'] !== null, 'data gravada');
+}
+
+function test_us018_concluir_com_pendentes_avisa(): void
+{
+    $bloco = criarBloco('Pend');
+    $demanda = criarDemanda($bloco);
+    db()->prepare("UPDATE demanda SET status = 'em_revisao' WHERE id = ?")->execute([$demanda]);
+    $usuario = ['id' => criarUsuario('dir@pend.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    Services\Subtarefas::adicionar($demanda, ['descricao' => 'Ainda falta'], $usuario, '127.0.0.1');
+    $r = Services\Demandas::atualizar($demanda, [
+        'status' => 'concluida',
+        'evidencia_texto' => 'Enviado.',
+    ], $usuario, '127.0.0.1');
+    contem('Há subtarefas pendentes.', (string) $r['aviso']);
+    $st = db()->prepare('SELECT status FROM demanda WHERE id = ?');
+    $st->execute([$demanda]);
+    igual('concluida', $st->fetchColumn());
+}
