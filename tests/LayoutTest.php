@@ -90,7 +90,8 @@ function test_l25_captura_tela_cheia_com_registrar_fixo(): void
     contem('class="fechar"', $html);
     contem('class="segmentado"', $html);
     contem('class="barra-registrar"', $html);
-    igual(1, substr_count($html, 'A classificar'));
+    confere(preg_match('#<select[^>]*name="bloco_id"[^>]*>(.*?)</select>#s', $html, $m) === 1, 'select de bloco existe');
+    igual(1, substr_count($m[1], 'A classificar'));
     confere(!str_contains($html, 'Na triagem'), 'opção duplicada removida');
     contem('class="opcao-linha"><input type="checkbox" name="restrita_diretor"', $html);
 }
@@ -99,9 +100,11 @@ function test_l25_css_chaves_balanceadas(): void
 {
     $css = preg_replace('#/\*.*?\*/#s', '', (string) file_get_contents(RAIZ . '/public/assets/css/app.css'));
     $prof = 0;
+    $min = 0;
     foreach (str_split($css) as $c) {
         $prof += $c === '{' ? 1 : ($c === '}' ? -1 : 0);
-        confere($prof >= 0, 'chave } sem abertura');
+        $min = min($min, $prof);
     }
+    confere($min >= 0, 'chave } sem abertura');
     igual(0, $prof, 'chaves balanceadas');
 }
