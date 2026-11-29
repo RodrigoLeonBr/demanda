@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado atual
 
-Fase 1 aprovada em 27/11/2026. Sprint 0 e Sprint 1 concluídos em 28/11/2026 e integrados em `main`. A Sprint 1 entregou login, sessão, CSRF, redefinição de senha, permissão por bloco, cadastros e o hub de administração. Registro: `docs/testes/sprint-1.md` (56 testes, 0 falhas). `main` está 22 commits à frente de `origin/main`; o remoto não foi atualizado.
+Fase 1 aprovada em 27/11/2026. Sprints 0 e 1 concluídas em 28/11/2026; Sprint 2 — Núcleo da demanda — concluída em 28/11/2026 na branch `sprint-2`. A Sprint 1 entregou login, sessão, CSRF, redefinição de senha, permissão por bloco, cadastros e o hub de administração (`docs/testes/sprint-1.md`, 56 testes, 0 falhas). A Sprint 2 entregou captura, detalhe, lista, transições de status, subtarefas, rascunho local e movimentação (`docs/testes/sprint-2.md`, 83 testes, 0 falhas).
 
-**Próximo passo:** executar o plano da Sprint 2 — Núcleo da demanda — em `docs/superpowers/plans/2026-11-28-sprint-2-demanda.md`. Não implementar demandas fora desse plano. Nenhuma pendência trava as Sprints 2–4 no ambiente local.
+**Próximo passo:** elaborar o plano da Sprint 3 — Prazo e leitura diária — (ainda inexistente; ver roadmap). Não implementar fora do plano da sprint ativa. Nenhuma pendência trava as Sprints 3–4 no ambiente local.
 
 Documentos de especificação:
 

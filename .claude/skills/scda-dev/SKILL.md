@@ -14,7 +14,7 @@ description: Use ao planejar, implementar, testar ou revisar qualquer parte do S
 
 Sprint sem plano detalhado: escreva-o primeiro com `superpowers:writing-plans`, usando o roadmap como spec, e só depois implemente.
 
-Sprint 0 e Sprint 1 concluídas em 28/11/2026 e integradas em `main`. O plano da Sprint 2 está em `docs/superpowers/plans/2026-11-28-sprint-2-demanda.md`. Execute esse arquivo; não invente outra fatia de demanda. Sprints continuam sequenciais: um subagente por tarefa, sem paralelizar.
+Sprints 0, 1 e 2 concluídas em 28/11/2026 (registros em `docs/testes/sprint-1.md` e `docs/testes/sprint-2.md`). O plano da Sprint 3 ainda não existe; use o roadmap e `writing-plans` antes de implementar Prazo/Painel do Dia. Não invente outra fatia de demanda. Sprints continuam sequenciais: um subagente por tarefa, sem paralelizar.
 
 ## No Cursor
 
