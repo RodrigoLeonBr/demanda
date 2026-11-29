@@ -57,10 +57,10 @@ $c = $painel['contadores'];
 <ul class="lista-painel">
 <?php foreach ($painel['cobrancas'] as $p): ?>
 <li class="item-painel">
-<p class="item-linha"><span class="item-tipo">Aguardando terceiros</span><span class="sem <?= e($p['cobranca_classe']) ?>"><?= e($p['cobranca_rotulo']) ?></span></p>
+<p class="item-linha"><span class="item-tipo"><?= e($p['tipo']) ?></span><span class="sem <?= e($p['cobranca_classe']) ?>"><?= e($p['cobranca_rotulo']) ?></span></p>
 <a class="titulo-demanda" href="/demandas/<?= (int) $p['id'] ?>"><?= e($p['titulo']) ?></a>
 <p class="item-meta">Com <?= e($p['pessoa'] !== '' ? $p['pessoa'] : '—') ?> · cobrança marcada para <?= e($p['cobrar_dia']) ?></p>
-<a class="botao-sec" href="/demandas/<?= (int) $p['id'] ?>#cobranca">Cobrar</a>
+<a class="botao-sec" href="<?= e($p['cobrar_href']) ?>">Cobrar</a>
 </li>
 <?php endforeach ?>
 </ul>

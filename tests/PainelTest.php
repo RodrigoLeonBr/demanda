@@ -159,6 +159,32 @@ function test_us036_sexto_assume_vaga(): void
     igual(array_slice($ids, 1, 5), idsS3(Services\Painel::montar($dir, Services\Semaforo::hoje())['prioridades']));
 }
 
+function test_us027_delegacao_vencida_entra_na_fila_do_painel(): void
+{
+    $dir = diretorS3('us027del@s4.saudeamericana.com.br');
+    $bloco = criarBloco('US027del');
+    $para = criarUsuario('us027delpara@s4.saudeamericana.com.br');
+    $vencidaDem = demandaS3($bloco, 'em_execucao', 30);
+    $futuraDem = demandaS3($bloco, 'em_execucao', 30);
+    $st = db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?');
+    $st->execute(['US027 delegação vencida', $vencidaDem]);
+    $st->execute(['US027 delegação futura', $futuraDem]);
+    $stNome = db()->prepare('UPDATE usuario SET nome = ? WHERE id = ?');
+    $stNome->execute(['Destinatário US027', $para]);
+    Services\Delegacoes::criar($vencidaDem, ['para_usuario_id' => $para, 'prazo_retorno' => hojeMais(-1)], $dir, '127.0.0.1');
+    Services\Delegacoes::criar($futuraDem, ['para_usuario_id' => $para, 'prazo_retorno' => hojeMais(10)], $dir, '127.0.0.1');
+    $p = Services\Painel::montar($dir, Services\Semaforo::hoje());
+    $titulos = array_column($p['cobrancas'], 'titulo');
+    confere(in_array('US027 delegação vencida', $titulos, true), 'vencida na fila');
+    confere(!in_array('US027 delegação futura', $titulos, true), 'futura fora da fila');
+    igual(1, $p['contadores']['cobrancas']);
+    $item = $p['cobrancas'][array_search('US027 delegação vencida', $titulos, true)];
+    igual($vencidaDem, $item['id']);
+    igual('Delegação', $item['tipo']);
+    igual('/deleguei', $item['cobrar_href']);
+    igual('Destinatário US027', $item['pessoa']);
+}
+
 function test_us027_aguardando_com_cobranca_vencida_entra_na_fila(): void
 {
     $dir = diretorS3('us027@s3.saudeamericana.com.br');
