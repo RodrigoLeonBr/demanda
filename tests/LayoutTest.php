@@ -82,3 +82,15 @@ function test_l25_deleguei_e_recebi_avisam_sprint_4(): void
         contem('aria-current="page"', $r->corpo);
     }
 }
+
+function test_l25_captura_tela_cheia_com_registrar_fixo(): void
+{
+    $id = criarUsuario('cheia@l25.saudeamericana.com.br', 'diretor');
+    $html = htmlL25('/demandas/nova', $id);
+    contem('class="fechar"', $html);
+    contem('class="segmentado"', $html);
+    contem('class="barra-registrar"', $html);
+    igual(1, substr_count($html, 'A classificar'));
+    confere(!str_contains($html, 'Na triagem'), 'opção duplicada removida');
+    contem('class="opcao-linha"><input type="checkbox" name="restrita_diretor"', $html);
+}

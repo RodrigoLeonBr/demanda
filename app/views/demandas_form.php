@@ -4,6 +4,7 @@ $v = static fn (string $c): string => e((string) ($entrada[$c] ?? ''));
 $prazoStatus = (string) ($entrada['prazo_status'] ?? '');
 $confirmar = $duplicado ? 1 : 0;
 ?>
+<p class="captura-topo"><a class="fechar" href="/demandas" aria-label="Fechar a captura">✕</a></p>
 <h1>Capturar demanda</h1>
 <?php if ($erro !== ''): ?>
 <p class="alerta" role="alert"><?= e($erro) ?></p>
@@ -35,9 +36,11 @@ $confirmar = $duplicado ? 1 : 0;
 </div>
 <fieldset class="campo">
 <legend>Prazo</legend>
-<label class="opcao-linha"><input type="radio" name="prazo_status" value="definido"<?= $prazoStatus === 'definido' ? ' checked' : '' ?>> Data definida</label>
-<label class="opcao-linha"><input type="radio" name="prazo_status" value="sem_prazo"<?= $prazoStatus === 'sem_prazo' || $prazoStatus === '' ? ' checked' : '' ?>> Sem prazo</label>
-<label class="opcao-linha"><input type="radio" name="prazo_status" value="a_definir"<?= $prazoStatus === 'a_definir' ? ' checked' : '' ?>> A definir</label>
+<div class="segmentado">
+<label><input type="radio" name="prazo_status" value="definido"<?= $prazoStatus === 'definido' ? ' checked' : '' ?>> Data definida</label>
+<label><input type="radio" name="prazo_status" value="sem_prazo"<?= $prazoStatus === 'sem_prazo' || $prazoStatus === '' ? ' checked' : '' ?>> Sem prazo</label>
+<label><input type="radio" name="prazo_status" value="a_definir"<?= $prazoStatus === 'a_definir' ? ' checked' : '' ?>> A definir</label>
+</div>
 <div id="bloco-data-prazo" class="campo"<?= $prazoStatus !== 'definido' ? ' hidden' : '' ?>>
 <label for="prazo_data">Data do prazo</label>
 <input type="date" id="prazo_data" name="prazo_data" value="<?= $v('prazo_data') ?>">
@@ -65,9 +68,10 @@ $confirmar = $duplicado ? 1 : 0;
 <label for="bloco_id">Bloco</label>
 <select id="bloco_id" name="bloco_id">
 <?php if ($diretor): ?>
-<option value="">Na triagem</option>
+<option value="">A classificar (triagem)</option>
 <?php endif ?>
 <?php foreach ($blocos as $bloco): ?>
+<?php if ((string) $bloco['nome'] === 'A classificar') { continue; } ?>
 <option value="<?= (int) $bloco['id'] ?>"<?= (string) ($entrada['bloco_id'] ?? '') === (string) $bloco['id'] ? ' selected' : '' ?>><?= e((string) $bloco['nome']) ?></option>
 <?php endforeach ?>
 </select>
@@ -113,17 +117,17 @@ $confirmar = $duplicado ? 1 : 0;
 </div>
 <p><button type="button" class="botao-sec" disabled>Anexar arquivo</button> <span class="texto-sec">pdf, docx, xlsx, odt, jpg, png · 10 MB</span></p>
 <?php if ($diretor): ?>
-<div class="campo">
-<label class="opcao-linha"><input type="checkbox" name="restrita_diretor" value="1"<?= !empty($entrada['restrita_diretor']) ? ' checked' : '' ?>> Restrita ao Diretor</label>
-</div>
+<p><label class="opcao-linha"><input type="checkbox" name="restrita_diretor" value="1"<?= !empty($entrada['restrita_diretor']) ? ' checked' : '' ?>> Restrita ao Diretor</label></p>
 <?php endif ?>
 <p class="texto-sec">Não registre dados de pacientes nem de ouvidoria.</p>
 </div>
+<div class="barra-registrar">
 <p class="texto-sec">Pode ficar para a triagem. A demanda entra no status Entrada.</p>
 <?php if ($duplicado): ?>
 <button type="submit" class="botao">Confirmar e registrar</button>
 <?php else: ?>
 <button type="submit" id="btn-registrar" class="botao" disabled>Registrar demanda</button>
 <?php endif ?>
+</div>
 </form>
 <script src="/assets/js/captura.js" defer></script>
