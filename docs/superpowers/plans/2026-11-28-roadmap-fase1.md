@@ -10,7 +10,7 @@
 
 **Fontes:** PRD v1.0, `Backlog_Historias_Usuario_SCDA_v1.0.docx` (US-001..075), `docs/analise_telas.md`, CLAUDE.md (decisões do PO).
 
-**Onde estamos (29/11/2026):** Sprints 0 a 7 concluídas na branch `sprint-7` (Sprints 0–6 integradas em `main`). Registros em `docs/testes/` da sprint 1 à 7. Planos executados até `2026-11-29-sprint-7-integracao.md`. **Próximo passo:** plano da Sprint 8 — Ponte documental e acabamento (ainda não escrito; só o recorte abaixo).
+**Onde estamos (29/11/2026):** Sprints 0 a 7 integradas em `main`. Registros em `docs/testes/` da sprint 1 à 7. Planos executados até `2026-11-29-sprint-7-integracao.md`. **Próximo passo:** executar `2026-11-29-sprint-8-ponte.md` na branch `sprint-8`.
 
 **Telas:** o sistema visual é o `DESIGN.md` ("A Mesa de Despacho"). A skill Impeccable v4.12.0 (Cursor e Claude) critica e encaixa tela nova em modo Operate; não cria outro visual. Conferida em 29/11/2026. Como chamar: `AGENTS.md`. O quadro do que cada sprint entrega também está no `PRODUCT.md`.
 
