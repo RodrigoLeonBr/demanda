@@ -169,9 +169,9 @@ final class Demandas
         db()->prepare(
             'INSERT INTO demanda (
                 titulo, descricao, tipo_id, bloco_id, canal_origem, protocolo, referencia_origem,
-                solicitante_id, prazo_status, prazo_data, status, responsavel_id, criado_por,
+                solicitante_id, data_entrada, prazo_status, prazo_data, status, responsavel_id, criado_por,
                 proxima_acao, proxima_acao_data, esforco_estimado_min, restrita_diretor
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+            ) VALUES (?,?,?,?,?,?,?,?,CURDATE(),?,?,?,?,?,?,?,?,?)'
         )->execute([
             $titulo,
             $descricaoGravar,

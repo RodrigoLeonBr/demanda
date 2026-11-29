@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS demanda (
   protocolo VARCHAR(60) NULL DEFAULT NULL,
   referencia_origem VARCHAR(255) NULL DEFAULT NULL,
   solicitante_id BIGINT UNSIGNED NULL DEFAULT NULL,
-  data_entrada DATE NOT NULL DEFAULT (CURDATE()),
+  data_entrada DATE NOT NULL,
   prazo_data DATE NULL DEFAULT NULL,
   prazo_status ENUM('definido','sem_prazo','a_definir') NOT NULL DEFAULT 'a_definir',
   prioridade ENUM('baixa','normal','alta','critica') NOT NULL DEFAULT 'normal',
