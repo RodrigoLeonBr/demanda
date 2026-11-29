@@ -32,6 +32,7 @@ function test_l25_rotulos_centralizados(): void
     igual('bloco-0', Services\Blocos::classePaleta(null));
     igual('bloco-0', Services\Blocos::classePaleta(13));
     igual('Diretor', Services\Usuarios::ROTULOS_PAPEL['diretor']);
+    igual(array_keys(require RAIZ . '/app/config/status_demanda.php'), array_keys(Services\StatusDemanda::ROTULOS));
 }
 
 function test_l25_usuarios_ativos_para_selecao(): void

@@ -15,7 +15,6 @@ final class Usuarios
         return db()->query('SELECT id, nome FROM usuario WHERE ativo = 1 ORDER BY nome')->fetchAll(\PDO::FETCH_ASSOC);
     }
 
-
     /** @param array{nome?:string,email?:string,papel?:string,ativo?:int,matriz?:array<int,string>} $entrada */
     public static function criar(array $entrada, int $autorId, string $ip): int
     {
