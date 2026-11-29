@@ -1,6 +1,6 @@
 # Sprint 2 — registro de testes
 
-Saída de `docker exec scda-web php tests/run.php`: 83 teste(s), 0 falha(s) em 28/11/2026
+Saída de `docker exec scda-web php tests/run.php`: 85 teste(s), 0 falha(s) em 28/11/2026
 
 | História | Critério | Como verifiquei | Resultado | Data |
 |---|---|---|---|---|

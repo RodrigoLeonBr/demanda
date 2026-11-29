@@ -73,7 +73,7 @@
 
 ## Sprint 2 — Núcleo da demanda
 
-**Plano detalhado:** `2026-11-28-sprint-2-demanda.md`. **Status:** concluída em 28/11/2026. **Registro:** `docs/testes/sprint-2.md` (83 testes, 0 falhas).
+**Plano detalhado:** `2026-11-28-sprint-2-demanda.md`. **Status:** concluída em 28/11/2026. **Registro:** `docs/testes/sprint-2.md` (85 testes, 0 falhas).
 
 | | |
 |---|---|
