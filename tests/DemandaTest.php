@@ -184,3 +184,140 @@ function test_us045_esforco_maior_60_exige_proxima_acao(): void
     ], $diretor, '127.0.0.1');
     confere($ok['id'] !== null, 'até 60 não exige a ação');
 }
+
+function test_us015_salvar_sem_mudanca_nao_gera_movimentacao(): void
+{
+    $bloco = criarBloco('Parada');
+    $id = criarDemanda($bloco);
+    $antes = (int) db()->query('SELECT COUNT(*) FROM movimentacao')->fetchColumn();
+    $diretor = ['id' => criarUsuario('dir@parada.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    $st = db()->prepare('SELECT titulo, canal_origem, prazo_status FROM demanda WHERE id = ?');
+    $st->execute([$id]);
+    $atual = $st->fetch();
+    Services\Demandas::atualizar($id, [
+        'titulo' => $atual['titulo'],
+        'canal_origem' => $atual['canal_origem'],
+        'prazo_status' => $atual['prazo_status'],
+    ], $diretor, '127.0.0.1');
+    $depois = (int) db()->query('SELECT COUNT(*) FROM movimentacao')->fetchColumn();
+    igual($antes, $depois);
+}
+
+function test_us015_alteracao_gera_movimentacao_campo_antes_depois(): void
+{
+    $bloco = criarBloco('Muda');
+    $id = criarDemanda($bloco);
+    $diretor = ['id' => criarUsuario('dir@muda.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    Services\Demandas::atualizar($id, ['titulo' => 'Título novo'], $diretor, '127.0.0.1');
+    $st = db()->prepare("SELECT valor_anterior, valor_novo FROM movimentacao WHERE entidade = 'demanda' AND entidade_id = ? AND campo = 'titulo'");
+    $st->execute([$id]);
+    $linha = $st->fetch();
+    igual('Demanda teste', $linha['valor_anterior']);
+    igual('Título novo', $linha['valor_novo']);
+}
+
+function test_us017_aguardando_exige_motivo_pessoa_data(): void
+{
+    $bloco = criarBloco('Aguarda');
+    $id = criarDemanda($bloco);
+    db()->prepare("UPDATE demanda SET status = 'em_execucao', proxima_acao = 'Agir', proxima_acao_data = CURDATE() WHERE id = ?")
+        ->execute([$id]);
+    $diretor = ['id' => criarUsuario('dir@agu.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    $erro = '';
+    try {
+        Services\Demandas::atualizar($id, ['status' => 'aguardando_terceiros'], $diretor, '127.0.0.1');
+    } catch (InvalidArgumentException $e) {
+        $erro = $e->getMessage();
+    }
+    igual('Aguardando terceiros exige motivo, pessoa e data de cobrança.', $erro);
+}
+
+function test_us017_arquivada_exige_motivo(): void
+{
+    $bloco = criarBloco('Arquivo');
+    $id = criarDemanda($bloco);
+    $diretor = ['id' => criarUsuario('dir@arq.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    $erro = '';
+    try {
+        Services\Demandas::atualizar($id, ['status' => 'arquivada'], $diretor, '127.0.0.1');
+    } catch (InvalidArgumentException $e) {
+        $erro = $e->getMessage();
+    }
+    igual('Arquivar exige um motivo.', $erro);
+}
+
+function test_us019_execucao_sem_proxima_acao_rejeita(): void
+{
+    $bloco = criarBloco('Exec');
+    $id = criarDemanda($bloco);
+    db()->prepare("UPDATE demanda SET status = 'triagem' WHERE id = ?")->execute([$id]);
+    $diretor = ['id' => criarUsuario('dir@exe.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    $erro = '';
+    try {
+        Services\Demandas::atualizar($id, ['status' => 'em_execucao'], $diretor, '127.0.0.1');
+    } catch (InvalidArgumentException $e) {
+        $erro = $e->getMessage();
+    }
+    igual('Em execução exige a próxima ação e a data.', $erro);
+}
+
+function test_feito_definir_proximo_em_execucao(): void
+{
+    $bloco = criarBloco('Feito');
+    $id = criarDemanda($bloco);
+    db()->prepare("UPDATE demanda SET status = 'em_execucao', proxima_acao = 'Passo um', proxima_acao_data = CURDATE() WHERE id = ?")
+        ->execute([$id]);
+    $diretor = ['id' => criarUsuario('dir@feito.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    $erro = '';
+    try {
+        Services\Demandas::atualizar($id, [
+            'feito' => 1,
+            'proxima_acao' => 'Passo um',
+            'proxima_acao_data' => date('Y-m-d'),
+        ], $diretor, '127.0.0.1');
+    } catch (InvalidArgumentException $e) {
+        $erro = $e->getMessage();
+    }
+    igual('Defina o próximo passo, de até 30 min.', $erro);
+}
+
+function test_concluida_exige_evidencia_texto_ou_protocolo_saida(): void
+{
+    $bloco = criarBloco('Fim');
+    $id = criarDemanda($bloco);
+    db()->prepare("UPDATE demanda SET status = 'em_revisao' WHERE id = ?")->execute([$id]);
+    $diretor = ['id' => criarUsuario('dir@fim.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    $erro = '';
+    try {
+        Services\Demandas::atualizar($id, ['status' => 'concluida'], $diretor, '127.0.0.1');
+    } catch (InvalidArgumentException $e) {
+        $erro = $e->getMessage();
+    }
+    igual('Concluir exige um texto de evidência ou o protocolo e a data de saída.', $erro);
+    Services\Demandas::atualizar($id, [
+        'status' => 'concluida',
+        'evidencia_texto' => 'Resposta enviada.',
+    ], $diretor, '127.0.0.1');
+    $st = db()->prepare('SELECT status FROM demanda WHERE id = ?');
+    $st->execute([$id]);
+    igual('concluida', $st->fetchColumn());
+}
+
+function test_us022_restrita_some_para_servidor_lista_busca_url(): void
+{
+    $bloco = criarBloco('Restrita');
+    $id = criarDemanda($bloco);
+    db()->prepare('UPDATE demanda SET restrita_diretor = 1, protocolo = ? WHERE id = ?')
+        ->execute(['99.1/2026', $id]);
+    $uid = criarUsuario('srv@res.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uid, $bloco, 'edicao']);
+    $servidor = ['id' => $uid, 'papel' => 'servidor'];
+    $lista = Services\Demandas::listar($servidor, []);
+    $ids = array_map(static fn (array $linha): int => (int) $linha['id'], $lista);
+    confere(!in_array($id, $ids, true), 'lista');
+    $busca = Services\Demandas::buscar('9912026', $servidor);
+    $idsBusca = array_map(static fn (array $linha): int => (int) $linha['id'], $busca);
+    confere(!in_array($id, $idsBusca, true), 'busca');
+    igual(null, Services\Demandas::porId($id, $servidor, '127.0.0.1'));
+}

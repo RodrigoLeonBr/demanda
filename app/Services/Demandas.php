@@ -10,6 +10,12 @@ final class Demandas
     public const MSG_BLOCO = 'Escolha o bloco.';
     public const MSG_ESFORCO = 'Acima de 60 min, informe uma próxima ação de até 30 min.';
     public const MSG_DUPLICADO = 'Já existe uma demanda com este protocolo.';
+    public const MSG_TRANSICAO = 'Essa mudança de status não é permitida.';
+    public const MSG_AGUARDANDO = 'Aguardando terceiros exige motivo, pessoa e data de cobrança.';
+    public const MSG_ARQUIVAR = 'Arquivar exige um motivo.';
+    public const MSG_EXECUCAO = 'Em execução exige a próxima ação e a data.';
+    public const MSG_PROXIMO = 'Defina o próximo passo, de até 30 min.';
+    public const MSG_EVIDENCIA = 'Concluir exige um texto de evidência ou o protocolo e a data de saída.';
 
     /** @return list<string> */
     public static function codigosOrigem(): array
@@ -143,6 +149,373 @@ final class Demandas
         }
 
         return ['id' => $id, 'aviso' => $aviso];
+    }
+
+    /** @return array{aviso:?string} */
+    public static function atualizar(int $id, array $entrada, array $usuario, string $ip): array
+    {
+        $st = db()->prepare('SELECT * FROM demanda WHERE id = ?');
+        $st->execute([$id]);
+        $atual = $st->fetch(\PDO::FETCH_ASSOC);
+        if ($atual === false) {
+            throw new \InvalidArgumentException('Demanda não encontrada.');
+        }
+
+        if (!Acesso::podeEditar($usuario, (int) $atual['bloco_id'])) {
+            throw new \InvalidArgumentException('Sem permissão.');
+        }
+
+        $usuarioId = (int) $usuario['id'];
+        $papel = (string) ($usuario['papel'] ?? '');
+        $statusAtual = (string) $atual['status'];
+        $statusNovo = array_key_exists('status', $entrada) ? (string) $entrada['status'] : $statusAtual;
+
+        if ($statusNovo !== $statusAtual && !StatusDemanda::pode($statusAtual, $statusNovo)) {
+            throw new \InvalidArgumentException(self::MSG_TRANSICAO);
+        }
+
+        self::validarAtualizacao($entrada, $atual, $statusAtual, $statusNovo);
+
+        $updates = [];
+        $params = [];
+
+        if (array_key_exists('titulo', $entrada)) {
+            $titulo = trim((string) $entrada['titulo']);
+            if ($titulo !== (string) $atual['titulo']) {
+                $updates[] = 'titulo = ?';
+                $params[] = $titulo;
+                Auditoria::registrar('demanda', $id, 'titulo', (string) $atual['titulo'], $titulo, $usuarioId, $ip);
+            }
+        }
+
+        if (array_key_exists('descricao', $entrada)) {
+            $desc = trim((string) $entrada['descricao']);
+            $descGravar = $desc !== '' ? $desc : null;
+            $antes = $atual['descricao'] !== null ? (string) $atual['descricao'] : null;
+            if ($descGravar !== $antes && ($descGravar !== null || $antes !== null)) {
+                if ((string) ($descGravar ?? '') !== (string) ($antes ?? '')) {
+                    $updates[] = 'descricao = ?';
+                    $params[] = $descGravar;
+                    Auditoria::registrar('demanda', $id, 'descricao', $antes, $descGravar, $usuarioId, $ip);
+                }
+            }
+        }
+
+        if (array_key_exists('canal_origem', $entrada)) {
+            $canal = trim((string) $entrada['canal_origem']);
+            if (!self::origemValida($canal)) {
+                throw new \InvalidArgumentException(self::MSG_ORIGEM);
+            }
+            if ($canal !== (string) $atual['canal_origem']) {
+                $updates[] = 'canal_origem = ?';
+                $params[] = $canal;
+                Auditoria::registrar(
+                    'demanda',
+                    $id,
+                    'canal_origem',
+                    (string) $atual['canal_origem'],
+                    $canal,
+                    $usuarioId,
+                    $ip
+                );
+            }
+        }
+
+        foreach (['referencia_origem', 'protocolo'] as $campo) {
+            if (!array_key_exists($campo, $entrada)) {
+                continue;
+            }
+            $valor = trim((string) $entrada[$campo]);
+            $gravar = $valor !== '' ? $valor : null;
+            $antes = $atual[$campo] !== null ? (string) $atual[$campo] : null;
+            if ((string) ($gravar ?? '') !== (string) ($antes ?? '')) {
+                $updates[] = $campo . ' = ?';
+                $params[] = $gravar;
+                Auditoria::registrar('demanda', $id, $campo, $antes, $gravar, $usuarioId, $ip);
+            }
+        }
+
+        if (array_key_exists('bloco_id', $entrada)) {
+            $blocoId = (int) $entrada['bloco_id'];
+            if (!Acesso::podeEditar($usuario, $blocoId)) {
+                throw new \InvalidArgumentException('Sem permissão.');
+            }
+            if ($blocoId !== (int) $atual['bloco_id']) {
+                $updates[] = 'bloco_id = ?';
+                $params[] = $blocoId;
+                Auditoria::registrar(
+                    'demanda',
+                    $id,
+                    'bloco_id',
+                    (string) $atual['bloco_id'],
+                    (string) $blocoId,
+                    $usuarioId,
+                    $ip
+                );
+            }
+        }
+
+        if (array_key_exists('prazo_status', $entrada) || array_key_exists('prazo_data', $entrada)) {
+            $statusPrazo = array_key_exists('prazo_status', $entrada)
+                ? (string) $entrada['prazo_status']
+                : (string) $atual['prazo_status'];
+            $dataBruta = array_key_exists('prazo_data', $entrada)
+                ? ($entrada['prazo_data'] !== '' && $entrada['prazo_data'] !== null ? (string) $entrada['prazo_data'] : null)
+                : ($atual['prazo_data'] !== null ? (string) $atual['prazo_data'] : null);
+            $prazo = Prazo::resolver($statusPrazo, $dataBruta);
+            if ($prazo['status'] !== (string) $atual['prazo_status']) {
+                $updates[] = 'prazo_status = ?';
+                $params[] = $prazo['status'];
+                Auditoria::registrar(
+                    'demanda',
+                    $id,
+                    'prazo_status',
+                    (string) $atual['prazo_status'],
+                    $prazo['status'],
+                    $usuarioId,
+                    $ip
+                );
+            }
+            $dataAntes = $atual['prazo_data'] !== null ? (string) $atual['prazo_data'] : null;
+            $dataNova = $prazo['data'];
+            if ((string) ($dataNova ?? '') !== (string) ($dataAntes ?? '')) {
+                $updates[] = 'prazo_data = ?';
+                $params[] = $dataNova;
+                Auditoria::registrar('demanda', $id, 'prazo_data', $dataAntes, $dataNova, $usuarioId, $ip);
+            }
+        }
+
+        if ($statusNovo !== $statusAtual) {
+            $updates[] = 'status = ?';
+            $params[] = $statusNovo;
+            Auditoria::registrar('demanda', $id, 'status', $statusAtual, $statusNovo, $usuarioId, $ip);
+            if ($statusNovo === 'arquivada') {
+                $updates[] = 'arquivada_em = NOW()';
+            }
+            if ($statusNovo === 'concluida') {
+                $updates[] = 'concluida_em = NOW()';
+            }
+        }
+
+        foreach (['proxima_acao', 'motivo_status', 'evidencia_texto', 'evidencia_protocolo_saida'] as $campo) {
+            if (!array_key_exists($campo, $entrada)) {
+                continue;
+            }
+            $valor = trim((string) $entrada[$campo]);
+            $gravar = $valor !== '' ? $valor : null;
+            $antes = $atual[$campo] !== null ? (string) $atual[$campo] : null;
+            if ((string) ($gravar ?? '') !== (string) ($antes ?? '')) {
+                $updates[] = $campo . ' = ?';
+                $params[] = $gravar;
+                Auditoria::registrar('demanda', $id, $campo, $antes, $gravar, $usuarioId, $ip);
+            }
+        }
+
+        foreach (['proxima_acao_data', 'aguardando_cobrar_em', 'evidencia_data_saida'] as $campo) {
+            if (!array_key_exists($campo, $entrada)) {
+                continue;
+            }
+            $bruto = $entrada[$campo];
+            $gravar = ($bruto !== '' && $bruto !== null) ? (string) $bruto : null;
+            $antes = $atual[$campo] !== null ? (string) $atual[$campo] : null;
+            if ((string) ($gravar ?? '') !== (string) ($antes ?? '')) {
+                $updates[] = $campo . ' = ?';
+                $params[] = $gravar;
+                Auditoria::registrar('demanda', $id, $campo, $antes, $gravar, $usuarioId, $ip);
+            }
+        }
+
+        if (array_key_exists('esforco_estimado_min', $entrada)) {
+            $bruto = $entrada['esforco_estimado_min'];
+            $gravar = ($bruto !== '' && $bruto !== null) ? (int) $bruto : null;
+            $antes = $atual['esforco_estimado_min'] !== null ? (string) $atual['esforco_estimado_min'] : null;
+            $depois = $gravar !== null ? (string) $gravar : null;
+            if ($depois !== $antes) {
+                $updates[] = 'esforco_estimado_min = ?';
+                $params[] = $gravar;
+                Auditoria::registrar('demanda', $id, 'esforco_estimado_min', $antes, $depois, $usuarioId, $ip);
+            }
+        }
+
+        if (array_key_exists('restrita_diretor', $entrada) && $papel === 'diretor') {
+            $gravar = (int) $entrada['restrita_diretor'];
+            $antes = (int) $atual['restrita_diretor'];
+            if ($gravar !== $antes) {
+                $updates[] = 'restrita_diretor = ?';
+                $params[] = $gravar;
+                Auditoria::registrar(
+                    'demanda',
+                    $id,
+                    'restrita_diretor',
+                    (string) $antes,
+                    (string) $gravar,
+                    $usuarioId,
+                    $ip
+                );
+            }
+        }
+
+        if (array_key_exists('aguardando_pessoa_id', $entrada)) {
+            $bruto = $entrada['aguardando_pessoa_id'];
+            $gravar = ($bruto !== '' && $bruto !== null) ? (int) $bruto : null;
+            $antes = $atual['aguardando_pessoa_id'] !== null ? (string) $atual['aguardando_pessoa_id'] : null;
+            $depois = $gravar !== null ? (string) $gravar : null;
+            if ($depois !== $antes) {
+                $updates[] = 'aguardando_pessoa_id = ?';
+                $params[] = $gravar;
+                Auditoria::registrar('demanda', $id, 'aguardando_pessoa_id', $antes, $depois, $usuarioId, $ip);
+            }
+        }
+
+        if ($updates !== []) {
+            $updates[] = 'ultima_movimentacao_em = NOW()';
+            $params[] = $id;
+            db()->prepare('UPDATE demanda SET ' . implode(', ', $updates) . ' WHERE id = ?')->execute($params);
+        }
+
+        return ['aviso' => null];
+    }
+
+    /** @return list<array<string,mixed>> */
+    public static function listar(array $usuario, array $filtros): array
+    {
+        $papel = (string) ($usuario['papel'] ?? '');
+        if ($papel === 'diretor') {
+            return db()->query('SELECT * FROM demanda ORDER BY id')->fetchAll(\PDO::FETCH_ASSOC);
+        }
+
+        $visiveis = Acesso::blocosVisiveis($usuario);
+        if ($visiveis === []) {
+            return [];
+        }
+
+        $marcadores = implode(',', array_fill(0, count($visiveis), '?'));
+        $st = db()->prepare(
+            "SELECT * FROM demanda WHERE restrita_diretor = 0 AND bloco_id IN ($marcadores) ORDER BY id"
+        );
+        $st->execute($visiveis);
+
+        return $st->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    /** @return ?array<string,mixed> */
+    public static function porId(int $id, array $usuario, string $ip): ?array
+    {
+        $st = db()->prepare('SELECT * FROM demanda WHERE id = ?');
+        $st->execute([$id]);
+        $linha = $st->fetch(\PDO::FETCH_ASSOC);
+        if ($linha === false) {
+            return null;
+        }
+
+        if (!Acesso::podeVerBloco($usuario, (int) $linha['bloco_id'])) {
+            return null;
+        }
+
+        if ((int) $linha['restrita_diretor'] === 1 && ($usuario['papel'] ?? '') !== 'diretor') {
+            Acesso::registrarNegado((int) $usuario['id'], '/demandas/' . $id, $ip);
+
+            return null;
+        }
+
+        return $linha;
+    }
+
+    private static function validarAtualizacao(
+        array $entrada,
+        array $atual,
+        string $statusAtual,
+        string $statusNovo,
+    ): void {
+        if ($statusNovo === 'em_execucao' || ($statusNovo === $statusAtual && $statusAtual === 'em_execucao')) {
+            $proxima = array_key_exists('proxima_acao', $entrada)
+                ? trim((string) $entrada['proxima_acao'])
+                : trim((string) ($atual['proxima_acao'] ?? ''));
+            $data = array_key_exists('proxima_acao_data', $entrada)
+                ? trim((string) ($entrada['proxima_acao_data'] ?? ''))
+                : trim((string) ($atual['proxima_acao_data'] ?? ''));
+            if ($proxima === '' || $data === '') {
+                throw new \InvalidArgumentException(self::MSG_EXECUCAO);
+            }
+        }
+
+        if (($entrada['feito'] ?? 0) == 1 && $statusNovo === 'em_execucao') {
+            $novaProxima = array_key_exists('proxima_acao', $entrada)
+                ? trim((string) $entrada['proxima_acao'])
+                : trim((string) ($atual['proxima_acao'] ?? ''));
+            $antigaProxima = trim((string) ($atual['proxima_acao'] ?? ''));
+            if ($novaProxima === '' || $novaProxima === $antigaProxima) {
+                throw new \InvalidArgumentException(self::MSG_PROXIMO);
+            }
+        }
+
+        if ($statusNovo !== $statusAtual && $statusNovo === 'aguardando_terceiros') {
+            $motivo = trim((string) (
+                array_key_exists('motivo_status', $entrada) ? $entrada['motivo_status'] : ($atual['motivo_status'] ?? '')
+            ));
+            $pessoaId = array_key_exists('aguardando_pessoa_id', $entrada)
+                ? $entrada['aguardando_pessoa_id']
+                : $atual['aguardando_pessoa_id'];
+            $cobrar = array_key_exists('aguardando_cobrar_em', $entrada)
+                ? $entrada['aguardando_cobrar_em']
+                : $atual['aguardando_cobrar_em'];
+            if ($motivo === '' || $pessoaId === null || $pessoaId === '' || !$cobrar || !self::dataIso($cobrar)) {
+                throw new \InvalidArgumentException(self::MSG_AGUARDANDO);
+            }
+            $st = db()->prepare('SELECT 1 FROM pessoa_orgao WHERE id = ?');
+            $st->execute([(int) $pessoaId]);
+            if ($st->fetchColumn() === false) {
+                throw new \InvalidArgumentException(self::MSG_AGUARDANDO);
+            }
+        }
+
+        if ($statusNovo !== $statusAtual && $statusNovo === 'arquivada') {
+            $motivo = trim((string) (
+                array_key_exists('motivo_status', $entrada) ? $entrada['motivo_status'] : ($atual['motivo_status'] ?? '')
+            ));
+            if ($motivo === '') {
+                throw new \InvalidArgumentException(self::MSG_ARQUIVAR);
+            }
+        }
+
+        if ($statusNovo !== $statusAtual && $statusNovo === 'concluida') {
+            $evTexto = trim((string) (
+                array_key_exists('evidencia_texto', $entrada) ? $entrada['evidencia_texto'] : ($atual['evidencia_texto'] ?? '')
+            ));
+            $evProto = trim((string) (
+                array_key_exists('evidencia_protocolo_saida', $entrada)
+                    ? $entrada['evidencia_protocolo_saida']
+                    : ($atual['evidencia_protocolo_saida'] ?? '')
+            ));
+            $evData = array_key_exists('evidencia_data_saida', $entrada)
+                ? $entrada['evidencia_data_saida']
+                : $atual['evidencia_data_saida'];
+            if ($evTexto === '' && ($evProto === '' || !$evData)) {
+                throw new \InvalidArgumentException(self::MSG_EVIDENCIA);
+            }
+        }
+
+        $esforco = array_key_exists('esforco_estimado_min', $entrada)
+            ? $entrada['esforco_estimado_min']
+            : $atual['esforco_estimado_min'];
+        if ($esforco !== null && $esforco !== '' && (int) $esforco > 60) {
+            $proxima = array_key_exists('proxima_acao', $entrada)
+                ? trim((string) $entrada['proxima_acao'])
+                : trim((string) ($atual['proxima_acao'] ?? ''));
+            if ($proxima === '') {
+                throw new \InvalidArgumentException(self::MSG_ESFORCO);
+            }
+        }
+    }
+
+    private static function dataIso(mixed $valor): bool
+    {
+        if ($valor === null || $valor === '') {
+            return false;
+        }
+        $dt = \DateTime::createFromFormat('Y-m-d', (string) $valor);
+
+        return $dt !== false && $dt->format('Y-m-d') === (string) $valor;
     }
 
     private static function resolverBloco(array $entrada, array $usuario): int
