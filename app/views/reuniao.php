@@ -11,6 +11,9 @@ $dataBr = static function (string $dataHora): string {
 <p class="migalha"><a href="/reunioes">Reuniões</a> <span aria-hidden="true">›</span> <?= e($ata['titulo']) ?></p>
 <p class="texto-sec">Modo reunião</p>
 <h1><?= e($ata['titulo']) ?></h1>
+<?php if (!$agendada): ?>
+<p class="texto-sec"><?= ($ata['status'] ?? '') === 'realizada' ? 'Reunião realizada.' : 'Reunião cancelada.' ?></p>
+<?php endif ?>
 <p class="item-meta"><?= e($dataBr((string) $ata['data_hora'])) ?></p>
 <?php if ($erro !== ''): ?>
 <p class="alerta" role="alert"><?= e($erro) ?></p>
