@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado atual
 
-Fase 1 aprovada em 27/11/2026. Sprints 0, 1 e 2 concluídas e integradas em `main` em 28/11/2026. A Sprint 1 entregou login, sessão, CSRF, redefinição de senha, permissão por bloco, cadastros e o hub de administração (`docs/testes/sprint-1.md`, 56 testes, 0 falhas). A Sprint 2 entregou captura, detalhe, lista, transições de status, subtarefas, rascunho local e movimentação (`docs/testes/sprint-2.md`, 85 testes, 0 falhas).
+Fase 1 aprovada em 27/11/2026. Sprints 0, 1, 2 e 2.5 concluídas e integradas em `main` (28–29/11/2026). A Sprint 1 entregou login, sessão, CSRF, redefinição de senha, permissão por bloco, cadastros e o hub de administração (`docs/testes/sprint-1.md`, 56 testes, 0 falhas). A Sprint 2 entregou captura, detalhe, lista, transições de status, subtarefas, rascunho local e movimentação (`docs/testes/sprint-2.md`, 85 testes, 0 falhas). A Sprint 2.5 corrigiu o layout das telas existentes a partir da crítica impeccable (`docs/testes/sprint-2-5.md`, 108 testes, 0 falhas) e deixou como base `.tabela-cartoes`, `.segmentado`, `.botao-perigo`, `.chips`, `.topo`, `confirmar.js`, `Prazo::rotulo/classe` e `Demandas::cabecalho/valorLegivel`.
 
-**Próximo passo:** executar `docs/superpowers/plans/2026-11-28-sprint-2-5-layout.md` (Sprint 2.5 — layout das telas existentes, P0 + P1 da crítica impeccable de 28/11/2026, nota 14/40; decisão do PO). Depois, elaborar o plano da Sprint 3 — Prazo e leitura diária — (ainda inexistente; ver roadmap). Não implementar fora do plano da sprint ativa. Nenhuma pendência trava as Sprints 3–4 no ambiente local. `main` está à frente de `origin/main`; o remoto de `main` não foi atualizado. `origin/sprint-2` conserva a branch já integrada.
+**Próximo passo:** executar `docs/superpowers/plans/2026-11-28-sprint-3-prazo.md` (Sprint 3 — Prazo e leitura diária; respostas do PO na seção "Perguntas ao PO"). `Services\Semaforo::nivel()` substitui `Prazo::classe()`. Não implementar fora do plano da sprint ativa. Nenhuma pendência trava as Sprints 3–4 no ambiente local.
 
 Documentos de especificação:
 

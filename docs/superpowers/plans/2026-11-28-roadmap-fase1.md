@@ -10,7 +10,7 @@
 
 **Fontes:** PRD v1.0, `Backlog_Historias_Usuario_SCDA_v1.0.docx` (US-001..075), `docs/analise_telas.md`, CLAUDE.md (decisões do PO).
 
-**Onde estamos (28/11/2026):** Sprints 0, 1 e 2 concluídas e integradas em `main`. Sprint 1: `docs/testes/sprint-1.md` (56 testes, 0 falhas). Sprint 2: `docs/testes/sprint-2.md` (85 testes, 0 falhas). Próximo passo: executar a Sprint 2.5 — Layout (`2026-11-28-sprint-2-5-layout.md`), que corrige os P0 e P1 da crítica impeccable das telas atuais (14/40), começando pelo celular. Depois, elaborar o plano da Sprint 3 — Prazo e leitura diária. Não implementar semáforo nem Painel do Dia antes desse plano. `main` está à frente de `origin/main`.
+**Onde estamos (29/11/2026):** Sprints 0, 1, 2 e 2.5 concluídas e integradas em `main`. Sprint 1: `docs/testes/sprint-1.md` (56 testes). Sprint 2: `docs/testes/sprint-2.md` (85 testes). Sprint 2.5 — Layout: `docs/testes/sprint-2-5.md` (108 testes, 0 falhas). Próximo passo: executar a Sprint 3 — Prazo e leitura diária (`2026-11-28-sprint-3-prazo.md`), com as respostas do PO já registradas no plano.
 
 ---
 
@@ -108,7 +108,7 @@
 | Corrige | Registrar coberto pela barra a 360 px; FAB sobre as abas; detalhe sem dados da demanda; lista sem estilo; Excluir sem confirmação; radio/checkbox esticados; tabelas estourando a 360 px; Deleguei/Recebi em 404 |
 | Peças novas | `Prazo::rotulo/classe`, `Demandas::cabecalho/valorLegivel`, constantes de rótulo; CSS `.tabela-cartoes`, `.segmentado`, `.botao-perigo`, `.chips`, `.topo`; `confirmar.js` |
 | Fora | Semáforo com nível (S3), duas colunas no desktop, login institucional, origem em chips, botões de transição |
-| Registro | `docs/testes/sprint-2-5.md` |
+| Registro | `docs/testes/sprint-2-5.md` (108 testes, 0 falhas; concluída em 29/11/2026) |
 
 Na Sprint 3, `Services\Semaforo::nivel()` substitui `Prazo::classe()` nos selos de prazo da lista e do detalhe.
 
