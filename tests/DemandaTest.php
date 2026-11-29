@@ -604,3 +604,42 @@ function test_us042_visao_salva_reaplica(): void
     $st->execute([$uidConsulta]);
     igual(0, (int) $st->fetchColumn(), 'consulta sem linha em visao_salva');
 }
+
+function test_us044_csv_igual_a_lista_e_utf8(): void
+{
+    $bloco = criarBloco('CSV US-044');
+    $uid = criarUsuario('srv@csv-us044.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uid, $bloco, 'edicao']);
+    $srv = ['id' => $uid, 'papel' => 'servidor'];
+
+    $id = criarDemanda($bloco, null, 'entrada');
+    db()->prepare('UPDATE demanda SET titulo = ?, protocolo = ? WHERE id = ?')
+        ->execute(['Ação da ponte', '12.345/2026', $id]);
+
+    $csv = Services\Demandas::csv($srv, []);
+
+    confere(str_starts_with($csv, "\xEF\xBB\xBF"), 'BOM UTF-8');
+    $corpo = substr($csv, 3);
+    confere(str_contains($corpo, "Título;Protocolo;Bloco;Status;Prazo;Responsável"), 'cabeçalho');
+    confere(str_contains($corpo, 'Ação da ponte'), 'título com acentos');
+
+    $st = db()->prepare('SELECT prazo_status, prazo_data FROM demanda WHERE id = ?');
+    $st->execute([$id]);
+    $row = $st->fetch(\PDO::FETCH_ASSOC);
+    $rotuloPrazo = Services\Prazo::rotulo((string) $row['prazo_status'], $row['prazo_data'] !== null ? (string) $row['prazo_data'] : null);
+    confere(str_contains($corpo, $rotuloPrazo), 'rótulo de prazo');
+
+    $linhasCsv = preg_split('/\r\n|\r|\n/', $corpo);
+    if ($linhasCsv !== [] && end($linhasCsv) === '') {
+        array_pop($linhasCsv);
+    }
+    $numDados = count($linhasCsv) - 1;
+    confere($numDados === count(Services\Demandas::listar($srv, [])), 'mesma quantidade de linhas');
+
+    $resp = roteadorL25()->despachar(
+        new Http\Requisicao('GET', '/demandas.csv', [], [], [], sessaoDe($uid))
+    );
+    confere($resp->status === 200, 'HTTP 200');
+    confere(str_contains($resp->corpo, 'Ação da ponte'), 'corpo HTTP com título');
+}

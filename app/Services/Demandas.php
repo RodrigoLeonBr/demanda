@@ -582,6 +582,49 @@ final class Demandas
         return $linhas;
     }
 
+    public static function csv(array $usuario, array $filtros): string
+    {
+        $linhas = self::listar($usuario, $filtros);
+
+        $st = db()->query('SELECT id, nome FROM bloco');
+        $blocos = [];
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $b) {
+            $blocos[(int) $b['id']] = (string) $b['nome'];
+        }
+
+        $saida = "\xEF\xBB\xBF";
+        $saida .= 'Título;Protocolo;Bloco;Status;Prazo;Responsável' . "\n";
+
+        foreach ($linhas as $linha) {
+            $protocolo = (string) ($linha['protocolo'] ?? '');
+            if ($protocolo === '') {
+                $protocolo = (string) ($linha['referencia_origem'] ?? '');
+            }
+            $prazoData = $linha['prazo_data'] !== null ? (string) $linha['prazo_data'] : null;
+            $statusChave = (string) $linha['status'];
+            $campos = [
+                (string) $linha['titulo'],
+                $protocolo,
+                $blocos[(int) $linha['bloco_id']] ?? '',
+                StatusDemanda::ROTULOS[$statusChave] ?? $statusChave,
+                Prazo::rotulo((string) $linha['prazo_status'], $prazoData),
+                (string) ($linha['responsavel_nome'] ?? ''),
+            ];
+            $saida .= implode(';', array_map(self::campoCsv(...), $campos)) . "\n";
+        }
+
+        return $saida;
+    }
+
+    private static function campoCsv(string $valor): string
+    {
+        if (str_contains($valor, ';') || str_contains($valor, '"') || str_contains($valor, "\n") || str_contains($valor, "\r")) {
+            return '"' . str_replace('"', '""', $valor) . '"';
+        }
+
+        return $valor;
+    }
+
     /**
      * Textos prontos do topo do detalhe.
      * @return array{bloco:string,bloco_classe:string,origem:string,referencia:string,solicitante:string,responsavel:string,prazo:string,prazo_classe:string,parada:string,parada_classe:string}

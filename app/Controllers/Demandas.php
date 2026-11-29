@@ -30,6 +30,28 @@ final class Demandas
         return $this->renderLista($req);
     }
 
+    public function csv(Requisicao $req): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $filtros = [];
+        $aba = (string) ($req->query['aba'] ?? '');
+        if ($aba !== '') {
+            $filtros['aba'] = $aba;
+        }
+        $q = trim((string) ($req->query['q'] ?? ''));
+        if ($q !== '') {
+            $filtros['q'] = $q;
+        }
+
+        $csv = DemandasService::csv($usuario, $filtros);
+
+        return new Resposta(200, $csv, ['Content-Type' => 'text/csv; charset=utf-8']);
+    }
+
     private function renderLista(Requisicao $req): Resposta
     {
         $usuario = Auth::usuarioAtual($req->sessao);
