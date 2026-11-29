@@ -81,4 +81,15 @@ final class Semaforo
 
         return ['nivel' => $nivel, 'dias' => $dias, 'marca' => $marca, 'rotulo' => $rotulo, 'classe' => 'sem-' . $nivel];
     }
+
+    public static function parada(int $dias): string
+    {
+        return $dias <= 0 ? 'movimentada hoje' : self::emDias($dias) . ' sem movimentação';
+    }
+
+    public static function travada(string $status, int $diasParada, int $limite): bool
+    {
+        // ponytail: "mais de N dias", como o mockup e a US-040. Se o PO escolher a US-047 literal, troque > por >= (Perguntas ao PO, item 3).
+        return in_array($status, self::TRAVAVEIS, true) && $diasParada > $limite;
+    }
 }
