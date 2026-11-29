@@ -1,13 +1,15 @@
 ﻿<?php
-/** @var string $csrf @var string $erro @var array<string,mixed> $entrada */
+/** @var string $csrf @var string $erro @var array<string,mixed> $entrada @var int|null $reuniao_id */
 $v = static fn (string $c): string => e((string) ($entrada[$c] ?? ''));
+$editando = isset($reuniao_id) && $reuniao_id !== null;
+$acao = $editando ? BASE . '/reunioes/' . (int) $reuniao_id : BASE . '/reunioes';
 ?>
-<p class="migalha"><a href="<?= BASE ?>/reunioes">Reuniões</a> <span aria-hidden="true">›</span> Nova</p>
-<h1>Nova reunião</h1>
+<p class="migalha"><a href="<?= BASE ?>/reunioes">Reuniões</a> <span aria-hidden="true">›</span> <?= $editando ? e((string) ($entrada['titulo'] ?? 'Editar')) : 'Nova' ?></p>
+<h1><?= $editando ? 'Editar reunião' : 'Nova reunião' ?></h1>
 <?php if ($erro !== ''): ?>
 <p class="alerta" role="alert"><?= e($erro) ?></p>
 <?php endif ?>
-<form method="post" action="<?= BASE ?>/reunioes" class="form-detalhe">
+<form method="post" action="<?= $acao ?>" class="form-detalhe">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="titulo">Título</label>
@@ -34,5 +36,8 @@ $v = static fn (string $c): string => e((string) ($entrada[$c] ?? ''));
 <option value="ambos"<?= ($entrada['calendario_destino'] ?? '') === 'ambos' ? ' selected' : '' ?>>Ambos</option>
 </select>
 </div>
-<button type="submit" class="botao">Agendar</button>
+<div class="botoes">
+<button type="submit" class="botao"><?= $editando ? 'Salvar alterações' : 'Agendar' ?></button>
+<a href="<?= $editando ? BASE . '/reunioes/' . (int) $reuniao_id : BASE . '/reunioes' ?>" class="botao-sec">Cancelar</a>
+</div>
 </form>

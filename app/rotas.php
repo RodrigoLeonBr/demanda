@@ -32,6 +32,8 @@ return [
     'GET /reunioes/nova' => [Controllers\Reunioes::class, 'nova', ['papel' => ['diretor', 'servidor']]],
     'POST /reunioes' => [Controllers\Reunioes::class, 'criar', ['papel' => ['diretor', 'servidor']]],
     'GET /reunioes/{id}' => [Controllers\Reunioes::class, 'ver', ['papel' => ['diretor', 'servidor', 'consulta']]],
+    'GET /reunioes/{id}/editar' => [Controllers\Reunioes::class, 'editar', ['papel' => ['diretor', 'servidor']]],
+    'POST /reunioes/{id}' => [Controllers\Reunioes::class, 'atualizar', ['papel' => ['diretor', 'servidor']]],
     'POST /reunioes/{id}/decisoes' => [Controllers\Reunioes::class, 'adicionarDecisao', ['papel' => ['diretor', 'servidor']]],
     'POST /reunioes/{id}/itens/{item}/converter' => [Controllers\Reunioes::class, 'converterItem', ['papel' => ['diretor', 'servidor']]],
     'POST /reunioes/{id}/itens/{item}/descartar' => [Controllers\Reunioes::class, 'descartarItem', ['papel' => ['diretor', 'servidor']]],

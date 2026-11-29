@@ -14,7 +14,13 @@ $dataBr = static function (string $dataHora): string {
 <?php if (!$agendada): ?>
 <p class="texto-sec"><?= ($ata['status'] ?? '') === 'realizada' ? 'Reunião realizada.' : 'Reunião cancelada.' ?></p>
 <?php endif ?>
-<p class="item-meta"><?= e($dataBr((string) $ata['data_hora'])) ?></p>
+<p class="item-meta"><?= e($dataBr((string) $ata['data_hora'])) ?><?= ($ata['local'] ?? '') !== '' ? ' · ' . e((string) $ata['local']) : '' ?></p>
+<?php if (($ata['pauta'] ?? '') !== ''): ?>
+<p class="painel-nota"><?= nl2br(e((string) $ata['pauta'])) ?></p>
+<?php endif ?>
+<?php if ($pode_gravar && $agendada): ?>
+<p><a href="<?= BASE ?>/reunioes/<?= $idReuniao ?>/editar" class="botao-sec">Editar dados</a></p>
+<?php endif ?>
 <?php if ($erro !== ''): ?>
 <p class="alerta" role="alert"><?= e($erro) ?></p>
 <?php endif ?>

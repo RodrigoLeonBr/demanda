@@ -121,7 +121,7 @@ final class Reunioes
     public static function ata(int $reuniaoId, array $usuario): array
     {
         $stReuniao = db()->prepare(
-            'SELECT id, titulo, data_hora, status, bloco_id FROM reuniao WHERE id = ?'
+            'SELECT id, titulo, data_hora, local, pauta, calendario_destino, status, bloco_id FROM reuniao WHERE id = ?'
         );
         $stReuniao->execute([$reuniaoId]);
         $reuniao = $stReuniao->fetch(\PDO::FETCH_ASSOC);
@@ -174,9 +174,51 @@ final class Reunioes
             'id' => (int) $reuniao['id'],
             'titulo' => (string) $reuniao['titulo'],
             'data_hora' => (string) $reuniao['data_hora'],
+            'local' => (string) ($reuniao['local'] ?? ''),
+            'pauta' => (string) ($reuniao['pauta'] ?? ''),
+            'calendario_destino' => (string) ($reuniao['calendario_destino'] ?? 'nenhum'),
             'status' => (string) $reuniao['status'],
             'itens' => $itens,
         ];
+    }
+
+    public static function atualizar(int $reuniaoId, array $entrada, array $usuario): void
+    {
+        if (($usuario['papel'] ?? '') === 'consulta') {
+            throw new \RuntimeException('Sem permissão para editar reunião.');
+        }
+
+        $reuniao = self::reuniaoPorId($reuniaoId);
+        if ($reuniao === null || !self::visivel($reuniao, $usuario)) {
+            throw new \RuntimeException('Reunião não encontrada.');
+        }
+        if ((string) ($reuniao['status'] ?? '') !== 'agendada') {
+            throw new \RuntimeException('Só é possível editar reuniões agendadas.');
+        }
+
+        $titulo = trim((string) ($entrada['titulo'] ?? ''));
+        if ($titulo === '' || strlen($titulo) > 200) {
+            throw new \InvalidArgumentException(self::MSG_TITULO);
+        }
+
+        $dataHora = self::normalizarDataHora((string) ($entrada['data_hora'] ?? ''));
+        if ($dataHora === null) {
+            throw new \InvalidArgumentException(self::MSG_DATA);
+        }
+
+        $calendario = (string) ($entrada['calendario_destino'] ?? '');
+        if (!in_array($calendario, self::CALENDARIOS, true)) {
+            $calendario = 'nenhum';
+        }
+
+        $local = trim((string) ($entrada['local'] ?? ''));
+        $local = $local !== '' ? $local : null;
+        $pauta = trim((string) ($entrada['pauta'] ?? ''));
+        $pauta = $pauta !== '' ? $pauta : null;
+
+        db()->prepare(
+            'UPDATE reuniao SET titulo = ?, data_hora = ?, local = ?, pauta = ?, calendario_destino = ?, atualizado_em = NOW() WHERE id = ?'
+        )->execute([$titulo, $dataHora, $local, $pauta, $calendario, $reuniaoId]);
     }
 
     public static function converter(int $itemId, array $entrada, array $usuario, string $ip): int

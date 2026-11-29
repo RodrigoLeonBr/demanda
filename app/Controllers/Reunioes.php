@@ -68,6 +68,66 @@ final class Reunioes
         return Resposta::redirecionar('/reunioes/' . $id);
     }
 
+    public function editar(Requisicao $req, int $id): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        try {
+            $ata = ReunioesService::ata($id, $usuario);
+        } catch (\RuntimeException) {
+            return Resposta::html(View::pagina('erros/404', 'Página não encontrada'), 404);
+        }
+
+        if ($ata['status'] !== 'agendada') {
+            return Resposta::redirecionar('/reunioes/' . $id . '?erro=' . rawurlencode('Só é possível editar reuniões agendadas.'));
+        }
+
+        $csrf = $req->sessao !== null ? Csrf::emitir($req->sessao) : '';
+        $dtLocal = '';
+        if ($ata['data_hora'] !== '') {
+            $dt = \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $ata['data_hora']);
+            if ($dt !== false) {
+                $dtLocal = $dt->format('Y-m-d\TH:i');
+            }
+        }
+
+        return Resposta::html(View::pagina('reunioes_form', 'Editar reunião', [
+            'csrf' => $csrf,
+            'erro' => (string) ($req->query['erro'] ?? ''),
+            'reuniao_id' => $id,
+            'entrada' => [
+                'titulo' => $ata['titulo'],
+                'data_hora' => $dtLocal,
+                'local' => $ata['local'],
+                'pauta' => $ata['pauta'],
+                'calendario_destino' => $ata['calendario_destino'],
+            ],
+            'usuario' => $usuario,
+            'sessao' => $req->sessao,
+        ], 'reunioes'));
+    }
+
+    public function atualizar(Requisicao $req, int $id): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        try {
+            ReunioesService::atualizar($id, $req->corpo, $usuario);
+        } catch (\InvalidArgumentException $e) {
+            return Resposta::redirecionar('/reunioes/' . $id . '/editar?erro=' . rawurlencode($e->getMessage()));
+        } catch (\RuntimeException $e) {
+            return Resposta::redirecionar('/reunioes/' . $id . '/editar?erro=' . rawurlencode($e->getMessage()));
+        }
+
+        return Resposta::redirecionar('/reunioes/' . $id);
+    }
+
     public function ver(Requisicao $req, int $id): Resposta
     {
         $usuario = Auth::usuarioAtual($req->sessao);
