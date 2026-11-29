@@ -12,7 +12,7 @@ final class Guarda
     /** @param array<string, mixed> $regra */
     public static function autorizar(Requisicao $req, array $regra, array $parametros): ?Resposta
     {
-        if ($req->metodo === 'POST' && !Csrf::confere($req->sessao, $req->corpo)) {
+        if (!($regra['api'] ?? false) && $req->metodo === 'POST' && !Csrf::confere($req->sessao, $req->corpo)) {
             error_log('csrf recusado em ' . $req->caminho);
 
             return Resposta::html('Token inválido', 403);

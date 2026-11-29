@@ -65,4 +65,5 @@ return [
     'POST /pessoas' => [Controllers\Pessoas::class, 'criar', ['papel' => ['diretor']]],
     'GET /pessoas/{id}' => [Controllers\Pessoas::class, 'ver', ['papel' => ['diretor']]],
     'POST /pessoas/{id}' => [Controllers\Pessoas::class, 'salvar', ['papel' => ['diretor']]],
+    'POST /api/v1/documentos/importar' => [Controllers\Importacao::class, 'importar', ['publico' => true, 'api' => true]],
 ];
