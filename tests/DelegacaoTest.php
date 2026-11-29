@@ -47,3 +47,50 @@ function test_us030_vencida_no_topo(): void
     igual($emDia, (int) $lista['em_dia'][0]['id']);
     igual([], $lista['devolvidas']);
 }
+
+function test_us031_recebi_so_do_usuario(): void
+{
+    $dirId = criarUsuario('us031dir@s4.saudeamericana.com.br', 'diretor');
+    $dir = ['id' => $dirId, 'papel' => 'diretor'];
+    $a = ['id' => criarUsuario('us031a@s4.saudeamericana.com.br'), 'papel' => 'servidor'];
+    $b = ['id' => criarUsuario('us031b@s4.saudeamericana.com.br'), 'papel' => 'servidor'];
+    $bloco = criarBloco('US031');
+    $prazo = (new DateTimeImmutable('today', new DateTimeZone('America/Sao_Paulo')))->modify('+3 days')->format('Y-m-d');
+    Services\Delegacoes::criar(criarDemanda($bloco), ['para_usuario_id' => $a['id'], 'prazo_retorno' => $prazo], $dir, '127.0.0.1');
+    Services\Delegacoes::criar(criarDemanda($bloco), ['para_usuario_id' => $b['id'], 'prazo_retorno' => $prazo], $dir, '127.0.0.1');
+    $recebiA = Services\Delegacoes::listarRecebi($a);
+    igual(1, count($recebiA));
+    igual($a['id'], (int) (db()->query('SELECT para_usuario_id FROM delegacao WHERE id = ' . (int) $recebiA[0]['id'])->fetchColumn()));
+    igual(1, count(Services\Delegacoes::listarRecebi($b)));
+    igual(0, count(Services\Delegacoes::listarRecebi($dir)));
+}
+
+function test_us031_responder_devolve(): void
+{
+    $dir = ['id' => criarUsuario('us031rdir@s4.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    $para = ['id' => criarUsuario('us031rpara@s4.saudeamericana.com.br'), 'papel' => 'servidor'];
+    $outro = ['id' => criarUsuario('us031routro@s4.saudeamericana.com.br'), 'papel' => 'servidor'];
+    $prazo = (new DateTimeImmutable('today', new DateTimeZone('America/Sao_Paulo')))->modify('+4 days')->format('Y-m-d');
+    $id = Services\Delegacoes::criar(criarDemanda(criarBloco('US031r')), ['para_usuario_id' => $para['id'], 'prazo_retorno' => $prazo], $dir, '127.0.0.1');
+    $bloqueado = false;
+    try {
+        Services\Delegacoes::responder($id, 'não sou eu', $outro, '127.0.0.1');
+    } catch (RuntimeException) {
+        $bloqueado = true;
+    }
+    confere($bloqueado, 'outro usuário não responde');
+    $vazio = false;
+    try {
+        Services\Delegacoes::responder($id, '   ', $para, '127.0.0.1');
+    } catch (InvalidArgumentException $e) {
+        $vazio = $e->getMessage() === Services\Delegacoes::MSG_RESPOSTA;
+    }
+    confere($vazio, 'resposta vazia rejeita');
+    Services\Delegacoes::responder($id, '  Pronto, segue o ofício.  ', $para, '127.0.0.1');
+    $st = db()->prepare('SELECT status_cobranca, resposta FROM delegacao WHERE id = ?');
+    $st->execute([$id]);
+    $row = $st->fetch(PDO::FETCH_ASSOC);
+    igual('devolvida', $row['status_cobranca']);
+    igual('Pronto, segue o ofício.', $row['resposta']);
+    igual(0, count(Services\Delegacoes::listarRecebi($para)));
+}

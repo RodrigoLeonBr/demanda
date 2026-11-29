@@ -7,6 +7,7 @@ final class Delegacoes
 {
     public const MSG_PRAZO = 'Informe o prazo de retorno.';
     public const MSG_RESPONSAVEL = 'Escolha quem recebe a delegação.';
+    public const MSG_RESPOSTA = 'Escreva a resposta.';
 
     public static function criar(int $demandaId, array $entrada, array $usuario, string $ip): int
     {
@@ -50,6 +51,18 @@ final class Delegacoes
 
         $id = (int) db()->lastInsertId();
         Auditoria::registrar('delegacao', $id, 'criada', null, (string) $id, $deId, $ip);
+
+        $stBloco = db()->prepare('SELECT bloco_id FROM demanda WHERE id = ?');
+        $stBloco->execute([$demandaId]);
+        $blocoId = (int) $stBloco->fetchColumn();
+        if ($blocoId > 0) {
+            $stVinculo = db()->prepare('SELECT 1 FROM usuario_bloco WHERE usuario_id = ? AND bloco_id = ?');
+            $stVinculo->execute([$paraId, $blocoId]);
+            if ($stVinculo->fetchColumn() === false) {
+                db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+                    ->execute([$paraId, $blocoId, 'leitura']);
+            }
+        }
 
         return $id;
     }
@@ -126,6 +139,87 @@ final class Delegacoes
             'em_dia' => $emDia,
             'devolvidas' => $devolvidas,
         ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    public static function listarRecebi(array $usuario): array
+    {
+        $filtro = Demandas::filtroVisivel($usuario);
+        if ($filtro === null) {
+            return [];
+        }
+
+        $paraId = (int) $usuario['id'];
+        $st = db()->prepare(
+            'SELECT del.id, del.demanda_id, d.titulo, u.nome AS de_usuario_nome,
+                    del.prazo_retorno, del.status_cobranca
+             FROM delegacao del
+             INNER JOIN demanda d ON d.id = del.demanda_id
+             INNER JOIN usuario u ON u.id = del.de_usuario_id
+             WHERE del.para_usuario_id = ?
+               AND del.status_cobranca IN (\'pendente\', \'cobrada\')
+               AND ' . $filtro['sql']
+        );
+        $st->execute(array_merge([$paraId], $filtro['params']));
+
+        $lista = [];
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $lista[] = [
+                'id' => (int) $row['id'],
+                'demanda_id' => (int) $row['demanda_id'],
+                'titulo' => (string) $row['titulo'],
+                'de_usuario_nome' => (string) $row['de_usuario_nome'],
+                'prazo_retorno' => (string) $row['prazo_retorno'],
+                'status_cobranca' => (string) $row['status_cobranca'],
+            ];
+        }
+
+        return $lista;
+    }
+
+    public static function responder(int $id, string $texto, array $usuario, string $ip): void
+    {
+        $resposta = trim($texto);
+        if ($resposta === '') {
+            throw new \InvalidArgumentException(self::MSG_RESPOSTA);
+        }
+
+        $filtro = Demandas::filtroVisivel($usuario);
+        if ($filtro === null) {
+            throw new \RuntimeException('Delegação não encontrada.');
+        }
+
+        $paraId = (int) $usuario['id'];
+        $st = db()->prepare(
+            'SELECT del.status_cobranca
+             FROM delegacao del
+             INNER JOIN demanda d ON d.id = del.demanda_id
+             WHERE del.id = ?
+               AND del.para_usuario_id = ?
+               AND ' . $filtro['sql']
+        );
+        $st->execute(array_merge([$id, $paraId], $filtro['params']));
+        $row = $st->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false) {
+            throw new \RuntimeException('Delegação não encontrada.');
+        }
+
+        $statusAntes = (string) $row['status_cobranca'];
+        $agora = (new \DateTimeImmutable('now', new \DateTimeZone('America/Sao_Paulo')))->format('Y-m-d H:i:s');
+
+        db()->prepare(
+            'UPDATE delegacao SET resposta = ?, status_cobranca = ?, devolvida_em = ? WHERE id = ?'
+        )->execute([$resposta, 'devolvida', $agora, $id]);
+
+        Auditoria::registrar(
+            'delegacao',
+            $id,
+            'status_cobranca',
+            $statusAntes,
+            'devolvida',
+            $paraId,
+            $ip
+        );
     }
 
     private static function dataIso(mixed $valor): bool
