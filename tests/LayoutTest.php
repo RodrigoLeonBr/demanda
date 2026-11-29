@@ -43,3 +43,14 @@ function test_l25_usuarios_ativos_para_selecao(): void
     confere(in_array($ativo, $ids, true), 'ativo aparece');
     confere(!in_array($inativo, $ids, true), 'inativo some');
 }
+
+function test_l25_css_controles_base(): void
+{
+    $css = (string) file_get_contents(RAIZ . '/public/assets/css/app.css');
+    contem('[hidden] { display: none !important; }', $css);
+    contem('.campo input:not([type="radio"]):not([type="checkbox"])', $css);
+    contem('.botao:disabled', $css);
+    contem('.botao-perigo', $css);
+    contem('.segmentado', $css);
+    confere(!str_contains($css, '.campo input, .campo select { width: 100%'), 'regra antiga que esticava radio');
+}

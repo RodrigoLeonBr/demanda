@@ -7,6 +7,8 @@ h2 { font-size: 20px; }
 a { color: var(--acao-texto); }
 a:hover { color: var(--acao-texto-hover); }
 :focus-visible { outline: 3px solid var(--acao-borda); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 .pular { position: absolute; left: -9999px; }
 .pular:focus { left: 8px; top: 8px; z-index: 10; background: var(--superficie); padding: 8px 12px; }
@@ -59,15 +61,18 @@ a:hover { color: var(--acao-texto-hover); }
 
 .entrada { max-width: 420px; margin: 0 auto; }
 .campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-.campo input, .campo select, .botao { min-height: var(--toque); font: inherit; }
-.campo input, .campo select { width: 100%; padding: 8px 12px; border: 1px solid var(--campo-borda); border-radius: var(--raio); background: var(--superficie); color: var(--texto); }
+.campo input:not([type="radio"]):not([type="checkbox"]), .campo select, .campo textarea {
+  width: 100%; padding: 8px 12px; border: 1px solid var(--campo-borda); border-radius: var(--raio);
+  background: var(--superficie); color: var(--texto); font: inherit; }
+.campo input:not([type="radio"]):not([type="checkbox"]), .campo select, .botao { min-height: var(--toque); font: inherit; }
+.campo textarea { min-height: 88px; }
+input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--acao); }
 .botao { display: inline-flex; align-items: center; justify-content: center; padding: 0 16px; border: 0; border-radius: var(--raio); background: var(--acao); color: var(--sobre-escuro); font-weight: 700; text-decoration: none; }
 .alerta { background: var(--critico-fundo); color: var(--critico-texto); border: 1px solid var(--critico-borda); border-radius: var(--raio); padding: 10px 12px; }
 .tabela { width: 100%; border-collapse: collapse; }
 .tabela th, .tabela td { text-align: left; padding: 8px; border-bottom: 1px solid var(--divisor); }
 
 .acao-vencida { color: var(--atrasado-texto); }
-.form-captura textarea { width: 100%; min-height: 88px; padding: 8px 12px; border: 1px solid var(--campo-borda); border-radius: var(--raio); font: inherit; background: var(--superficie); color: var(--texto); }
 
 /* Captura em 360 px: caber o Registrar sem rolar (scroll 0), com todos os campos visíveis */
 @media (max-width: 480px) {
@@ -98,3 +103,38 @@ a:hover { color: var(--acao-texto-hover); }
 .linha-do-tempo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .linha-do-tempo li { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--divisor); font-size: 14px; }
 .timeline-quando { font-weight: 600; }
+
+/* Botões */
+.botao:disabled, .botao-sec:disabled { background: var(--desabilitado-fundo); color: var(--desabilitado-texto); border-color: transparent; cursor: not-allowed; }
+.botao-perigo { min-height: var(--toque); padding: 0 12px; border: 1px solid var(--atrasado-texto); border-radius: var(--raio);
+  background: transparent; color: var(--atrasado-texto); font: inherit; font-weight: 600; cursor: pointer; }
+.botao-perigo:hover { background: var(--critico-fundo); }
+.botoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.botoes form { margin: 0; }
+
+/* Avisos */
+.aviso-info { background: var(--info-fundo); color: var(--info-texto); border: 1px solid var(--info-borda); border-radius: var(--raio); padding: 10px 12px; }
+.vazio { padding: 24px 16px; text-align: center; color: var(--texto-sec); background: var(--superficie); border: 1px dashed var(--borda); border-radius: var(--raio-grande); }
+
+/* Controle segmentado (radio por baixo) */
+.segmentado { display: flex; border: 1px solid var(--campo-borda); border-radius: var(--raio); overflow: hidden; background: var(--superficie); }
+.segmentado label { flex: 1; display: flex; align-items: center; justify-content: center; min-height: var(--toque); padding: 0 8px;
+  font-size: 14px; font-weight: 600; color: var(--texto-sec); text-align: center; cursor: pointer; }
+.segmentado label + label { border-left: 1px solid var(--campo-borda); }
+.segmentado input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.segmentado label:has(input:checked) { background: var(--acao); color: var(--sobre-escuro); }
+.segmentado label:has(input:focus-visible) { outline: 3px solid var(--acao-borda); outline-offset: -3px; }
+
+/* Filtros */
+.form-filtros { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; margin-bottom: 16px; }
+.form-filtros .campo { margin: 0; flex: 1 1 160px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 16px; }
+.chips a { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 14px; border: 1px solid var(--borda); border-radius: 999px;
+  background: var(--superficie); color: var(--texto-2); font-weight: 600; text-decoration: none; }
+.chips a[aria-current="page"] { background: var(--acao); border-color: var(--acao); color: var(--sobre-escuro); }
+
+@media (min-width: 1024px) {
+  .conteudo { width: 100%; margin-inline: auto; }
+  .campo, .form-captura .segmentado { max-width: 640px; }
+  .form-filtros .campo { max-width: none; }
+}
