@@ -1,5 +1,5 @@
 <?php
-/** @var array<string,mixed> $demanda @var array<string,string> $cabecalho @var bool $acaoVencida @var list<string> $destinos @var list<array<string,mixed>> $subtarefas @var array{feitas:int,total:int,minutos:int} $resumoSub @var list<array<string,mixed>> $timeline @var list<array<string,mixed>> $pessoas @var list<array<string,mixed>> $responsaveis @var bool $podeEditar @var string $csrf @var string $erro @var string $aviso @var array<string,string> $statusRotulos */
+/** @var array<string,mixed> $demanda @var array<string,string> $cabecalho @var bool $acaoVencida @var bool $foco @var list<string> $destinos @var list<array<string,mixed>> $subtarefas @var array{feitas:int,total:int,minutos:int} $resumoSub @var list<array<string,mixed>> $timeline @var list<array<string,mixed>> $pessoas @var list<array<string,mixed>> $responsaveis @var bool $podeEditar @var string $csrf @var string $erro @var string $aviso @var array<string,string> $statusRotulos */
 $status = (string) ($demanda['status'] ?? 'entrada');
 $trilha = ['entrada', 'triagem', 'em_execucao', 'aguardando_terceiros', 'em_revisao', 'concluida'];
 $dataBr = static function (?string $iso): string {
@@ -23,6 +23,7 @@ $idDemanda = (int) $demanda['id'];
 <div><dt>Solicitante</dt><dd><?= e($cabecalho['solicitante'] !== '' ? $cabecalho['solicitante'] : '—') ?></dd></div>
 <div><dt>Responsável</dt><dd><?= e($cabecalho['responsavel'] !== '' ? $cabecalho['responsavel'] : '—') ?></dd></div>
 </dl>
+<p class="<?= e($cabecalho['parada_classe']) ?>"><?= e($cabecalho['parada']) ?></p>
 <?php if ($erro !== ''): ?>
 <p class="alerta" role="alert"><?= e($erro) ?></p>
 <?php endif ?>
@@ -94,19 +95,23 @@ $idDemanda = (int) $demanda['id'];
 </form>
 </details>
 <?php endif ?>
-<section class="secao-detalhe">
+<?php $temAcao = trim((string) ($demanda['proxima_acao'] ?? '')) !== ''; ?>
+<section id="proximo-passo" class="secao-detalhe<?= $foco ? ' em-foco' : '' ?>">
 <h2>Próximo passo</h2>
-<?php if (trim((string) ($demanda['proxima_acao'] ?? '')) !== ''): ?>
+<?php if ($temAcao): ?>
 <p class="proximo-passo<?= $acaoVencida ? ' acao-vencida' : '' ?>"><?= e((string) $demanda['proxima_acao']) ?><?php if ($proximaIso !== ''): ?> · <?= e($dataBr($proximaIso)) ?><?php endif ?></p>
+<?php else: ?>
+<p class="texto-sec">Nenhuma ação definida.</p>
+<?php endif ?>
 <?php if ($podeEditar): ?>
-<details class="painel-acao">
-<summary class="botao">Feito, definir o próximo</summary>
+<details class="painel-acao"<?= $foco ? ' open' : '' ?>>
+<summary class="botao"><?= $temAcao ? 'Feito, definir o próximo' : 'Definir próxima ação' ?></summary>
 <form method="post" action="/demandas/<?= $idDemanda ?>">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <input type="hidden" name="feito" value="1">
 <div class="campo">
 <label for="proxima_acao_nova">Nova próxima ação</label>
-<input type="text" id="proxima_acao_nova" name="proxima_acao" required>
+<input type="text" id="proxima_acao_nova" name="proxima_acao" required<?= $foco ? ' autofocus' : '' ?>>
 </div>
 <div class="campo">
 <label for="proxima_acao_data_nova">Data</label>
@@ -116,10 +121,23 @@ $idDemanda = (int) $demanda['id'];
 </form>
 </details>
 <?php endif ?>
-<?php else: ?>
-<p class="texto-sec">Nenhuma ação definida.</p>
+</section>
+<?php if ($status === 'aguardando_terceiros'): ?>
+<section id="cobranca" class="secao-detalhe">
+<h2>Cobrança</h2>
+<p>Cobrar em <?= e($dataBr(isset($demanda['aguardando_cobrar_em']) ? (string) $demanda['aguardando_cobrar_em'] : null)) ?></p>
+<?php if ($podeEditar): ?>
+<form method="post" action="/demandas/<?= $idDemanda ?>">
+<input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
+<div class="campo">
+<label for="cobrar_nova">Cobrei. Próxima cobrança em</label>
+<input type="date" id="cobrar_nova" name="aguardando_cobrar_em" min="<?= e($hoje) ?>" required>
+</div>
+<button type="submit" class="botao">Registrar cobrança</button>
+</form>
 <?php endif ?>
 </section>
+<?php endif ?>
 <section class="secao-detalhe">
 <h2>Subtarefas</h2>
 <?php if ($subtarefas === []): ?>

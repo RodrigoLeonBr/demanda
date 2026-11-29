@@ -7,14 +7,21 @@ use Http\Requisicao;
 use Http\Resposta;
 use Http\View;
 use Services\Auth;
+use Services\Painel;
+use Services\Semaforo;
 
 final class Inicio
 {
-    // ponytail: página provisória do shell; o Painel do Dia substitui no Sprint 3.
     public function index(Requisicao $req): Resposta
     {
-        return Resposta::html(View::pagina('inicio', 'Hoje', [
-            'usuario' => Auth::usuarioAtual($req->sessao),
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        return Resposta::html(View::pagina('painel', 'Hoje', [
+            'painel' => Painel::montar($usuario, Semaforo::hoje()),
+            'usuario' => $usuario,
             'sessao' => $req->sessao,
         ], 'hoje'));
     }

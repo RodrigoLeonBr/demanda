@@ -46,7 +46,11 @@ final class Subtarefas
             (int) $ordem->fetchColumn(),
         ]);
 
-        return (int) db()->lastInsertId();
+        $id = (int) db()->lastInsertId();
+        Auditoria::registrar('subtarefa', $id, 'descricao', null, $descricao, (int) $usuario['id'], $ip);
+        self::tocarDemanda($demandaId);
+
+        return $id;
     }
 
     public static function concluir(int $id, array $usuario, string $ip): void
@@ -69,5 +73,11 @@ final class Subtarefas
         db()->prepare('UPDATE subtarefa SET status = ?, concluida_em = NOW() WHERE id = ?')
             ->execute(['concluida', $id]);
         Auditoria::registrar('subtarefa', $id, 'status', 'pendente', 'concluida', $usuarioId, $ip);
+        self::tocarDemanda($demandaId);
+    }
+
+    private static function tocarDemanda(int $demandaId): void
+    {
+        db()->prepare('UPDATE demanda SET ultima_movimentacao_em = NOW() WHERE id = ?')->execute([$demandaId]);
     }
 }

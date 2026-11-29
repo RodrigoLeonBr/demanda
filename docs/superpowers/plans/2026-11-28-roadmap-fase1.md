@@ -10,7 +10,9 @@
 
 **Fontes:** PRD v1.0, `Backlog_Historias_Usuario_SCDA_v1.0.docx` (US-001..075), `docs/analise_telas.md`, CLAUDE.md (decisões do PO).
 
-**Onde estamos (29/11/2026):** Sprints 0, 1, 2 e 2.5 concluídas e integradas em `main`. Sprint 1: `docs/testes/sprint-1.md` (56 testes). Sprint 2: `docs/testes/sprint-2.md` (85 testes). Sprint 2.5 — Layout: `docs/testes/sprint-2-5.md` (108 testes, 0 falhas). Próximo passo: executar a Sprint 3 — Prazo e leitura diária (`2026-11-28-sprint-3-prazo.md`), com as respostas do PO já registradas no plano.
+**Onde estamos (29/11/2026):** Sprints 0, 1, 2, 2.5 e 3 concluídas na branch `sprint-3` (Sprints 0–2.5 integradas em `main`). Registros: `docs/testes/sprint-1.md` (56), `sprint-2.md` (85), `sprint-2-5.md` (108), `sprint-3.md` (127, 0 falhas). **Próximo passo:** plano da Sprint 4 — Delegação (ainda não escrito; só o recorte abaixo). Sprints 5 a 8 têm só o recorte; o plano detalhado de cada uma se escreve no início dela.
+
+**Telas:** o sistema visual é o `DESIGN.md` ("A Mesa de Despacho"). A skill Impeccable v4.12.0 (Cursor e Claude) critica e encaixa tela nova em modo Operate; não cria outro visual. Conferida em 29/11/2026. Como chamar: `AGENTS.md`. O quadro do que cada sprint entrega também está no `PRODUCT.md`.
 
 ---
 
@@ -113,6 +115,10 @@
 Na Sprint 3, `Services\Semaforo::nivel()` substitui `Prazo::classe()` nos selos de prazo da lista e do detalhe.
 
 ## Sprint 3 — Prazo e leitura diária
+
+**Plano detalhado:** `2026-11-28-sprint-3-prazo.md`. **Status:** concluída em 29/11/2026. Registro: `docs/testes/sprint-3.md` (127 testes, 0 falhas).
+
+**Respostas do PO (28/11/2026), conforme o plano:** itens 3, 4, 6 e 8 confirmados pelo PO (travada com **>** N dias; basta tempo parado; próxima ação sem minutos; cobrança grava só a nova data). Itens 1, 2, 5, 7, 9 e 10 seguem a recomendação do plano até nova decisão (prioridade só em execução; atrasada fora de execução em “Próximos 7 dias”; status traváveis; sem checkbox no Painel; sem corte nas filas; rótulos do mockup celular).
 
 | | |
 |---|---|
