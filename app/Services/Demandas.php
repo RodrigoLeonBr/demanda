@@ -438,34 +438,44 @@ final class Demandas
     }
 
     /** @return list<array<string,mixed>> */
-    public static function listar(array $usuario, array $filtros): array
+    /**
+     * Visibilidade por bloco e por restrita, para consultas com alias d. Null = nada visível.
+     * @return ?array{sql:string, params:list<int>}
+     */
+    public static function filtroVisivel(array $usuario): ?array
     {
-        $canalFiltro = null;
-        if (array_key_exists('canal_origem', $filtros)) {
-            $canal = (string) $filtros['canal_origem'];
-            if (self::origemValida($canal)) {
-                $canalFiltro = $canal;
-            }
+        if (($usuario['papel'] ?? '') === 'diretor') {
+            return ['sql' => '1 = 1', 'params' => []];
+        }
+        $visiveis = Acesso::blocosVisiveis($usuario);
+        if ($visiveis === []) {
+            return null;
         }
 
-        $base = 'SELECT d.*, u.nome AS responsavel_nome FROM demanda d LEFT JOIN usuario u ON u.id = d.responsavel_id';
-        $onde = [];
-        $params = [];
-        if (($usuario['papel'] ?? '') !== 'diretor') {
-            $visiveis = Acesso::blocosVisiveis($usuario);
-            if ($visiveis === []) {
-                return [];
-            }
-            $onde[] = 'd.restrita_diretor = 0';
-            $onde[] = 'd.bloco_id IN (' . implode(',', array_fill(0, count($visiveis), '?')) . ')';
-            $params = $visiveis;
+        return [
+            'sql' => 'd.restrita_diretor = 0 AND d.bloco_id IN (' . implode(',', array_fill(0, count($visiveis), '?')) . ')',
+            'params' => $visiveis,
+        ];
+    }
+
+    /** @return list<array<string,mixed>> */
+    public static function listar(array $usuario, array $filtros): array
+    {
+        $filtro = self::filtroVisivel($usuario);
+        if ($filtro === null) {
+            return [];
         }
-        if ($canalFiltro !== null) {
+        $onde = [$filtro['sql']];
+        $params = $filtro['params'];
+        $canal = (string) ($filtros['canal_origem'] ?? '');
+        if ($canal !== '' && self::origemValida($canal)) {
             $onde[] = 'd.canal_origem = ?';
-            $params[] = $canalFiltro;
+            $params[] = $canal;
         }
-        $sql = $base . ($onde !== [] ? ' WHERE ' . implode(' AND ', $onde) : '') . ' ORDER BY d.id';
-        $st = db()->prepare($sql);
+        $st = db()->prepare(
+            'SELECT d.*, u.nome AS responsavel_nome FROM demanda d LEFT JOIN usuario u ON u.id = d.responsavel_id
+             WHERE ' . implode(' AND ', $onde) . ' ORDER BY ' . Semaforo::ORDEM_SQL
+        );
         $st->execute($params);
 
         return $st->fetchAll(\PDO::FETCH_ASSOC);

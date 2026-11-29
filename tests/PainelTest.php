@@ -109,3 +109,17 @@ function test_us025_destaque_acima_do_limite(): void
     confere(!Services\Semaforo::travada('aguardando_terceiros', 10, 3), 'aguardando não trava');
     confere(!Services\Semaforo::travada('concluida', 10, 3), 'concluída não trava');
 }
+
+function test_us026_ordem_atrasada_hoje_d3_d7_resto(): void
+{
+    $dir = diretorS3('us026@s3.saudeamericana.com.br');
+    $bloco = criarBloco('US026');
+    $resto = demandaS3($bloco, 'triagem', null);
+    $d7 = demandaS3($bloco, 'em_execucao', 7);
+    $atrasada = demandaS3($bloco, 'entrada', -2);
+    $longe = demandaS3($bloco, 'em_execucao', 20);
+    $hoje = demandaS3($bloco, 'em_revisao', 0);
+    $d3 = demandaS3($bloco, 'em_execucao', 3);
+    $ids = array_map(static fn (array $l): int => (int) $l['id'], Services\Demandas::listar($dir, []));
+    igual([$atrasada, $hoje, $d3, $d7, $longe, $resto], $ids);
+}
