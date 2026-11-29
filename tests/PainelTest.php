@@ -288,3 +288,54 @@ function test_us036_vazio_orienta_triagem(): void
     contem(Services\Painel::MSG_VAZIO, $html);
     contem('<a href="/demandas">Faça a triagem</a>', $html);
 }
+
+function dataBrS3(string $iso): string
+{
+    return (new DateTimeImmutable($iso))->format('d/m/Y');
+}
+
+function test_us024_detalhe_usa_semaforo(): void
+{
+    $dir = criarUsuario('us024d@s3.saudeamericana.com.br', 'diretor');
+    $id = demandaS3(criarBloco('US024 det'), 'em_execucao', -2, 2);
+    $html = htmlS3('/demandas/' . $id, $dir);
+    contem('class="sem sem-atrasado">Prazo: ' . dataBrS3(hojeMais(-2)) . ' · Atrasada 2 dias<', $html);
+    contem('2 dias sem movimentação · última em ' . dataBrS3(hojeMais(-2)), $html);
+}
+
+function test_us040_link_abre_proxima_acao_em_destaque(): void
+{
+    $dir = criarUsuario('us040d@s3.saudeamericana.com.br', 'diretor');
+    $id = demandaS3(criarBloco('US040 det'), 'triagem', null, 6, ['proxima_acao' => null]);
+    contem('href="/demandas/' . $id . '?foco=proxima#proximo-passo"', htmlS3('/', $dir));
+    $html = htmlS3('/demandas/' . $id, $dir, ['foco' => 'proxima']);
+    contem('id="proximo-passo" class="secao-detalhe em-foco"', $html);
+    contem('<details class="painel-acao" open>', $html);
+    contem('>Definir próxima ação<', $html);
+    contem('autofocus', $html);
+    $sem = htmlS3('/demandas/' . $id, $dir);
+    confere(!str_contains($sem, 'em-foco'), 'sem foco não destaca');
+}
+
+function test_us027_nova_data_tira_da_fila(): void
+{
+    $dir = diretorS3('us027n@s3.saudeamericana.com.br');
+    $pessoa = Services\Pessoas::criar(['nome' => 'Secretaria Executiva CIR', 'tipo' => 'externo'], $dir['id'], '127.0.0.1');
+    $id = demandaS3(criarBloco('US027 nova'), 'aguardando_terceiros', null, 0, [
+        'aguardando_pessoa_id' => $pessoa, 'motivo_status' => 'Ofício enviado', 'aguardando_cobrar_em' => hojeMais(0),
+    ]);
+    confere(in_array($id, idsS3(Services\Painel::montar($dir, Services\Semaforo::hoje())['cobrancas']), true), 'na fila hoje');
+    contem('id="cobrar_nova"', htmlS3('/demandas/' . $id, $dir['id']));
+    $erro = '';
+    try {
+        Services\Demandas::atualizar($id, ['aguardando_cobrar_em' => ''], $dir, '127.0.0.1');
+    } catch (InvalidArgumentException $e) {
+        $erro = $e->getMessage();
+    }
+    igual('Informe a data da próxima cobrança.', $erro);
+    Services\Demandas::atualizar($id, ['aguardando_cobrar_em' => hojeMais(3)], $dir, '127.0.0.1');
+    confere(!in_array($id, idsS3(Services\Painel::montar($dir, Services\Semaforo::hoje())['cobrancas']), true), 'sai até a nova data');
+    $st = db()->prepare("SELECT COUNT(*) FROM movimentacao WHERE entidade = 'demanda' AND entidade_id = ? AND campo = 'aguardando_cobrar_em'");
+    $st->execute([$id]);
+    igual(1, (int) $st->fetchColumn());
+}

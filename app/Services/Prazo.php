@@ -31,11 +31,4 @@ final class Prazo
 
         return $status === 'a_definir' ? 'A definir' : 'Sem prazo';
     }
-
-    /** Classe do selo de prazo (.sem-*). */
-    public static function classe(string $status): string
-    {
-        // ponytail: sem nível ainda; a Sprint 3 troca por Services\Semaforo::nivel().
-        return $status === 'definido' ? 'sem-neutro' : 'sem-sem-prazo';
-    }
 }

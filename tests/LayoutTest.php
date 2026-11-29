@@ -17,9 +17,6 @@ function test_l25_prazo_rotulo_tres_estados(): void
     igual('Sem prazo', Services\Prazo::rotulo('sem_prazo', null));
     igual('A definir', Services\Prazo::rotulo('a_definir', null));
     igual('Data definida', Services\Prazo::rotulo('definido', null));
-    igual('sem-neutro', Services\Prazo::classe('definido'));
-    igual('sem-sem-prazo', Services\Prazo::classe('sem_prazo'));
-    igual('sem-sem-prazo', Services\Prazo::classe('a_definir'));
 }
 
 function test_l25_rotulos_centralizados(): void

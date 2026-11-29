@@ -178,6 +178,8 @@ final class Demandas
             'erro' => (string) ($req->query['erro'] ?? ''),
             'aviso' => (string) ($req->query['aviso'] ?? ''),
             'statusRotulos' => StatusDemanda::ROTULOS,
+            'foco' => (string) ($req->query['foco'] ?? '') === 'proxima',
+            'hoje' => $hoje,
             'usuario' => $usuario,
             'sessao' => $req->sessao,
         ], 'demandas'));

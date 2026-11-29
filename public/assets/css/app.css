@@ -220,3 +220,6 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
   .contadores { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .painel-colunas { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: start; }
 }
+
+/* Detalhe: próxima ação em destaque quando aberta por "Definir próxima ação" */
+.secao-detalhe.em-foco { padding: 16px; border: 2px solid var(--acao-borda); border-radius: var(--raio-grande); background: var(--info-fundo); }

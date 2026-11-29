@@ -15,6 +15,7 @@ final class Demandas
     public const MSG_ARQUIVAR = 'Arquivar exige um motivo.';
     public const MSG_EXECUCAO = 'Em execução exige a próxima ação e a data.';
     public const MSG_PROXIMO = 'Defina o próximo passo, de até 30 min.';
+    public const MSG_COBRANCA = 'Informe a data da próxima cobrança.';
     public const MSG_EVIDENCIA = 'Concluir exige um texto de evidência ou o protocolo e a data de saída.';
     public const AVISO_SUBTAREFAS = 'Há subtarefas pendentes.';
 
@@ -483,7 +484,7 @@ final class Demandas
 
     /**
      * Textos prontos do topo do detalhe.
-     * @return array{bloco:string,bloco_classe:string,origem:string,referencia:string,solicitante:string,responsavel:string,prazo:string,prazo_classe:string}
+     * @return array{bloco:string,bloco_classe:string,origem:string,referencia:string,solicitante:string,responsavel:string,prazo:string,prazo_classe:string,parada:string,parada_classe:string}
      */
     public static function cabecalho(array $demanda): array
     {
@@ -498,6 +499,11 @@ final class Demandas
         $prazoStatus = (string) $demanda['prazo_status'];
         $prazoData = $demanda['prazo_data'] !== null ? (string) $demanda['prazo_data'] : null;
         $canal = (string) $demanda['canal_origem'];
+        $hoje = Semaforo::hoje();
+        $limites = Semaforo::limites();
+        $sem = Semaforo::nivel($prazoStatus, $prazoData, $hoje, $limites);
+        $ultima = (string) $demanda['ultima_movimentacao_em'];
+        $dias = Semaforo::diasEntre($ultima, $hoje);
 
         return [
             'bloco' => $sigla !== '' ? $sigla : (string) ($r['nome'] ?? ''),
@@ -506,8 +512,12 @@ final class Demandas
             'referencia' => (string) ($demanda['protocolo'] ?? $demanda['referencia_origem'] ?? ''),
             'solicitante' => (string) ($r['solicitante'] ?? ''),
             'responsavel' => (string) ($demanda['responsavel_nome'] ?? ''),
-            'prazo' => Prazo::rotulo($prazoStatus, $prazoData),
-            'prazo_classe' => Prazo::classe($prazoStatus),
+            'prazo' => Prazo::rotulo($prazoStatus, $prazoData) . ($sem['marca'] !== '' ? ' · ' . $sem['marca'] : ''),
+            'prazo_classe' => $sem['classe'],
+            'parada' => Semaforo::parada($dias) . ' · última em ' . (new \DateTimeImmutable($ultima))->format('d/m/Y'),
+            'parada_classe' => Semaforo::travada((string) $demanda['status'], $dias, $limites['travada'])
+                ? 'parada parada-travada'
+                : 'parada',
         ];
     }
 
@@ -679,6 +689,11 @@ final class Demandas
             if ($proxima === '') {
                 throw new \InvalidArgumentException(self::MSG_ESFORCO);
             }
+        }
+
+        if ($statusNovo === 'aguardando_terceiros' && array_key_exists('aguardando_cobrar_em', $entrada)
+            && !self::dataIso($entrada['aguardando_cobrar_em'])) {
+            throw new \InvalidArgumentException(self::MSG_COBRANCA);
         }
     }
 
