@@ -19,4 +19,23 @@ final class Prazo
         }
         return ['status' => 'definido', 'data' => $data];
     }
+
+    /** Texto do prazo para a tela: dd/mm/aaaa, "Sem prazo" ou "A definir". */
+    public static function rotulo(string $status, ?string $data): string
+    {
+        if ($status === 'definido') {
+            $dt = $data !== null && $data !== '' ? \DateTimeImmutable::createFromFormat('!Y-m-d', $data) : false;
+
+            return $dt !== false ? $dt->format('d/m/Y') : 'Data definida';
+        }
+
+        return $status === 'a_definir' ? 'A definir' : 'Sem prazo';
+    }
+
+    /** Classe do selo de prazo (.sem-*). */
+    public static function classe(string $status): string
+    {
+        // ponytail: sem nível ainda; a Sprint 3 troca por Services\Semaforo::nivel().
+        return $status === 'definido' ? 'sem-neutro' : 'sem-sem-prazo';
+    }
 }

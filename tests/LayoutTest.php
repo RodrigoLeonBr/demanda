@@ -1,0 +1,44 @@
+<?php
+declare(strict_types=1);
+
+function roteadorL25(): Http\Roteador
+{
+    return new Http\Roteador(require RAIZ . '/app/rotas.php');
+}
+
+function htmlL25(string $caminho, int $usuarioId): string
+{
+    return roteadorL25()->despachar(new Http\Requisicao('GET', $caminho, [], [], [], sessaoDe($usuarioId)))->corpo;
+}
+
+function test_l25_prazo_rotulo_tres_estados(): void
+{
+    igual('01/12/2026', Services\Prazo::rotulo('definido', '2026-12-01'));
+    igual('Sem prazo', Services\Prazo::rotulo('sem_prazo', null));
+    igual('A definir', Services\Prazo::rotulo('a_definir', null));
+    igual('Data definida', Services\Prazo::rotulo('definido', null));
+    igual('sem-neutro', Services\Prazo::classe('definido'));
+    igual('sem-sem-prazo', Services\Prazo::classe('sem_prazo'));
+    igual('sem-sem-prazo', Services\Prazo::classe('a_definir'));
+}
+
+function test_l25_rotulos_centralizados(): void
+{
+    igual(Services\Demandas::codigosOrigem(), array_keys(Services\Demandas::ROTULOS_ORIGEM));
+    igual('1DOC', Services\Demandas::ROTULOS_ORIGEM['1doc']);
+    igual('Em execução', Services\StatusDemanda::ROTULOS['em_execucao']);
+    igual('bloco-3', Services\Blocos::classePaleta(3));
+    igual('bloco-3', Services\Blocos::classePaleta('3'));
+    igual('bloco-0', Services\Blocos::classePaleta(null));
+    igual('bloco-0', Services\Blocos::classePaleta(13));
+    igual('Diretor', Services\Usuarios::ROTULOS_PAPEL['diretor']);
+}
+
+function test_l25_usuarios_ativos_para_selecao(): void
+{
+    $ativo = criarUsuario('ativo@l25.saudeamericana.com.br', 'servidor');
+    $inativo = criarUsuario('inativo@l25.saudeamericana.com.br', 'servidor', 'senha1234abcd', 0);
+    $ids = array_map('intval', array_column(Services\Usuarios::ativos(), 'id'));
+    confere(in_array($ativo, $ids, true), 'ativo aparece');
+    confere(!in_array($inativo, $ids, true), 'inativo some');
+}

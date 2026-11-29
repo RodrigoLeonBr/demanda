@@ -5,6 +5,16 @@ namespace Services;
 
 final class StatusDemanda
 {
+    public const ROTULOS = [
+        'entrada' => 'Entrada',
+        'triagem' => 'Triagem',
+        'em_execucao' => 'Em execução',
+        'aguardando_terceiros' => 'Aguardando terceiros',
+        'em_revisao' => 'Em revisão',
+        'concluida' => 'Concluída',
+        'arquivada' => 'Arquivada',
+    ];
+
     public static function destinos(string $status): array
     {
         $matriz = require __DIR__ . '/../config/status_demanda.php';

@@ -18,10 +18,20 @@ final class Demandas
     public const MSG_EVIDENCIA = 'Concluir exige um texto de evidência ou o protocolo e a data de saída.';
     public const AVISO_SUBTAREFAS = 'Há subtarefas pendentes.';
 
+    public const ROTULOS_ORIGEM = [
+        '1doc' => '1DOC',
+        'email' => 'E-mail',
+        'whatsapp' => 'WhatsApp',
+        'presencial' => 'Presencial/Verbal',
+        'reuniao' => 'Reunião',
+        'interno' => 'Interno',
+        'outro' => 'Outro',
+    ];
+
     /** @return list<string> */
     public static function codigosOrigem(): array
     {
-        return ['1doc', 'email', 'whatsapp', 'presencial', 'reuniao', 'interno', 'outro'];
+        return array_keys(self::ROTULOS_ORIGEM);
     }
 
     public static function origemValida(string $codigo): bool

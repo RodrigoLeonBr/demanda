@@ -7,6 +7,14 @@ final class Usuarios
 {
     public const MSG_CONSULTA_NAO_EDITA = 'Consulta não edita.';
     public const AVISO_DELEGACOES = 'Há delegações abertas para reatribuir.';
+    public const ROTULOS_PAPEL = ['diretor' => 'Diretor', 'servidor' => 'Servidor', 'consulta' => 'Consulta'];
+
+    /** @return list<array{id:int|string,nome:string}> */
+    public static function ativos(): array
+    {
+        return db()->query('SELECT id, nome FROM usuario WHERE ativo = 1 ORDER BY nome')->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
 
     /** @param array{nome?:string,email?:string,papel?:string,ativo?:int,matriz?:array<int,string>} $entrada */
     public static function criar(array $entrada, int $autorId, string $ip): int

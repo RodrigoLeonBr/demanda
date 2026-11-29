@@ -8,6 +8,14 @@ final class Blocos
     public const MSG_EXCLUIR_DEMANDAS = 'Este bloco tem demandas. Desative em vez de excluir.';
     public const MSG_DESATIVAR_ABERTAS = 'Este bloco tem demandas abertas e não pode ser desativado.';
 
+    /** Classe de cor do bloco: bloco-1..12; qualquer outro valor vira bloco-0 (neutro). */
+    public static function classePaleta(mixed $paleta): string
+    {
+        $n = (int) $paleta;
+
+        return $n >= 1 && $n <= 12 ? 'bloco-' . $n : 'bloco-0';
+    }
+
     /** @param array{nome?:string,sigla?:string,descricao?:string,paleta?:int,ativo?:int} $entrada */
     public static function salvar(int $id, array $entrada, int $autorId, string $ip): ?string
     {

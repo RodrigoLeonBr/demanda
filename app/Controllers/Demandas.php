@@ -14,6 +14,7 @@ use Services\Demandas as DemandasService;
 use Services\Pessoas as PessoasService;
 use Services\StatusDemanda;
 use Services\Subtarefas as SubtarefasService;
+use Services\Usuarios as UsuariosService;
 
 final class Demandas
 {
@@ -73,24 +74,8 @@ final class Demandas
             'busca' => $busca,
             'diretor' => $diretor,
             'hoje' => $hoje,
-            'origens' => [
-                '1doc' => '1DOC',
-                'email' => 'E-mail',
-                'whatsapp' => 'WhatsApp',
-                'presencial' => 'Presencial/Verbal',
-                'reuniao' => 'Reunião',
-                'interno' => 'Interno',
-                'outro' => 'Outro',
-            ],
-            'statusRotulos' => [
-                'entrada' => 'Entrada',
-                'triagem' => 'Triagem',
-                'em_execucao' => 'Em execução',
-                'aguardando_terceiros' => 'Aguardando terceiros',
-                'em_revisao' => 'Em revisão',
-                'concluida' => 'Concluída',
-                'arquivada' => 'Arquivada',
-            ],
+            'origens' => DemandasService::ROTULOS_ORIGEM,
+            'statusRotulos' => StatusDemanda::ROTULOS,
             'usuario' => $usuario,
             'sessao' => $req->sessao,
         ], 'demandas'));
@@ -174,15 +159,7 @@ final class Demandas
             'erro' => (string) ($req->query['erro'] ?? ''),
             'aviso' => (string) ($req->query['aviso'] ?? ''),
             'hoje' => $hoje,
-            'statusRotulos' => [
-                'entrada' => 'Entrada',
-                'triagem' => 'Triagem',
-                'em_execucao' => 'Em execução',
-                'aguardando_terceiros' => 'Aguardando terceiros',
-                'em_revisao' => 'Em revisão',
-                'concluida' => 'Concluída',
-                'arquivada' => 'Arquivada',
-            ],
+            'statusRotulos' => StatusDemanda::ROTULOS,
             'usuario' => $usuario,
             'sessao' => $req->sessao,
         ], 'demandas'));
@@ -289,20 +266,12 @@ final class Demandas
         $diretor = ($usuario['papel'] ?? '') === 'diretor';
         $blocos = BlocosService::listarPara($usuario);
         $tipos = db()->query('SELECT id, nome FROM tipo_demanda WHERE ativo = 1 ORDER BY ordem, nome')->fetchAll(\PDO::FETCH_ASSOC);
-        $responsaveis = db()->query('SELECT id, nome FROM usuario WHERE ativo = 1 ORDER BY nome')->fetchAll(\PDO::FETCH_ASSOC);
+        $responsaveis = UsuariosService::ativos();
         $csrf = $req->sessao !== null ? Csrf::emitir($req->sessao) : '';
         $entrada = (array) ($extras['entrada'] ?? []);
 
         return Resposta::html(View::pagina('demandas_form', 'Capturar demanda', array_merge([
-            'origens' => [
-                '1doc' => '1DOC',
-                'email' => 'E-mail',
-                'whatsapp' => 'WhatsApp',
-                'presencial' => 'Presencial/Verbal',
-                'reuniao' => 'Reunião',
-                'interno' => 'Interno',
-                'outro' => 'Outro',
-            ],
+            'origens' => DemandasService::ROTULOS_ORIGEM,
             'blocos' => $blocos,
             'tipos' => $tipos,
             'responsaveis' => $responsaveis,
