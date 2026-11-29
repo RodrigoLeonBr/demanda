@@ -31,3 +31,22 @@ function test_us023_prazo_nunca_vazio(): void
     }
     igual('Informe a data do prazo.', $erro);
 }
+
+function test_us016_entrada_destinos(): void
+{
+    igual(['triagem', 'arquivada'], Services\StatusDemanda::destinos('entrada'));
+}
+
+function test_us016_execucao_destinos(): void
+{
+    igual(
+        ['aguardando_terceiros', 'em_revisao', 'concluida'],
+        Services\StatusDemanda::destinos('em_execucao')
+    );
+}
+
+function test_us016_transicao_invalida_rejeita(): void
+{
+    confere(!Services\StatusDemanda::pode('entrada', 'concluida'), 'entrada não conclui');
+    confere(Services\StatusDemanda::pode('entrada', 'triagem'), 'entrada vai à triagem');
+}
