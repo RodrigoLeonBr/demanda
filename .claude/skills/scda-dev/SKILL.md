@@ -14,7 +14,7 @@ description: Use ao planejar, implementar, testar ou revisar qualquer parte do S
 
 Sprint sem plano detalhado: escreva-o primeiro com `superpowers:writing-plans`, usando o roadmap como spec, e só depois implemente.
 
-Sprints 0–3 integradas na linha de trabalho atual (0–2.5 em `main`; Sprint 3 na branch `sprint-3`). Registros em `docs/testes/sprint-1.md`, `sprint-2.md`, `sprint-2-5.md` e `sprint-3.md` (127 testes, 0 falhas). A Sprint 2.5 deixou os componentes de layout (`.tabela-cartoes`, `.segmentado`, `.botao-perigo`, `.chips`, `.topo`) e `Demandas::cabecalho/valorLegivel`: reuse-os. O plano da Sprint 4 (Delegação) ainda não existe; o recorte está no roadmap. Sprints continuam sequenciais: um subagente por tarefa, sem paralelizar.
+Sprints 0–4 na branch `sprint-4` (0–3 já integradas em `main`). Registros em `docs/testes/sprint-1.md`, `sprint-2.md`, `sprint-2-5.md`, `sprint-3.md` (127) e `sprint-4.md`. A Sprint 2.5 deixou os componentes de layout (`.tabela-cartoes`, `.segmentado`, `.botao-perigo`, `.chips`, `.topo`) e `Demandas::cabecalho/valorLegivel`: reuse-os. O plano da Sprint 5 (Contexto e arquivo) ainda não existe; o recorte está no roadmap. Sprints continuam sequenciais: um subagente por tarefa, sem paralelizar.
 
 Telas da sprint ativa passam pela skill Impeccable v4.12.0 (Cursor: `.cursor/skills/impeccable`; Claude: `.claude/skills/impeccable`), em modo Operate. O mundo visual está no mapa `DESIGN.md` e, por extenso, em `.impeccable/design-full.md`: a skill critica e encaixa; não substitui o sistema nem autoriza tela fora do plano. `shape` antes de construir; `critique`, `polish` ou `audit` antes de dar por pronta. No Windows: `.cursor/skills/impeccable/scripts/impeccable.cmd`. Conferido em 29/11/2026.
 
