@@ -112,6 +112,73 @@ final class Reunioes
         return $itens;
     }
 
+    /**
+     * @return array{id:int,titulo:string,data_hora:string,status:string,itens:list<array{
+     *     id:int,ordem:int,texto_decisao:string,demanda_id:?int,demanda_titulo:?string,
+     *     demanda_status:string,descarte_motivo:?string
+     * }>}
+     */
+    public static function ata(int $reuniaoId, array $usuario): array
+    {
+        $stReuniao = db()->prepare(
+            'SELECT id, titulo, data_hora, status, bloco_id FROM reuniao WHERE id = ?'
+        );
+        $stReuniao->execute([$reuniaoId]);
+        $reuniao = $stReuniao->fetch(\PDO::FETCH_ASSOC);
+        if ($reuniao === false || !self::visivel($reuniao, $usuario)) {
+            throw new \RuntimeException('Reunião não encontrada.');
+        }
+
+        $st = db()->prepare(
+            'SELECT ai.id, ai.ordem, ai.texto_decisao, ai.demanda_id, ai.descarte_motivo,
+                    d.titulo AS demanda_titulo, d.status AS demanda_status_codigo
+             FROM ata_item ai
+             LEFT JOIN demanda d ON d.id = ai.demanda_id
+             WHERE ai.reuniao_id = ?
+             ORDER BY ai.ordem'
+        );
+        $st->execute([$reuniaoId]);
+
+        $itens = [];
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $linha) {
+            $demandaIdBruto = $linha['demanda_id'];
+            $demandaId = $demandaIdBruto !== null && $demandaIdBruto !== ''
+                ? (int) $demandaIdBruto
+                : null;
+
+            $demandaTitulo = $demandaId !== null ? (string) $linha['demanda_titulo'] : null;
+
+            $statusCodigo = $linha['demanda_status_codigo'] ?? null;
+            $demandaStatus = '';
+            if ($demandaId !== null && $statusCodigo !== null && $statusCodigo !== '') {
+                $demandaStatus = StatusDemanda::ROTULOS[(string) $statusCodigo] ?? '';
+            }
+
+            $descarteBruto = $linha['descarte_motivo'];
+            $descarteMotivo = $descarteBruto !== null && trim((string) $descarteBruto) !== ''
+                ? (string) $descarteBruto
+                : null;
+
+            $itens[] = [
+                'id' => (int) $linha['id'],
+                'ordem' => (int) $linha['ordem'],
+                'texto_decisao' => (string) $linha['texto_decisao'],
+                'demanda_id' => $demandaId,
+                'demanda_titulo' => $demandaTitulo,
+                'demanda_status' => $demandaStatus,
+                'descarte_motivo' => $descarteMotivo,
+            ];
+        }
+
+        return [
+            'id' => (int) $reuniao['id'],
+            'titulo' => (string) $reuniao['titulo'],
+            'data_hora' => (string) $reuniao['data_hora'],
+            'status' => (string) $reuniao['status'],
+            'itens' => $itens,
+        ];
+    }
+
     public static function converter(int $itemId, array $entrada, array $usuario, string $ip): int
     {
         $st = db()->prepare(

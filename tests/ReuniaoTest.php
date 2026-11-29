@@ -181,3 +181,45 @@ function test_rf30_encerrar_exige_demanda_ou_descarte_justificado(): void
     $stStatus->execute([$reuniaoId]);
     igual('realizada', $stStatus->fetchColumn());
 }
+
+function test_us052_ata_mostra_status_atual(): void
+{
+    $diretor = ['id' => criarUsuario('dir-us052@teste.local', 'diretor'), 'papel' => 'diretor'];
+    $reuniaoId = Services\Reunioes::criar([
+        'titulo' => 'Reunião do conselho',
+        'data_hora' => '2026-11-29 16:00:00',
+    ], $diretor, '127.0.0.1');
+    $item1 = Services\Reunioes::adicionarDecisao($reuniaoId, 'Levar ao conselho', $diretor);
+    $item2 = Services\Reunioes::adicionarDecisao($reuniaoId, 'Item sem efeito', $diretor);
+
+    $paraId = criarUsuario('srv-us052@teste.local', 'servidor');
+    $demandaId = Services\Reunioes::converter($item1, [
+        'responsavel_id' => $paraId,
+        'prazo_data' => '2026-12-10',
+    ], $diretor, '127.0.0.1');
+
+    Services\Demandas::atualizar($demandaId, ['status' => 'triagem'], $diretor, '127.0.0.1');
+
+    Services\Reunioes::descartar($item2, 'Sem efeito', $diretor);
+
+    $ata = Services\Reunioes::ata($reuniaoId, $diretor);
+    igual($reuniaoId, $ata['id']);
+    igual('Reunião do conselho', $ata['titulo']);
+    igual('2026-11-29 16:00:00', $ata['data_hora']);
+    igual('agendada', $ata['status']);
+    igual(2, count($ata['itens']));
+
+    $primeiro = $ata['itens'][0];
+    igual($item1, $primeiro['id']);
+    igual('Levar ao conselho', $primeiro['texto_decisao']);
+    igual($demandaId, $primeiro['demanda_id']);
+    igual('Levar ao conselho', $primeiro['demanda_titulo']);
+    igual('Triagem', $primeiro['demanda_status']);
+    igual(null, $primeiro['descarte_motivo']);
+
+    $segundo = $ata['itens'][1];
+    igual($item2, $segundo['id']);
+    igual('', $segundo['demanda_status']);
+    igual('Sem efeito', $segundo['descarte_motivo']);
+    igual(null, $segundo['demanda_id']);
+}
