@@ -11,19 +11,6 @@ $reunioes_hoje = $reunioes_hoje ?? [];
 <li class="contador"><strong><?= (int) $c['cobrancas'] ?></strong><span>Cobranças hoje</span></li>
 <li class="contador"><strong><?= (int) $c['travadas'] ?></strong><span>Travadas</span></li>
 </ul>
-<?php if ($reunioes_hoje !== []): ?>
-<section class="painel-secao" aria-labelledby="t-reuniao-hoje">
-<div class="painel-cabeca"><h2 id="t-reuniao-hoje">Reunião de hoje</h2></div>
-<ul class="lista-painel">
-<?php foreach ($reunioes_hoje as $reuniao): ?>
-<li class="item-painel">
-<a class="titulo-demanda" href="<?= BASE ?>/reunioes/<?= (int) $reuniao['id'] ?>"><?= e($reuniao['titulo']) ?></a>
-<span class="texto-sec"><?= e($reuniao['hora']) ?></span>
-</li>
-<?php endforeach ?>
-</ul>
-</section>
-<?php endif ?>
 <div class="painel-colunas">
 <section class="painel-secao" aria-labelledby="t-prioridades">
 <div class="painel-cabeca">
@@ -47,6 +34,27 @@ $reunioes_hoje = $reunioes_hoje ?? [];
 <?php endif ?>
 </section>
 <div class="painel-lateral">
+<?php if ($reunioes_hoje !== []): ?>
+<section class="painel-secao" aria-labelledby="t-reuniao-hoje">
+<div class="painel-cabeca"><h2 id="t-reuniao-hoje">Próximas reuniões</h2><span class="texto-sec">3 dias úteis</span></div>
+<ul class="lista-painel">
+<?php foreach ($reunioes_hoje as $reuniao): ?>
+<li class="item-painel item-reuniao">
+<span class="item-reuniao-icone" aria-hidden="true">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 20a6.5 6.5 0 0 0-3-5.5"/></svg>
+</span>
+<span class="item-reuniao-corpo">
+<span class="item-reuniao-titulo"><?= $reuniao['hoje'] ? '' : e($reuniao['dia_semana']) . ' · ' ?><?= e($reuniao['hora']) ?> · <?= e($reuniao['titulo']) ?></span>
+<?php if ($reuniao['local'] !== '' || $reuniao['participantes'] > 0): ?>
+<span class="texto-sec"><?= e(implode(' · ', array_filter([$reuniao['local'], $reuniao['participantes'] > 0 ? $reuniao['participantes'] . ' participante' . ($reuniao['participantes'] !== 1 ? 's' : '') : '']))) ?></span>
+<?php endif ?>
+</span>
+<a class="botao-sec item-reuniao-abrir" href="<?= BASE ?>/reunioes/<?= (int) $reuniao['id'] ?>">Abrir</a>
+</li>
+<?php endforeach ?>
+</ul>
+</section>
+<?php endif ?>
 <section class="painel-secao" aria-labelledby="t-proximos">
 <div class="painel-cabeca"><h2 id="t-proximos">Próximos 7 dias</h2><span class="texto-sec">além das prioridades</span></div>
 <?php if ($painel['proximos'] === []): ?>

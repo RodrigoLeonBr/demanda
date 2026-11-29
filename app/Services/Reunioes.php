@@ -279,25 +279,37 @@ final class Reunioes
             ->execute([$motivo, $itemId]);
     }
 
-    /** @return list<array{id:int,titulo:string,hora:string}> */
+    private const DIA_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+    /** @return list<array{id:int,titulo:string,hora:string,local:string,participantes:int,hoje:bool,dia_semana:string}> */
     public static function deHoje(array $usuario, string $hoje): array
     {
+        $fim = (new \DateTimeImmutable($hoje))->modify('+3 days')->format('Y-m-d');
         $st = db()->prepare(
-            'SELECT id, titulo, data_hora, bloco_id FROM reuniao
-             WHERE status = ? AND DATE(data_hora) = ?
-             ORDER BY data_hora'
+            'SELECT r.id, r.titulo, r.data_hora, r.local, r.bloco_id,
+                    COUNT(rp.id) AS participantes
+             FROM reuniao r
+             LEFT JOIN reuniao_participante rp ON rp.reuniao_id = r.id
+             WHERE r.status = ? AND DATE(r.data_hora) BETWEEN ? AND ?
+             GROUP BY r.id
+             ORDER BY r.data_hora'
         );
-        $st->execute(['agendada', $hoje]);
+        $st->execute(['agendada', $hoje, $fim]);
         $lista = [];
         foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $linha) {
             if (!self::visivel($linha, $usuario)) {
                 continue;
             }
             $dt = new \DateTimeImmutable((string) $linha['data_hora']);
+            $dataReu = $dt->format('Y-m-d');
             $lista[] = [
                 'id' => (int) $linha['id'],
                 'titulo' => (string) $linha['titulo'],
                 'hora' => $dt->format('H:i'),
+                'local' => (string) ($linha['local'] ?? ''),
+                'participantes' => (int) $linha['participantes'],
+                'hoje' => $dataReu === $hoje,
+                'dia_semana' => self::DIA_SEMANA[(int) $dt->format('w')],
             ];
         }
 

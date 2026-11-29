@@ -288,6 +288,11 @@ fieldset.campo legend { padding: 0; margin-bottom: 6px; }
 .item-proximo { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .item-dia { display: flex; flex-direction: column; font: 600 13px/1.2 var(--fonte-titulo); color: var(--texto-sec); }
 .parada-travada { color: var(--atrasado-texto); font-weight: 600; }
+.item-reuniao { display: flex; align-items: center; gap: 12px; }
+.item-reuniao-icone { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--info-fundo); color: var(--acao-texto); display: flex; align-items: center; justify-content: center; }
+.item-reuniao-corpo { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.item-reuniao-titulo { font-size: 14.5px; font-weight: 600; }
+.item-reuniao-abrir { flex: none; }
 @media (min-width: 1024px) {
   .contadores { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .painel-colunas { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: start; }
