@@ -14,7 +14,7 @@ description: Use ao planejar, implementar, testar ou revisar qualquer parte do S
 
 Sprint sem plano detalhado: escreva-o primeiro com `superpowers:writing-plans`, usando o roadmap como spec, e só depois implemente.
 
-Sprints 0–7 integradas em `main`. A Sprint 8 está na branch `sprint-8` e entra em `main` no merge local. Registros em `docs/testes/` da sprint 1 à 8. A Sprint 2.5 deixou os componentes de layout (`.tabela-cartoes`, `.segmentado`, `.botao-perigo`, `.chips`, `.topo`) e `Demandas::cabecalho/valorLegivel`: reuse-os. Não há sprint seguinte na Fase 1. Pendências de produção: D1, D2, D3, D4, D6, D8, D9, allowlist da API e rsync quando houver servidor.
+Sprints 0–8 integradas em `main`. Registros em `docs/testes/` da sprint 1 à 8. A Sprint 2.5 deixou os componentes de layout (`.tabela-cartoes`, `.segmentado`, `.botao-perigo`, `.chips`, `.topo`) e `Demandas::cabecalho/valorLegivel`: reuse-os. Não há sprint seguinte na Fase 1. Pendências de produção: D1, D2, D3, D4, D6, D8, D9, allowlist da API e rsync quando houver servidor.
 
 Telas da sprint ativa passam pela skill Impeccable v4.12.0 (Cursor: `.cursor/skills/impeccable`; Claude: `.claude/skills/impeccable`), em modo Operate. O mundo visual está no mapa `DESIGN.md` e, por extenso, em `.impeccable/design-full.md`: a skill critica e encaixa; não substitui o sistema nem autoriza tela fora do plano. `shape` antes de construir; `critique`, `polish` ou `audit` antes de dar por pronta. No Windows: `.cursor/skills/impeccable/scripts/impeccable.cmd`. Conferido em 29/11/2026.
 
