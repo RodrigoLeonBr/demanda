@@ -10,7 +10,7 @@
 
 **Fontes:** PRD v1.0, `Backlog_Historias_Usuario_SCDA_v1.0.docx` (US-001..075), `docs/analise_telas.md`, CLAUDE.md (decisões do PO).
 
-**Onde estamos (29/11/2026):** Sprints 0, 1, 2, 2.5, 3 e 4 concluídas na branch `sprint-4` (Sprints 0–3 integradas em `main`). Registros: `docs/testes/sprint-1.md` (56), `sprint-2.md` (85), `sprint-2-5.md` (108), `sprint-3.md` (127, 0 falhas), `sprint-4.md`. Plano executado: `docs/superpowers/plans/2026-11-29-sprint-4-delegacao.md`. **Próximo passo:** plano da Sprint 5 — Contexto e arquivo (ainda não escrito; só o recorte abaixo). Sprints 6 a 8 têm só o recorte; o plano detalhado de cada uma se escreve no início dela.
+**Onde estamos (29/11/2026):** Sprints 0 a 5 concluídas na branch `sprint-5` (Sprints 0–4 integradas em `main`). Registros: `docs/testes/sprint-1.md` (56), `sprint-2.md` (85), `sprint-2-5.md` (108), `sprint-3.md` (127), `sprint-4.md`, `sprint-5.md`. Planos executados: `2026-11-29-sprint-4-delegacao.md` e `2026-11-29-sprint-5-arquivo.md`. **Próximo passo:** plano da Sprint 6 — Antitravamento e reunião (ainda não escrito; só o recorte abaixo). Sprints 7 e 8 têm só o recorte; o plano detalhado de cada uma se escreve no início dela.
 
 **Telas:** o sistema visual é o `DESIGN.md` ("A Mesa de Despacho"). A skill Impeccable v4.12.0 (Cursor e Claude) critica e encaixa tela nova em modo Operate; não cria outro visual. Conferida em 29/11/2026. Como chamar: `AGENTS.md`. O quadro do que cada sprint entrega também está no `PRODUCT.md`.
 
