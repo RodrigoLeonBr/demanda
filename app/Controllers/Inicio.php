@@ -11,6 +11,7 @@ use Services\Auth;
 use Services\Csrf;
 use Services\Delegacoes;
 use Services\Painel;
+use Services\Reunioes;
 use Services\Semaforo;
 
 final class Inicio
@@ -22,8 +23,11 @@ final class Inicio
             return Resposta::redirecionar('/login');
         }
 
+        $hoje = Semaforo::hoje();
+
         return Resposta::html(View::pagina('painel', 'Hoje', [
-            'painel' => Painel::montar($usuario, Semaforo::hoje()),
+            'painel' => Painel::montar($usuario, $hoje),
+            'reunioes_hoje' => Reunioes::deHoje($usuario, $hoje),
             'usuario' => $usuario,
             'sessao' => $req->sessao,
         ], 'hoje'));
