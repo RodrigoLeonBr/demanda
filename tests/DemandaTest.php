@@ -553,3 +553,54 @@ function test_us041_busca_titulo_protocolo_solicitante(): void
     $linhas = $sóCriados(Services\Demandas::listar($srv, ['q' => 'ab']));
     confere(count($linhas) === 3, 'ab não filtra: três demandas criadas');
 }
+
+function test_us042_visao_salva_reaplica(): void
+{
+    $bloco = criarBloco('Visão US-042');
+    $uid = criarUsuario('srv@visao-us042.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uid, $bloco, 'edicao']);
+    $servidor = ['id' => $uid, 'papel' => 'servidor'];
+
+    $idExec = criarDemanda($bloco, null, 'em_execucao');
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Na execução', $idExec]);
+    $idEnt = criarDemanda($bloco, null, 'entrada');
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Na entrada', $idEnt]);
+
+    $visaoId = Services\Demandas::salvarVisao($servidor, 'Execução', ['aba' => 'execucao']);
+    confere($visaoId > 0, 'visão gravada com id');
+
+    $visoes = Services\Demandas::visoes($servidor);
+    confere(count($visoes) === 1, 'uma visão');
+    igual('Execução', $visoes[0]['nome']);
+    igual('execucao', $visoes[0]['filtros']['aba'] ?? null);
+
+    $linhas = Services\Demandas::listar($servidor, $visoes[0]['filtros']);
+    confere(count($linhas) === 1 && (int) $linhas[0]['id'] === $idExec, 'filtro da visão só em execução');
+    confere(!in_array($idEnt, array_map(static fn (array $l): int => (int) $l['id'], $linhas), true), 'entrada fora');
+
+    $nomeVazio = false;
+    try {
+        Services\Demandas::salvarVisao($servidor, '   ', ['aba' => 'entrada']);
+    } catch (InvalidArgumentException $e) {
+        $nomeVazio = $e->getMessage() === 'Dê um nome à visão.';
+    }
+    confere($nomeVazio, 'nome em branco rejeitado');
+
+    $uidConsulta = criarUsuario('consulta-visao-us042@saudeamericana.com.br', 'consulta');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uidConsulta, $bloco, 'edicao']);
+    $consulta = ['id' => $uidConsulta, 'papel' => 'consulta'];
+
+    $consultaBloqueada = false;
+    try {
+        Services\Demandas::salvarVisao($consulta, 'Leitura', ['aba' => 'abertas']);
+    } catch (RuntimeException $e) {
+        $consultaBloqueada = $e->getMessage() === 'Consulta não grava visão.';
+    }
+    confere($consultaBloqueada, 'consulta não grava');
+
+    $st = db()->prepare('SELECT COUNT(*) FROM visao_salva WHERE usuario_id = ?');
+    $st->execute([$uidConsulta]);
+    igual(0, (int) $st->fetchColumn(), 'consulta sem linha em visao_salva');
+}

@@ -862,4 +862,64 @@ final class Demandas
 
         return false;
     }
+
+    public static function salvarVisao(array $usuario, string $nome, array $filtros): int
+    {
+        if (($usuario['papel'] ?? '') === 'consulta') {
+            throw new \RuntimeException('Consulta não grava visão.');
+        }
+        $nome = trim($nome);
+        if ($nome === '' || mb_strlen($nome) > 80) {
+            throw new \InvalidArgumentException('Dê um nome à visão.');
+        }
+        $guardar = [];
+        if (isset($filtros['aba']) && (string) $filtros['aba'] !== '') {
+            $guardar['aba'] = (string) $filtros['aba'];
+        }
+        if (isset($filtros['q']) && trim((string) $filtros['q']) !== '') {
+            $guardar['q'] = trim((string) $filtros['q']);
+        }
+        $json = json_encode($guardar, JSON_THROW_ON_ERROR);
+        $usuarioId = (int) $usuario['id'];
+
+        $st = db()->prepare('SELECT id FROM visao_salva WHERE usuario_id = ? AND nome = ?');
+        $st->execute([$usuarioId, $nome]);
+        $existente = $st->fetch(\PDO::FETCH_ASSOC);
+        if ($existente !== false) {
+            $id = (int) $existente['id'];
+            db()->prepare('UPDATE visao_salva SET filtros_json = ? WHERE id = ?')
+                ->execute([$json, $id]);
+
+            return $id;
+        }
+
+        db()->prepare(
+            'INSERT INTO visao_salva (usuario_id, nome, filtros_json) VALUES (?, ?, ?)'
+        )->execute([$usuarioId, $nome, $json]);
+
+        return (int) db()->lastInsertId();
+    }
+
+    /** @return list<array{id:int,nome:string,filtros:array<string,string>}> */
+    public static function visoes(array $usuario): array
+    {
+        $st = db()->prepare(
+            'SELECT id, nome, filtros_json FROM visao_salva WHERE usuario_id = ? ORDER BY nome'
+        );
+        $st->execute([(int) $usuario['id']]);
+        $lista = [];
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $linha) {
+            $filtros = json_decode((string) $linha['filtros_json'], true);
+            if (!is_array($filtros)) {
+                $filtros = [];
+            }
+            $lista[] = [
+                'id' => (int) $linha['id'],
+                'nome' => (string) $linha['nome'],
+                'filtros' => $filtros,
+            ];
+        }
+
+        return $lista;
+    }
 }
