@@ -113,8 +113,8 @@ function test_l25_lista_em_tabela_com_prazo_bloco_e_responsavel(): void
     $dir = criarUsuario('lista@l25.saudeamericana.com.br', 'diretor');
     $bloco = criarBloco('Lista L25');
     db()->prepare(
-        'INSERT INTO demanda (titulo, bloco_id, canal_origem, status, prazo_status, prazo_data, responsavel_id, protocolo)
-         VALUES (?,?,?,?,?,?,?,?)'
+        'INSERT INTO demanda (titulo, bloco_id, canal_origem, status, prazo_status, prazo_data, responsavel_id, protocolo, data_entrada)
+         VALUES (?,?,?,?,?,?,?,?,CURDATE())'
     )->execute(['Ofício L25', $bloco, '1doc', 'entrada', 'definido', '2030-12-01', $dir, '2026.000.555-1']);
     $html = htmlL25('/demandas', $dir);
     contem('class="tabela tabela-cartoes"', $html);
@@ -136,7 +136,7 @@ function test_l25_listar_e_porid_trazem_responsavel(): void
 {
     $dir = criarUsuario('resp@l25.saudeamericana.com.br', 'diretor');
     $bloco = criarBloco('Resp L25');
-    db()->prepare('INSERT INTO demanda (titulo, bloco_id, canal_origem, status, responsavel_id) VALUES (?,?,?,?,?)')
+    db()->prepare('INSERT INTO demanda (titulo, bloco_id, canal_origem, status, responsavel_id, data_entrada) VALUES (?,?,?,?,?,CURDATE())')
         ->execute(['Resp L25', $bloco, 'interno', 'entrada', $dir]);
     $id = (int) db()->lastInsertId();
     $usuario = ['id' => $dir, 'papel' => 'diretor'];
@@ -151,8 +151,8 @@ function test_l25_detalhe_mostra_cabecalho_da_demanda(): void
     $bloco = criarBloco('Detalhe L25');
     $pessoa = Services\Pessoas::criar(['nome' => 'Câmara Municipal L25', 'tipo' => 'externo'], $dir, '127.0.0.1');
     db()->prepare(
-        'INSERT INTO demanda (titulo, bloco_id, canal_origem, status, prazo_status, prazo_data, responsavel_id, solicitante_id, protocolo)
-         VALUES (?,?,?,?,?,?,?,?,?)'
+        'INSERT INTO demanda (titulo, bloco_id, canal_origem, status, prazo_status, prazo_data, responsavel_id, solicitante_id, protocolo, data_entrada)
+         VALUES (?,?,?,?,?,?,?,?,?,CURDATE())'
     )->execute(['Requerimento L25', $bloco, '1doc', 'entrada', 'definido', '2026-12-05', $dir, $pessoa, '2026.000.777-2']);
     $id = (int) db()->lastInsertId();
     $html = htmlL25('/demandas/' . $id, $dir);

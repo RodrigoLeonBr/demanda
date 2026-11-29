@@ -368,7 +368,7 @@ final class Demandas
 
         $campos = [
             'titulo', 'descricao', 'canal_origem', 'referencia_origem', 'bloco_id', 'tipo_id', 'solicitante_id',
-            'responsavel_id', 'prazo_status', 'prazo_data', 'esforco_estimado_min', 'restrita_diretor',
+            'responsavel_id', 'prazo_status', 'prazo_data', 'esforco_estimado_min', 'restrita_diretor', 'prioridade',
         ];
         $entrada = array_intersect_key($req->corpo, array_flip($campos));
         $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
@@ -525,6 +525,7 @@ final class Demandas
             'responsavel_id' => $corpo['responsavel_id'] ?? '',
             'esforco_estimado_min' => $corpo['esforco_estimado_min'] ?? '',
             'restrita_diretor' => $corpo['restrita_diretor'] ?? '',
+            'prioridade' => $corpo['prioridade'] ?? '',
             'confirmar_duplicidade' => (int) ($corpo['confirmar_duplicidade'] ?? 0),
         ];
     }

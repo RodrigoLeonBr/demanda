@@ -6,8 +6,7 @@ namespace Services;
 /** Painel do Dia: uma consulta nas demandas abertas e visíveis, separada em memória. Nada é gravado. */
 final class Painel
 {
-    // ponytail: limite fixo (analise_telas.md, tela 19); a chave limite_itens_painel do seed fica sem uso.
-    public const LIMITE_PRIORIDADES = 5;
+    public const LIMITE_PRIORIDADES = 5; // número inicial de itens visíveis (JS controla "mostrar mais")
     public const MSG_VAZIO = 'Nenhuma demanda em execução.';
 
     private const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -22,7 +21,7 @@ final class Painel
         if ($filtro !== null) {
             $st = db()->prepare(
                 "SELECT d.id, d.titulo, d.status, d.prazo_status, d.prazo_data, d.proxima_acao,
-                        d.aguardando_cobrar_em, d.ultima_movimentacao_em,
+                        d.prioridade, d.aguardando_cobrar_em, d.ultima_movimentacao_em,
                         b.nome AS bloco_nome, b.sigla AS bloco_sigla, b.paleta AS bloco_paleta,
                         u.nome AS responsavel_nome, p.nome AS aguardando_nome
                  FROM demanda d
@@ -47,7 +46,7 @@ final class Painel
             if ($dias !== null && $dias >= 0 && $dias <= $limites['atencao']) {
                 $vencem++;
             }
-            if ($l['status'] === 'em_execucao' && count($prioridades) < self::LIMITE_PRIORIDADES) {
+            if ($l['status'] === 'em_execucao') {
                 $prioridades[] = $c;
             } elseif ($dias !== null && $dias <= $limites['atencao']) {
                 $proximos[] = $c;
@@ -101,6 +100,16 @@ final class Painel
         usort($cobrancas, static fn (array $a, array $b): int => $a['cobrar_em'] <=> $b['cobrar_em']);
         usort($travadas, static fn (array $a, array $b): int => $b['dias_parada'] <=> $a['dias_parada']);
 
+        // Aplica ordem manual do drag do usuário para hoje
+        $ordemSalva = self::ordemSalva((int) $usuario['id'], $hoje);
+        if ($ordemSalva !== []) {
+            usort($prioridades, static function (array $a, array $b) use ($ordemSalva): int {
+                $posA = $ordemSalva[$a['id']] ?? PHP_INT_MAX;
+                $posB = $ordemSalva[$b['id']] ?? PHP_INT_MAX;
+                return $posA <=> $posB;
+            });
+        }
+
         $dataHoje = new \DateTimeImmutable($hoje);
 
         return [
@@ -150,6 +159,26 @@ final class Painel
             'dias_parada' => $parada,
             'travada' => Semaforo::travada((string) $l['status'], $parada, $limites['travada']),
             'pessoa' => (string) ($l['aguardando_nome'] ?? ''),
+            'prioridade' => (string) ($l['prioridade'] ?? ''),
         ];
+    }
+
+    public static function salvarOrdem(int $usuarioId, array $ids, string $hoje): void
+    {
+        $pdo = db();
+        $pdo->prepare('DELETE FROM painel_ordenacao WHERE usuario_id = ? AND data_ref = ?')
+            ->execute([$usuarioId, $hoje]);
+        $st = $pdo->prepare('INSERT INTO painel_ordenacao (usuario_id, demanda_id, posicao, data_ref) VALUES (?,?,?,?)');
+        foreach (array_values($ids) as $pos => $id) {
+            $st->execute([$usuarioId, (int) $id, $pos, $hoje]);
+        }
+    }
+
+    /** @return array<int,int> demanda_id => posicao */
+    private static function ordemSalva(int $usuarioId, string $hoje): array
+    {
+        $st = db()->prepare('SELECT demanda_id, posicao FROM painel_ordenacao WHERE usuario_id = ? AND data_ref = ?');
+        $st->execute([$usuarioId, $hoje]);
+        return array_map('intval', $st->fetchAll(\PDO::FETCH_KEY_PAIR));
     }
 }

@@ -69,6 +69,15 @@ $prazoStatus = (string) ($valores['prazo_status'] ?? 'sem_prazo');
 <?php endforeach ?>
 </select>
 </div>
+<div class="campo">
+<label for="prioridade">Prioridade</label>
+<select id="prioridade" name="prioridade">
+<option value=""<?= $sel('prioridade', '') ?>>Sem prioridade</option>
+<option value="alta"<?= $sel('prioridade', 'alta') ?>>Alta</option>
+<option value="media"<?= $sel('prioridade', 'media') ?>>Média</option>
+<option value="baixa"<?= $sel('prioridade', 'baixa') ?>>Baixa</option>
+</select>
+</div>
 <fieldset class="campo">
 <legend>Prazo</legend>
 <div class="segmentado">

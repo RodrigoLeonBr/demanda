@@ -101,6 +101,15 @@ $confirmar = $duplicado ? 1 : 0;
 <ul id="sugestoes-solicitante" class="sugestoes" hidden></ul>
 </div>
 <div class="campo">
+<label for="prioridade">Prioridade</label>
+<select id="prioridade" name="prioridade">
+<option value=""<?= ($entrada['prioridade'] ?? '') === '' ? ' selected' : '' ?>>Sem prioridade</option>
+<option value="alta"<?= ($entrada['prioridade'] ?? '') === 'alta' ? ' selected' : '' ?>>Alta</option>
+<option value="media"<?= ($entrada['prioridade'] ?? '') === 'media' ? ' selected' : '' ?>>Média</option>
+<option value="baixa"<?= ($entrada['prioridade'] ?? '') === 'baixa' ? ' selected' : '' ?>>Baixa</option>
+</select>
+</div>
+<div class="campo">
 <label for="esforco_estimado_min">Esforço estimado</label>
 <select id="esforco_estimado_min" name="esforco_estimado_min">
 <option value="">—</option>

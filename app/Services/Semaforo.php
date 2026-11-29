@@ -12,8 +12,8 @@ final class Semaforo
     /** Limiares usados quando a chave não existe em configuracao. */
     public const PADRAO = ['atencao' => 7, 'critico' => 3, 'travada' => 3];
 
-    /** Ordem de urgência (alias d): prazo definido antes, data mais antiga primeiro. Dá atrasadas, hoje, D-3, D-7, resto. */
-    public const ORDEM_SQL = "CASE WHEN d.prazo_status = 'definido' THEN 0 ELSE 1 END, d.prazo_data, d.id";
+    /** Ordem: prioridade manual (alta→baixa→sem), depois prazo definido antes, data mais antiga. */
+    public const ORDEM_SQL = "CASE d.prioridade WHEN 'alta' THEN 0 WHEN 'media' THEN 1 WHEN 'baixa' THEN 2 ELSE 3 END, CASE WHEN d.prazo_status = 'definido' THEN 0 ELSE 1 END, d.prazo_data, d.id";
 
     /** Status em que ficar parado trava a demanda. Aguardando terceiros tem a própria data de cobrança. */
     public const TRAVAVEIS = ['entrada', 'triagem', 'em_execucao', 'em_revisao'];

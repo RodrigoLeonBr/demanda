@@ -33,6 +33,24 @@ final class Inicio
         ], 'hoje'));
     }
 
+    public function ordenarPainel(Requisicao $req): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::json(['erro' => 'Sem sessão'], 401);
+        }
+        $dados = $req->bruto !== '' ? json_decode($req->bruto, true) : null;
+        if (!is_array($dados) || !isset($dados['ids']) || !is_array($dados['ids'])) {
+            return Resposta::json(['erro' => 'ids inválidos'], 422);
+        }
+        $ids = array_filter(array_map('intval', $dados['ids']), static fn (int $i): bool => $i > 0);
+        if (count($ids) === 0 || count($ids) > 100) {
+            return Resposta::json(['erro' => 'ids inválidos'], 422);
+        }
+        Painel::salvarOrdem((int) $usuario['id'], array_values($ids), Semaforo::hoje());
+        return Resposta::json(['ok' => true]);
+    }
+
     public function saude(Requisicao $req): Resposta
     {
         try {

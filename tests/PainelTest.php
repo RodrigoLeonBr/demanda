@@ -54,6 +54,7 @@ function demandaS3(int $blocoId, string $status, ?int $prazo, int $parada = 0, a
         'prazo_data' => $prazo === null ? null : hojeMais($prazo),
         'proxima_acao' => 'Passo de 20 min',
         'ultima_movimentacao_em' => hojeMais(-$parada) . ' 08:00:00',
+        'data_entrada' => date('Y-m-d'),
     ], $extra);
     // ponytail: os nomes de coluna vêm só do próprio teste.
     $sql = 'INSERT INTO demanda (' . implode(', ', array_keys($campos)) . ') VALUES ('
@@ -132,6 +133,7 @@ function idsS3(array $cartoes): array
 
 function test_us036_exatamente_cinco_por_criticidade(): void
 {
+    // Painel retorna TODOS os em_execucao; paginação fica no JS (5 por vez)
     $dir = diretorS3('us036@s3.saudeamericana.com.br');
     $b = criarBloco('US036');
     $d10 = demandaS3($b, 'em_execucao', 10);
@@ -139,24 +141,25 @@ function test_us036_exatamente_cinco_por_criticidade(): void
     $hoje = demandaS3($b, 'em_execucao', 0);
     $d5 = demandaS3($b, 'em_execucao', 5);
     $d3 = demandaS3($b, 'em_execucao', 3);
-    demandaS3($b, 'em_execucao', 20);
-    demandaS3($b, 'em_execucao', null);
+    $d20 = demandaS3($b, 'em_execucao', 20);
+    $dsem = demandaS3($b, 'em_execucao', null);
     demandaS3($b, 'triagem', -5);
     $p = Services\Painel::montar($dir, Services\Semaforo::hoje());
-    igual([$atrasada, $hoje, $d3, $d5, $d10], idsS3($p['prioridades']));
+    igual([$atrasada, $hoje, $d3, $d5, $d10, $d20, $dsem], idsS3($p['prioridades']));
 }
 
 function test_us036_sexto_assume_vaga(): void
 {
+    // Painel retorna todos em_execucao; após concluir um, some da lista
     $dir = diretorS3('us036b@s3.saudeamericana.com.br');
     $b = criarBloco('US036 vaga');
     $ids = [];
     foreach ([-1, 1, 2, 4, 6, 9] as $dias) {
         $ids[] = demandaS3($b, 'em_execucao', $dias);
     }
-    igual(array_slice($ids, 0, 5), idsS3(Services\Painel::montar($dir, Services\Semaforo::hoje())['prioridades']));
+    igual($ids, idsS3(Services\Painel::montar($dir, Services\Semaforo::hoje())['prioridades']));
     db()->prepare("UPDATE demanda SET status = 'concluida' WHERE id = ?")->execute([$ids[0]]);
-    igual(array_slice($ids, 1, 5), idsS3(Services\Painel::montar($dir, Services\Semaforo::hoje())['prioridades']));
+    igual(array_slice($ids, 1), idsS3(Services\Painel::montar($dir, Services\Semaforo::hoje())['prioridades']));
 }
 
 function test_us027_delegacao_vencida_entra_na_fila_do_painel(): void
@@ -296,7 +299,7 @@ function test_us035_painel_tem_cinco_secoes(): void
     demandaS3(criarBloco('US035'), 'em_execucao', -1);
     $html = htmlS3('/', $id);
     foreach (['Prioridades do dia', 'Próximos 7 dias', 'Cobranças devidas hoje', 'Travadas há mais de 3 dias',
-        '>Atrasada<', 'Vencem até ', 'Cobranças hoje', '>Travadas<', '1 de 5'] as $texto) {
+        '>Atrasada<', 'Vencem até ', 'Cobranças hoje', '>Travadas<'] as $texto) {
         contem($texto, $html);
     }
     contem('class="sem sem-atrasado">Atrasada 1 dia<', $html);

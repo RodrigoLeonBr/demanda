@@ -52,6 +52,7 @@ final class Demandas
         'evidencia_data_saida' => 'Data de saída',
         'esforco_estimado_min' => 'Esforço (min)',
         'restrita_diretor' => 'Restrita ao Diretor',
+        'prioridade' => 'Prioridade',
     ];
 
     /** @return list<string> */
@@ -165,13 +166,14 @@ final class Demandas
         if (($usuario['papel'] ?? '') === 'diretor' && ($entrada['restrita_diretor'] ?? 0) == 1) {
             $restrita = 1;
         }
+        $prioridade = self::prioridadeValida($entrada['prioridade'] ?? null);
 
         db()->prepare(
             'INSERT INTO demanda (
                 titulo, descricao, tipo_id, bloco_id, canal_origem, protocolo, referencia_origem,
                 solicitante_id, data_entrada, prazo_status, prazo_data, status, responsavel_id, criado_por,
-                proxima_acao, proxima_acao_data, esforco_estimado_min, restrita_diretor
-            ) VALUES (?,?,?,?,?,?,?,?,CURDATE(),?,?,?,?,?,?,?,?,?)'
+                proxima_acao, proxima_acao_data, esforco_estimado_min, restrita_diretor, prioridade
+            ) VALUES (?,?,?,?,?,?,?,?,CURDATE(),?,?,?,?,?,?,?,?,?,?)'
         )->execute([
             $titulo,
             $descricaoGravar,
@@ -190,6 +192,7 @@ final class Demandas
             $proximaData,
             $esforcoGravar,
             $restrita,
+            $prioridade,
         ]);
 
         $id = (int) db()->lastInsertId();
@@ -391,6 +394,17 @@ final class Demandas
                 $updates[] = 'esforco_estimado_min = ?';
                 $params[] = $gravar;
                 Auditoria::registrar('demanda', $id, 'esforco_estimado_min', $antes, $depois, $usuarioId, $ip);
+            }
+        }
+
+        if (array_key_exists('prioridade', $entrada)) {
+            $gravar = self::prioridadeValida($entrada['prioridade']);
+            $antes = $atual['prioridade'] !== null ? (string) $atual['prioridade'] : null;
+            $depois = $gravar;
+            if ($depois !== $antes) {
+                $updates[] = 'prioridade = ?';
+                $params[] = $gravar;
+                Auditoria::registrar('demanda', $id, 'prioridade', $antes, $depois, $usuarioId, $ip);
             }
         }
 
@@ -698,6 +712,7 @@ final class Demandas
             'canal_origem' => self::ROTULOS_ORIGEM[$valor] ?? $valor,
             'prazo_status' => Prazo::rotulo($valor, null),
             'restrita_diretor' => $valor === '1' ? 'Sim' : 'Não',
+            'prioridade' => match ($valor) { 'alta' => 'Alta', 'media' => 'Média', 'baixa' => 'Baixa', default => '—' },
             'bloco_id' => self::nomePorId('bloco', $valor),
             'tipo_id' => self::nomePorId('tipo_demanda', $valor),
             'responsavel_id' => self::nomePorId('usuario', $valor),
@@ -883,6 +898,14 @@ final class Demandas
             && !self::dataIso($entrada['aguardando_cobrar_em'])) {
             throw new \InvalidArgumentException(self::MSG_COBRANCA);
         }
+    }
+
+    private static function prioridadeValida(mixed $valor): ?string
+    {
+        if ($valor === null || $valor === '') {
+            return null;
+        }
+        return in_array($valor, ['alta', 'media', 'baixa'], true) ? (string) $valor : null;
     }
 
     private static function idOpcional(mixed $valor): ?int

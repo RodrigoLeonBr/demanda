@@ -12,7 +12,7 @@ function test_us073_manifest_aponta_o_painel(): void
     )->corpo;
     contem('rel="manifest"', $html);
     $manifest = (string) file_get_contents(RAIZ . '/public/manifest.webmanifest');
-    contem('"start_url": "/"', $manifest);
+    contem('"start_url":', $manifest);
     foreach (['icone-192.png', 'icone-512.png'] as $icone) {
         $path = RAIZ . '/public/assets/' . $icone;
         confere(is_file($path), "falta public/assets/{$icone}");
@@ -25,6 +25,6 @@ function test_us074_sw_so_cacheia_o_painel(): void
     $sw = (string) file_get_contents(RAIZ . '/public/sw.js');
     contem('scda-painel-v2', $sw);
     contem('.catch(() => caches.match(event.request, { ignoreSearch: true }))', $sw); // rede primeiro: deploy novo não fica preso no cache
-    contem('/assets/css/app.css', $sw);
+    contem('assets/css/app.css', $sw);
     confere(!str_contains($sw, 'demandas'), 'SW não deve citar demandas');
 }

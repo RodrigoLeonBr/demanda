@@ -15,22 +15,28 @@ $reunioes_hoje = $reunioes_hoje ?? [];
 <section class="painel-secao" aria-labelledby="t-prioridades">
 <div class="painel-cabeca">
 <h2 id="t-prioridades">Prioridades do dia</h2>
-<span class="texto-sec"><?= count($painel['prioridades']) ?> de <?= Services\Painel::LIMITE_PRIORIDADES ?></span>
+<span class="texto-sec" id="contador-prio"><?= count($painel['prioridades']) ?></span>
 </div>
-<p class="texto-sec painel-nota">Limite fixo de cinco, escolhidas pela urgência do prazo entre as demandas em execução.</p>
+<p class="texto-sec painel-nota">Demandas em execução, ordenadas por prioridade e urgência. Arraste para reorganizar.</p>
 <?php if ($painel['prioridades'] === []): ?>
 <p class="vazio"><?= e(Services\Painel::MSG_VAZIO) ?> <a href="<?= BASE ?>/demandas">Faça a triagem</a> das que chegaram e ponha em execução o que vem primeiro.</p>
 <?php else: ?>
-<ol class="lista-painel">
+<ul class="lista-painel" id="lista-prioridades">
 <?php foreach ($painel['prioridades'] as $p): ?>
-<li class="item-painel">
-<p class="item-linha"><span class="chip-bloco <?= e($p['bloco_classe']) ?>"><?= e($p['bloco']) ?></span><span class="sem <?= e($p['prazo_classe']) ?>"><?= e($p['prazo_rotulo']) ?></span></p>
+<li class="item-painel" draggable="true" data-id="<?= (int) $p['id'] ?>">
+<p class="item-linha">
+<span class="drag-alca" aria-hidden="true" title="Arrastar para reorganizar">⠿</span>
+<span class="chip-bloco <?= e($p['bloco_classe']) ?>"><?= e($p['bloco']) ?></span>
+<span class="sem <?= e($p['prazo_classe']) ?>"><?= e($p['prazo_rotulo']) ?></span>
+<?php if ($p['prioridade'] !== ''): ?><span class="sem sem-prio-<?= e($p['prioridade']) ?>"><?= $p['prioridade'] === 'alta' ? 'Alta' : ($p['prioridade'] === 'media' ? 'Média' : 'Baixa') ?></span><?php endif ?>
+</p>
 <a class="titulo-demanda" href="<?= BASE ?>/demandas/<?= (int) $p['id'] ?>"><?= e($p['titulo']) ?></a>
 <?php if ($p['proxima_acao'] !== ''): ?><p class="item-acao"><strong>Próxima ação:</strong> <?= e($p['proxima_acao']) ?></p><?php endif ?>
 <p class="item-meta"><?= e($p['responsavel'] !== '' ? $p['responsavel'] : 'Sem responsável') ?> · <span class="<?= $p['travada'] ? 'parada parada-travada' : 'parada' ?>"><?= e($p['parada']) ?></span></p>
 </li>
 <?php endforeach ?>
-</ol>
+</ul>
+<button type="button" class="botao-sec painel-mais" id="btn-mais-prio" hidden>Mostrar mais</button>
 <?php endif ?>
 </section>
 <div class="painel-lateral">
@@ -60,7 +66,7 @@ $reunioes_hoje = $reunioes_hoje ?? [];
 <?php if ($painel['proximos'] === []): ?>
 <p class="vazio">Nenhum outro prazo nos próximos 7 dias.</p>
 <?php else: ?>
-<ul class="lista-painel">
+<ul class="lista-painel" id="lista-proximos">
 <?php foreach ($painel['proximos'] as $p): ?>
 <li class="item-painel item-proximo">
 <span class="item-dia"><span><?= e($p['dia_semana']) ?></span><?= e($p['dia']) ?></span>
@@ -69,6 +75,7 @@ $reunioes_hoje = $reunioes_hoje ?? [];
 </li>
 <?php endforeach ?>
 </ul>
+<button type="button" class="botao-sec painel-mais" id="btn-mais-prox" hidden>Mostrar mais</button>
 <?php endif ?>
 </section>
 <section class="painel-secao" aria-labelledby="t-cobrancas">
@@ -106,3 +113,4 @@ $reunioes_hoje = $reunioes_hoje ?? [];
 </section>
 </div>
 </div>
+<script src="<?= asset('/assets/js/painel.js') ?>" defer></script>

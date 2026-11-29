@@ -384,3 +384,13 @@ a.botao-sec:hover { color: var(--acao-texto); border-color: var(--acao-borda); }
   .form-colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; align-items: start; }
   .campo-largo { grid-column: 1 / -1; }
 }
+
+/* Drag handle e estado do painel */
+.drag-alca { cursor: grab; color: var(--texto-3); font-size: 16px; user-select: none; padding: 0 4px 0 0; }
+.drag-ativo { opacity: 0.4; }
+.drag-sobre { outline: 2px solid var(--acento, #2563eb); outline-offset: 2px; }
+.painel-mais { width: 100%; margin-top: 8px; }
+/* Badges de prioridade */
+.sem-prio-alta   { background: var(--critico-fundo);  color: var(--critico-texto);  border-color: var(--critico-borda); }
+.sem-prio-media  { background: var(--atencao-fundo); color: var(--atencao-texto); border-color: var(--atencao-borda); }
+.sem-prio-baixa  { background: var(--neutro-fundo);  color: var(--texto-3);       border-color: var(--neutro-borda); }
