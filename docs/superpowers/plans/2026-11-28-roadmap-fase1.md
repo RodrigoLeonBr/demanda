@@ -4,13 +4,13 @@
 
 **Goal:** Entregar a Fase 1 do SCDA (PRD v1.0 + decisões do PO de 28/11/2026) em 9 sprints, cada um encerrado por testes automatizados verdes e pelo registro manual dos critérios que precisam de navegador.
 
-**Architecture:** PHP 8.3 puro, com front controller → Controller → Service → Model (PDO) → View. Permissão por bloco aplicada na consulta. Prazo, semáforo e estagnação calculados na consulta, sem cron. PWA mínimo. Sem Composer.
+**Architecture:** PHP 8.3 puro, com front controller → Controller → Service (regra e SQL) → View. Permissão por bloco aplicada na consulta. Prazo, semáforo e estagnação calculados na consulta, sem cron. PWA mínimo. Sem Composer.
 
 **Tech Stack:** PHP 8.3 (php:8.3-apache em Docker local; HostGator em produção), MariaDB 11.8 local / MySQL 8 em produção, HTML/CSS/JS sem framework, testes com um runner PHP próprio (`tests/run.php`) em banco `scda_test`.
 
 **Fontes:** PRD v1.0, `Backlog_Historias_Usuario_SCDA_v1.0.docx` (US-001..075), `docs/analise_telas.md`, CLAUDE.md (decisões do PO).
 
-**Onde estamos (28/11/2026):** Sprint 0 e Sprint 1 concluídas e integradas em `main`. Registro da Sprint 1: `docs/testes/sprint-1.md` (56 testes, 0 falhas). Próximo passo: executar `docs/superpowers/plans/2026-11-28-sprint-2-demanda.md`. Não implementar o núcleo da demanda fora desse plano. `main` está à frente de `origin/main`; o remoto não foi atualizado.
+**Onde estamos (28/11/2026):** Sprints 0, 1 e 2 concluídas e integradas em `main`. Sprint 1: `docs/testes/sprint-1.md` (56 testes, 0 falhas). Sprint 2: `docs/testes/sprint-2.md` (85 testes, 0 falhas). Próximo passo: executar a Sprint 2.5 — Layout (`2026-11-28-sprint-2-5-layout.md`), que corrige os P0 e P1 da crítica impeccable das telas atuais (14/40), começando pelo celular. Depois, elaborar o plano da Sprint 3 — Prazo e leitura diária. Não implementar semáforo nem Painel do Dia antes desse plano. `main` está à frente de `origin/main`.
 
 ---
 
@@ -73,12 +73,12 @@
 
 ## Sprint 2 — Núcleo da demanda
 
-**Plano detalhado:** `2026-11-28-sprint-2-demanda.md`. **Status:** concluída em 28/11/2026. **Registro:** `docs/testes/sprint-2.md` (85 testes, 0 falhas).
+**Plano detalhado:** `2026-11-28-sprint-2-demanda.md`. **Status:** concluída em 28/11/2026 e integrada em `main`. **Registro:** `docs/testes/sprint-2.md` (85 testes, 0 falhas).
 
 | | |
 |---|---|
 | Histórias | US-011..022, US-023, US-045, US-059 |
-| Peças novas | `Services\Demandas` (criar/editar com movimentação), `Services\StatusDemanda` (matriz de transições em config + exigências por destino), `Services\Prazo` (3 estados), `Models\Demanda`, `Models\Movimentacao`; normalização de protocolo (só dígitos) |
+| Peças novas | `Services\Demandas`, `Services\StatusDemanda` (matriz em `app/config/status_demanda.php`), `Services\Prazo`, `Services\Subtarefas`. SQL no Service; sem `Models\Demanda`. Movimentação só por `Auditoria::registrar`. Protocolo comparado por dígitos |
 | Telas | Captura rápida (4 campos + Mais campos, atalhos Hoje/+7/+15, rascunho em `localStorage`), Detalhe (status, próximo passo, subtarefas, linha do tempo), lista Demandas simples |
 | Saída verificável | Demanda criada, editada e movimentada por status, com subtarefas e próxima ação |
 
@@ -98,6 +98,19 @@
 - `test_concluida_exige_evidencia_texto_ou_protocolo_saida` (RF-14; a variante com anexo entra no S5)
 
 **Manual:** captura < 60 s a 360 px (3 cronometragens); o rascunho sobrevive a recarregar a página e some após salvar.
+
+## Sprint 2.5 — Layout das telas existentes
+
+**Plano detalhado:** `2026-11-28-sprint-2-5-layout.md`. **Origem:** crítica impeccable de 28/11/2026 (14/40, fidelidade aos mockups ~25%). **Decisão do PO:** P0 + P1, começando pelo celular, em plano próprio antes da Sprint 3.
+
+| | |
+|---|---|
+| Corrige | Registrar coberto pela barra a 360 px; FAB sobre as abas; detalhe sem dados da demanda; lista sem estilo; Excluir sem confirmação; radio/checkbox esticados; tabelas estourando a 360 px; Deleguei/Recebi em 404 |
+| Peças novas | `Prazo::rotulo/classe`, `Demandas::cabecalho/valorLegivel`, constantes de rótulo; CSS `.tabela-cartoes`, `.segmentado`, `.botao-perigo`, `.chips`, `.topo`; `confirmar.js` |
+| Fora | Semáforo com nível (S3), duas colunas no desktop, login institucional, origem em chips, botões de transição |
+| Registro | `docs/testes/sprint-2-5.md` |
+
+Na Sprint 3, `Services\Semaforo::nivel()` substitui `Prazo::classe()` nos selos de prazo da lista e do detalhe.
 
 ## Sprint 3 — Prazo e leitura diária
 

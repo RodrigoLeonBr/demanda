@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado atual
 
-Fase 1 aprovada em 27/11/2026. Sprints 0 e 1 concluídas em 28/11/2026; Sprint 2 — Núcleo da demanda — concluída em 28/11/2026 na branch `sprint-2`. A Sprint 1 entregou login, sessão, CSRF, redefinição de senha, permissão por bloco, cadastros e o hub de administração (`docs/testes/sprint-1.md`, 56 testes, 0 falhas). A Sprint 2 entregou captura, detalhe, lista, transições de status, subtarefas, rascunho local e movimentação (`docs/testes/sprint-2.md`, 85 testes, 0 falhas).
+Fase 1 aprovada em 27/11/2026. Sprints 0, 1 e 2 concluídas e integradas em `main` em 28/11/2026. A Sprint 1 entregou login, sessão, CSRF, redefinição de senha, permissão por bloco, cadastros e o hub de administração (`docs/testes/sprint-1.md`, 56 testes, 0 falhas). A Sprint 2 entregou captura, detalhe, lista, transições de status, subtarefas, rascunho local e movimentação (`docs/testes/sprint-2.md`, 85 testes, 0 falhas).
 
-**Próximo passo:** elaborar o plano da Sprint 3 — Prazo e leitura diária — (ainda inexistente; ver roadmap). Não implementar fora do plano da sprint ativa. Nenhuma pendência trava as Sprints 3–4 no ambiente local.
+**Próximo passo:** executar `docs/superpowers/plans/2026-11-28-sprint-2-5-layout.md` (Sprint 2.5 — layout das telas existentes, P0 + P1 da crítica impeccable de 28/11/2026, nota 14/40; decisão do PO). Depois, elaborar o plano da Sprint 3 — Prazo e leitura diária — (ainda inexistente; ver roadmap). Não implementar fora do plano da sprint ativa. Nenhuma pendência trava as Sprints 3–4 no ambiente local. `main` está à frente de `origin/main`; o remoto de `main` não foi atualizado. `origin/sprint-2` conserva a branch já integrada.
 
 Documentos de especificação:
 
@@ -26,7 +26,7 @@ Documentos de especificação:
 - Captura sem bloco cai no bloco "A classificar" (só Diretor vê); triagem move. Servidor com um bloco só: vem preenchido.
 - Roteiros de quebra (RF-40): Claude rascunha, PO revisa antes do Sprint 6.
 - **Telas:** `docs/analise_telas.md` mapeia as 20 telas por sprint, regras extras do design e tokens visuais. A migração `011_ajustes_telas.sql` já foi aplicada no Sprint 0. Leia antes de planejar qualquer sprint com UI. Fontes Inter/Space Grotesk servidas de `public/` (sem CDN).
-- Pendências ainda abertas e o sprint que travam: D1 blocos (seed 010 já tem os 12; confirmar antes de produção), D5 anexos (Sprint 5), D2 calendário e D4 cron (Sprint 7), D3 PHP web e D6 retenção (antes de produção), D8 envio de e-mail (redefinição de senha em produção e digest; no local, gravar em `storage/logs/mail/`). D7 perfil Consulta (US-010) foi implementado na Sprint 1; um usuário real desse perfil continua opcional até a produção. Nenhuma trava as Sprints 2–4 no ambiente local.
+- Pendências ainda abertas e o sprint que travam: D1 blocos (seed 010 já tem os 12; confirmar antes de produção), D5 anexos (Sprint 5), D2 calendário e D4 cron (Sprint 7), D3 PHP web e D6 retenção (antes de produção), D8 envio de e-mail (redefinição de senha em produção e digest; no local, gravar em `storage/logs/mail/`). D7 perfil Consulta (US-010) foi implementado na Sprint 1; um usuário real desse perfil continua opcional até a produção. Nenhuma trava as Sprints 3–4 no ambiente local.
 
 **Schema:** a fonte de verdade são as migrações em `database/migrations/` (001–011). As 001–010 saíram da planilha v1.0 com correções; cada arquivo alterado traz um comentário no topo. As correções foram: `alerta` deduplicado por `(tipo, chave_dedup, data_ref)`; em `demanda`, `aguardando_pessoa_id`/`aguardando_cobrar_em` e `calendario_destino`/`evento_google_id*`; `movimentacao.ip`; `documento.hash_sha256` sem UNIQUE (o 409 da importação é checado no Service); `subtarefa.atualizado_em`; `cobranca.canal` NOT NULL; `controle_migracao.versao` passou a VARCHAR(100). A 011 (`011_ajustes_telas.sql`) está aplicada no banco `scda`: sigla e paleta de bloco, "A classificar", `redefinicao_senha`, `dias_prazo_atencao` = 7. Próxima mudança de schema = nova migração `012_….sql`; nunca editar uma migração já aplicada.
 
@@ -72,7 +72,7 @@ docker exec -it scda-web bash     # shell no container (PHP 8.3, igual produçã
 
 ## Arquitetura
 
-O front controller, o roteador, as views do shell, as migrações 001–011, a autenticação e os cadastros da Sprint 1 já existem em `main`. O Model de demanda entra na Sprint 2. O desenho alvo continua este:
+O front controller, o roteador, as views do shell, as migrações 001–011, a autenticação, os cadastros da Sprint 1 e o núcleo da demanda da Sprint 2 já existem em `main`: `Services\Prazo`, `Services\StatusDemanda`, `Services\Demandas` e `Services\Subtarefas`. O SQL da demanda fica nesses services; não há classe `Models\Demanda`. `Auditoria::registrar` é quem grava `movimentacao`. O desenho alvo continua este:
 
 ```
 public/    único webroot; public/index.php = front controller
@@ -83,7 +83,7 @@ database/  migrações SQL puro, controladas por tabela controle_migracao
 ```
 
 - Rotas declaradas em arquivo de config; middleware de autenticação por papel **e por bloco**. Nenhuma rota fora do front controller.
-- Camadas: Controller (validação + autorização) → Service (regra de negócio) → Model (PDO) → View (templates PHP). **Regra de prazo/status só no Service**, nunca na View.
+- Camadas: Controller (validação + autorização) → Service (regra de negócio e SQL) → View (templates PHP). Não criar Model só para espelhar a tabela. **Regra de prazo/status só no Service**, nunca na View.
 - Permissão: unidade é o **bloco**, não a demanda. Toda demanda pertence a exatamente um bloco; Servidor só vê blocos alocados (`usuario_bloco`), nem por URL direta. Exceção: `restrita_diretor = 1` esconde de todos menos Diretor (inclusive buscas e contadores).
 - Semáforo (D-30/15/7/3/1, hoje, atrasado), dias sem movimentação e "travada" são **calculados na consulta**, sem cron.
 - Toda alteração gera linha em `movimentacao` (append-only) e atualiza `demanda.ultima_movimentacao_em`.
