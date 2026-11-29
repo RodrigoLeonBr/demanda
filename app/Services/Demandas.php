@@ -423,37 +423,23 @@ final class Demandas
             }
         }
 
-        $papel = (string) ($usuario['papel'] ?? '');
-        if ($papel === 'diretor') {
-            $sql = 'SELECT * FROM demanda';
-            $params = [];
-            if ($canalFiltro !== null) {
-                $sql .= ' WHERE canal_origem = ?';
-                $params[] = $canalFiltro;
+        $base = 'SELECT d.*, u.nome AS responsavel_nome FROM demanda d LEFT JOIN usuario u ON u.id = d.responsavel_id';
+        $onde = [];
+        $params = [];
+        if (($usuario['papel'] ?? '') !== 'diretor') {
+            $visiveis = Acesso::blocosVisiveis($usuario);
+            if ($visiveis === []) {
+                return [];
             }
-            $sql .= ' ORDER BY id';
-            if ($params === []) {
-                return db()->query($sql)->fetchAll(\PDO::FETCH_ASSOC);
-            }
-            $st = db()->prepare($sql);
-            $st->execute($params);
-
-            return $st->fetchAll(\PDO::FETCH_ASSOC);
+            $onde[] = 'd.restrita_diretor = 0';
+            $onde[] = 'd.bloco_id IN (' . implode(',', array_fill(0, count($visiveis), '?')) . ')';
+            $params = $visiveis;
         }
-
-        $visiveis = Acesso::blocosVisiveis($usuario);
-        if ($visiveis === []) {
-            return [];
-        }
-
-        $marcadores = implode(',', array_fill(0, count($visiveis), '?'));
-        $sql = "SELECT * FROM demanda WHERE restrita_diretor = 0 AND bloco_id IN ($marcadores)";
-        $params = $visiveis;
         if ($canalFiltro !== null) {
-            $sql .= ' AND canal_origem = ?';
+            $onde[] = 'd.canal_origem = ?';
             $params[] = $canalFiltro;
         }
-        $sql .= ' ORDER BY id';
+        $sql = $base . ($onde !== [] ? ' WHERE ' . implode(' AND ', $onde) : '') . ' ORDER BY d.id';
         $st = db()->prepare($sql);
         $st->execute($params);
 
@@ -463,7 +449,9 @@ final class Demandas
     /** @return ?array<string,mixed> */
     public static function porId(int $id, array $usuario, string $ip): ?array
     {
-        $st = db()->prepare('SELECT * FROM demanda WHERE id = ?');
+        $st = db()->prepare(
+            'SELECT d.*, u.nome AS responsavel_nome FROM demanda d LEFT JOIN usuario u ON u.id = d.responsavel_id WHERE d.id = ?'
+        );
         $st->execute([$id]);
         $linha = $st->fetch(\PDO::FETCH_ASSOC);
         if ($linha === false) {

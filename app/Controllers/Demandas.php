@@ -12,6 +12,7 @@ use Services\Blocos as BlocosService;
 use Services\Csrf;
 use Services\Demandas as DemandasService;
 use Services\Pessoas as PessoasService;
+use Services\Prazo;
 use Services\StatusDemanda;
 use Services\Subtarefas as SubtarefasService;
 use Services\Usuarios as UsuariosService;
@@ -58,6 +59,13 @@ final class Demandas
         } else {
             $demandas = DemandasService::listar($usuario, $filtros);
         }
+
+        foreach ($demandas as &$linha) {
+            $prazoData = $linha['prazo_data'] !== null ? (string) $linha['prazo_data'] : null;
+            $linha['prazo_rotulo'] = Prazo::rotulo((string) $linha['prazo_status'], $prazoData);
+            $linha['prazo_classe'] = Prazo::classe((string) $linha['prazo_status']);
+        }
+        unset($linha);
 
         $blocosPorId = [];
         foreach (BlocosService::listarPara($usuario) as $bloco) {

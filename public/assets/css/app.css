@@ -150,3 +150,22 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
   .barra-registrar { position: static; margin: 16px 0 0; padding: 0; border: 0; background: none; max-width: 640px; }
   .barra-registrar .botao { width: auto; }
 }
+
+/* Tabela que vira cartões abaixo de 1024 px (demandas, usuários, blocos, pessoas) */
+.tabela td a { display: inline-flex; align-items: center; min-height: var(--toque); }
+.titulo-demanda { font-weight: 600; }
+.ref-demanda { font-size: 13px; }
+.selo-restrita { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+  background: var(--neutro-fundo); color: var(--texto-2); border: 1px solid var(--neutro-borda); }
+.tabela th { font-size: 13px; color: var(--texto-sec); font-weight: 600; }
+@media (max-width: 1023px) {
+  .cartao:has(> .tabela-cartoes) { background: none; border: 0; padding: 0; }
+  .tabela-cartoes thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .tabela-cartoes, .tabela-cartoes tbody, .tabela-cartoes tr, .tabela-cartoes td { display: block; }
+  .tabela-cartoes tr { margin-bottom: 12px; padding: 8px 16px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-grande); }
+  .tabela-cartoes td { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; border: 0; }
+  .tabela-cartoes td::before { content: attr(data-rotulo); flex: 0 0 96px; font-size: 12.5px; color: var(--texto-sec); }
+  .tabela-cartoes td:first-child { display: block; }
+  .tabela-cartoes td:first-child::before { content: none; }
+  .tabela-cartoes td:empty { display: none; }
+}

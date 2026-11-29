@@ -108,3 +108,40 @@ function test_l25_css_chaves_balanceadas(): void
     confere($min >= 0, 'chave } sem abertura');
     igual(0, $prof, 'chaves balanceadas');
 }
+
+function test_l25_lista_em_tabela_com_prazo_bloco_e_responsavel(): void
+{
+    $dir = criarUsuario('lista@l25.saudeamericana.com.br', 'diretor');
+    $bloco = criarBloco('Lista L25');
+    db()->prepare(
+        'INSERT INTO demanda (titulo, bloco_id, canal_origem, status, prazo_status, prazo_data, responsavel_id, protocolo)
+         VALUES (?,?,?,?,?,?,?,?)'
+    )->execute(['Ofício L25', $bloco, '1doc', 'entrada', 'definido', '2026-12-01', $dir, '2026.000.555-1']);
+    $html = htmlL25('/demandas', $dir);
+    contem('class="tabela tabela-cartoes"', $html);
+    contem('data-rotulo="Prazo"', $html);
+    contem('>01/12/2026<', $html);
+    contem('2026.000.555-1', $html);
+    contem('data-rotulo="Responsável">Teste<', $html);
+    contem('class="form-filtros"', $html);
+    confere(!str_contains($html, 'lista-demandas'), 'lista antiga removida');
+}
+
+function test_l25_lista_vazia_orienta(): void
+{
+    $srv = criarUsuario('vazia@l25.saudeamericana.com.br', 'servidor');
+    contem('Nenhuma demanda encontrada', htmlL25('/demandas', $srv));
+}
+
+function test_l25_listar_e_porid_trazem_responsavel(): void
+{
+    $dir = criarUsuario('resp@l25.saudeamericana.com.br', 'diretor');
+    $bloco = criarBloco('Resp L25');
+    db()->prepare('INSERT INTO demanda (titulo, bloco_id, canal_origem, status, responsavel_id) VALUES (?,?,?,?,?)')
+        ->execute(['Resp L25', $bloco, 'interno', 'entrada', $dir]);
+    $id = (int) db()->lastInsertId();
+    $usuario = ['id' => $dir, 'papel' => 'diretor'];
+    $linhas = array_values(array_filter(Services\Demandas::listar($usuario, []), fn ($l) => (int) $l['id'] === $id));
+    igual('Teste', $linhas[0]['responsavel_nome'] ?? null);
+    igual('Teste', Services\Demandas::porId($id, $usuario, '127.0.0.1')['responsavel_nome'] ?? null);
+}
