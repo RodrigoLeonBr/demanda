@@ -162,7 +162,7 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
   .tabela-cartoes thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .tabela-cartoes, .tabela-cartoes tbody, .tabela-cartoes tr { display: block; }
   .tabela-cartoes tr { margin-bottom: 12px; padding: 8px 16px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-grande); }
-  .tabela-cartoes td { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; border: 0; }
+  .tabela-cartoes td { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
   .tabela-cartoes td::before { content: attr(data-rotulo); flex: 0 0 96px; font-size: 12.5px; color: var(--texto-sec); }
   .tabela-cartoes td:first-child { display: block; }
   .tabela-cartoes td:first-child::before { content: none; }

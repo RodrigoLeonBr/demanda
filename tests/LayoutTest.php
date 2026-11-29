@@ -261,3 +261,9 @@ function test_l25_pessoas_filtro_em_chips_e_aviso_informativo(): void
     contem('class="aviso-info"', $html);
     confere(!str_contains($html, 'class="alerta" role="status"'), 'LGPD com estilo de erro');
 }
+
+function test_l25_cartoes_quebram_texto_longo(): void
+{
+    $css = (string) file_get_contents(RAIZ . '/public/assets/css/app.css');
+    confere(preg_match('/\.tabela-cartoes td \{[^}]*overflow-wrap: anywhere/', $css) === 1, 'td dos cartões sem overflow-wrap');
+}
