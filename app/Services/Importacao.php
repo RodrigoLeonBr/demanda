@@ -7,6 +7,8 @@ final class Importacao
 {
     private const ENDPOINT = '/api/v1/documentos/importar';
     private const MSG_INVALIDO = 'Documento inválido.';
+    private const MSG_CAMPO = 'Campo obrigatório ausente.';
+    private const MSG_DUPLICADO = 'Documento já importado.';
     private const MSG_SEM_DIRETOR = 'Não há diretor para receber a importação.';
 
     /** @return array{status: int, corpo: array<string, int|string>} */
@@ -48,9 +50,15 @@ final class Importacao
 
         $titulo = trim((string) ($dados['titulo'] ?? ''));
         $nomeArquivo = trim((string) ($dados['nome_arquivo'] ?? ''));
-        $conteudoB64 = (string) ($dados['conteudo_base64'] ?? '');
+        $conteudoB64 = trim((string) ($dados['conteudo_base64'] ?? ''));
         $texto = (string) ($dados['texto'] ?? '');
         $blocoBruto = $dados['bloco_id'] ?? null;
+
+        if ($titulo === '' || $nomeArquivo === '' || $conteudoB64 === '') {
+            self::registrarLog($ip, 422, 'campo');
+
+            return ['status' => 422, 'corpo' => ['erro' => self::MSG_CAMPO]];
+        }
 
         $bytes = base64_decode($conteudoB64, true);
         if ($bytes === false || $bytes === '') {
@@ -110,6 +118,15 @@ final class Importacao
                 $entradaDemanda['bloco_id'] = $blocoId;
             }
 
+            $hashSha256 = hash('sha256', $bytes);
+            $stHash = db()->prepare('SELECT 1 FROM documento WHERE hash_sha256 = ? LIMIT 1');
+            $stHash->execute([$hashSha256]);
+            if ($stHash->fetchColumn() !== false) {
+                self::registrarLog($ip, 409, 'duplicado');
+
+                return ['status' => 409, 'corpo' => ['erro' => self::MSG_DUPLICADO]];
+            }
+
             try {
                 $criado = Demandas::criar($entradaDemanda, $diretor, $ip);
             } catch (\InvalidArgumentException) {
@@ -140,7 +157,6 @@ final class Importacao
                 return $invalido;
             }
 
-            $hashSha256 = hash('sha256', $bytes);
             db()->prepare('UPDATE documento SET hash_sha256 = ? WHERE id = ?')
                 ->execute([$hashSha256, $documentoId]);
 

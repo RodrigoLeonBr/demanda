@@ -151,3 +151,112 @@ function test_us069_201_cria_documento_e_indice(): void
         restaurarEnv('API_SEGREDO', $antSegredo);
     }
 }
+
+function test_us069_422_campo(): void
+{
+    criarUsuario('dir-import-campo@teste.local', 'diretor');
+
+    $jpegB64 = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+    $payload = [
+        'nome_arquivo' => 'foto-import.jpg',
+        'conteudo_base64' => $jpegB64,
+    ];
+    $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+    $antChave = getenv('API_CHAVE');
+    $antSegredo = getenv('API_SEGREDO');
+    putenv('API_CHAVE=chave-teste');
+    putenv('API_SEGREDO=segredo-teste');
+    try {
+        $servidor = [
+            'REMOTE_ADDR' => '127.0.0.1',
+            'HTTP_X_API_KEY' => 'chave-teste',
+            'HTTP_X_ASSINATURA' => hash_hmac('sha256', $json, 'segredo-teste'),
+        ];
+        $r = importacaoRoteador()->despachar(new Requisicao(
+            'POST',
+            '/api/v1/documentos/importar',
+            [],
+            [],
+            $servidor,
+            null,
+            [],
+            $json,
+        ));
+        igual(422, $r->status);
+        contem('Campo obrigatório ausente.', $r->corpo);
+    } finally {
+        restaurarEnv('API_CHAVE', $antChave);
+        restaurarEnv('API_SEGREDO', $antSegredo);
+    }
+}
+
+function test_us071_hash_repetido_409(): void
+{
+    criarUsuario('dir-import-dup@teste.local', 'diretor');
+
+    $jpegB64 = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+    $titulo1 = 'Primeira importação ' . uniqid('');
+    $titulo2 = 'Segunda importação ' . uniqid('');
+
+    $antChave = getenv('API_CHAVE');
+    $antSegredo = getenv('API_SEGREDO');
+    putenv('API_CHAVE=chave-teste');
+    putenv('API_SEGREDO=segredo-teste');
+    try {
+        $payload1 = [
+            'titulo' => $titulo1,
+            'nome_arquivo' => 'foto-dup.jpg',
+            'conteudo_base64' => $jpegB64,
+            'texto' => '',
+        ];
+        $json1 = json_encode($payload1, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $servidor = [
+            'REMOTE_ADDR' => '127.0.0.1',
+            'HTTP_X_API_KEY' => 'chave-teste',
+            'HTTP_X_ASSINATURA' => hash_hmac('sha256', $json1, 'segredo-teste'),
+        ];
+        $r1 = importacaoRoteador()->despachar(new Requisicao(
+            'POST',
+            '/api/v1/documentos/importar',
+            [],
+            [],
+            $servidor,
+            null,
+            [],
+            $json1,
+        ));
+        igual(201, $r1->status);
+
+        $stCount = db()->prepare('SELECT COUNT(*) FROM demanda WHERE titulo = ?');
+        $stCount->execute([$titulo2]);
+        $antes = (int) $stCount->fetchColumn();
+
+        $payload2 = [
+            'titulo' => $titulo2,
+            'nome_arquivo' => 'foto-dup-2.jpg',
+            'conteudo_base64' => $jpegB64,
+            'texto' => '',
+        ];
+        $json2 = json_encode($payload2, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $servidor['HTTP_X_ASSINATURA'] = hash_hmac('sha256', $json2, 'segredo-teste');
+        $r2 = importacaoRoteador()->despachar(new Requisicao(
+            'POST',
+            '/api/v1/documentos/importar',
+            [],
+            [],
+            $servidor,
+            null,
+            [],
+            $json2,
+        ));
+        igual(409, $r2->status);
+        contem('Documento já importado.', $r2->corpo);
+
+        $stCount->execute([$titulo2]);
+        igual($antes, (int) $stCount->fetchColumn(), 'demanda com título da segunda não criada');
+    } finally {
+        restaurarEnv('API_CHAVE', $antChave);
+        restaurarEnv('API_SEGREDO', $antSegredo);
+    }
+}
