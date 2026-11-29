@@ -94,3 +94,14 @@ function test_l25_captura_tela_cheia_com_registrar_fixo(): void
     confere(!str_contains($html, 'Na triagem'), 'opção duplicada removida');
     contem('class="opcao-linha"><input type="checkbox" name="restrita_diretor"', $html);
 }
+
+function test_l25_css_chaves_balanceadas(): void
+{
+    $css = preg_replace('#/\*.*?\*/#s', '', (string) file_get_contents(RAIZ . '/public/assets/css/app.css'));
+    $prof = 0;
+    foreach (str_split($css) as $c) {
+        $prof += $c === '{' ? 1 : ($c === '}' ? -1 : 0);
+        confere($prof >= 0, 'chave } sem abertura');
+    }
+    igual(0, $prof, 'chaves balanceadas');
+}

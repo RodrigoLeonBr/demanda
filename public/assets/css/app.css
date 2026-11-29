@@ -67,12 +67,6 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
 
 .acao-vencida { color: var(--atrasado-texto); }
 
-.opcao-linha { min-height: 28px; margin-bottom: 0; font-size: 12px; gap: 4px; }
-  .form-captura > p:has(#btn-mais-campos) { margin: 2px 0; line-height: 1.2; font-size: 12px; }
-  .form-captura > p.texto-sec { margin: 2px 0 4px; font-size: 11px; line-height: 1.25; }
-  .form-captura #btn-registrar,
-  .form-captura > .botao[type="submit"] { width: 100%; }
-}
 .opcao-linha { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; min-height: var(--toque); }
 .botao-sec { min-height: var(--toque); padding: 0 12px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); color: var(--texto); font: inherit; font-weight: 600; cursor: pointer; }
 .atalhos-prazo { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
@@ -151,6 +145,6 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
   .conteudo:has(.form-captura) { padding-bottom: 0; }
 }
 @media (min-width: 1024px) {
-  .barra-registrar { position: static; margin: 16px 0 0; padding: 0; border: 0; background: none; }
+  .barra-registrar { position: static; margin: 16px 0 0; padding: 0; border: 0; background: none; max-width: 640px; }
   .barra-registrar .botao { width: auto; }
 }
