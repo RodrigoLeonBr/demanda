@@ -146,6 +146,99 @@ final class Blocos
     }
 
     /** @return list<array<string,mixed>> */
+    public static function comIndicadores(array $usuario): array
+    {
+        $blocos = self::listarPara($usuario);
+        if ($blocos === []) {
+            return [];
+        }
+
+        $porBloco = [];
+        foreach ($blocos as $bloco) {
+            $id = (int) $bloco['id'];
+            $porBloco[$id] = [
+                'abertas' => 0,
+                'atrasadas' => 0,
+                'travadas' => 0,
+                'esforco' => 0,
+            ];
+        }
+
+        $filtro = Demandas::filtroVisivel($usuario);
+        if ($filtro === null) {
+            foreach ($blocos as &$bloco) {
+                $ind = $porBloco[(int) $bloco['id']];
+                $bloco['abertas'] = $ind['abertas'];
+                $bloco['atrasadas'] = $ind['atrasadas'];
+                $bloco['travadas'] = $ind['travadas'];
+                $bloco['esforco'] = $ind['esforco'];
+            }
+            unset($bloco);
+
+            return $blocos;
+        }
+
+        $hoje = Semaforo::hoje();
+        $limiteTravada = Semaforo::limites()['travada'];
+
+        $st = db()->prepare(
+            'SELECT d.bloco_id, d.status, d.prazo_status, d.prazo_data, d.ultima_movimentacao_em
+             FROM demanda d WHERE ' . $filtro['sql']
+        );
+        $st->execute($filtro['params']);
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $linha) {
+            $blocoId = (int) $linha['bloco_id'];
+            if (!isset($porBloco[$blocoId])) {
+                continue;
+            }
+            $status = (string) $linha['status'];
+            if ($status === 'concluida' || $status === 'arquivada') {
+                continue;
+            }
+            ++$porBloco[$blocoId]['abertas'];
+            if (
+                (string) $linha['prazo_status'] === 'definido'
+                && $linha['prazo_data'] !== null
+                && (string) $linha['prazo_data'] < $hoje
+            ) {
+                ++$porBloco[$blocoId]['atrasadas'];
+            }
+            $dias = Semaforo::diasEntre((string) $linha['ultima_movimentacao_em'], $hoje);
+            if (Semaforo::travada($status, $dias, $limiteTravada)) {
+                ++$porBloco[$blocoId]['travadas'];
+            }
+        }
+
+        $st = db()->prepare(
+            'SELECT d.bloco_id, COALESCE(SUM(s.esforco_min), 0) AS total
+             FROM subtarefa s
+             INNER JOIN demanda d ON d.id = s.demanda_id
+             WHERE s.status IN (\'pendente\', \'em_andamento\')
+               AND d.status NOT IN (\'concluida\', \'arquivada\')
+               AND ' . $filtro['sql'] . '
+             GROUP BY d.bloco_id'
+        );
+        $st->execute($filtro['params']);
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $linha) {
+            $blocoId = (int) $linha['bloco_id'];
+            if (isset($porBloco[$blocoId])) {
+                $porBloco[$blocoId]['esforco'] = (int) $linha['total'];
+            }
+        }
+
+        foreach ($blocos as &$bloco) {
+            $ind = $porBloco[(int) $bloco['id']];
+            $bloco['abertas'] = $ind['abertas'];
+            $bloco['atrasadas'] = $ind['atrasadas'];
+            $bloco['travadas'] = $ind['travadas'];
+            $bloco['esforco'] = $ind['esforco'];
+        }
+        unset($bloco);
+
+        return $blocos;
+    }
+
+    /** @return list<array<string,mixed>> */
     public static function listarPara(array $usuario): array
     {
         if (($usuario['papel'] ?? '') === 'diretor') {

@@ -21,6 +21,10 @@
 <th>Nome</th>
 <th>Sigla</th>
 <th>Cor</th>
+<th>Abertas</th>
+<th>Atrasadas</th>
+<th>Travadas</th>
+<th>Esforço</th>
 <?php if ($diretor): ?>
 <th><span class="sr-only">Ações</span></th>
 <?php endif ?>
@@ -32,6 +36,10 @@
 <td data-rotulo="Nome"><a href="/blocos/<?= (int) $b['id'] ?>"><?= e((string) $b['nome']) ?></a></td>
 <td data-rotulo="Sigla"><?= e((string) ($b['sigla'] ?? '')) ?></td>
 <td data-rotulo="Cor"><span class="chip-bloco <?= e(Services\Blocos::classePaleta($b['paleta'] ?? null)) ?>"><?= e((string) ($b['sigla'] ?? $b['nome'])) ?></span></td>
+<td data-rotulo="Abertas"><?= (int) ($b['abertas'] ?? 0) ?></td>
+<td data-rotulo="Atrasadas"><?= (int) ($b['atrasadas'] ?? 0) ?></td>
+<td data-rotulo="Travadas"><?= (int) ($b['travadas'] ?? 0) ?></td>
+<td data-rotulo="Esforço"><?= (int) ($b['esforco'] ?? 0) ?> min</td>
 <?php if ($diretor): ?>
 <td data-rotulo=""><?php if ((string) $b['nome'] !== 'A classificar'): ?>
 <form method="post" action="/blocos/<?= (int) $b['id'] ?>/excluir" data-confirmar="Excluir o bloco <?= e((string) $b['nome']) ?>? Não dá para desfazer.">

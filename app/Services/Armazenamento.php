@@ -44,7 +44,38 @@ final class Armazenamento
         return $mime;
     }
 
-    public static function gravar(int $demandaId, array $arquivo, array $usuario): int
+    /** @return list<array{id:int,nome_arquivo:string,tamanho_bytes:int}> */
+    public static function listar(int $demandaId, array $usuario): array
+    {
+        $filtro = Demandas::filtroVisivel($usuario);
+        if ($filtro === null) {
+            return [];
+        }
+        $st = db()->prepare(
+            'SELECT 1 FROM demanda d WHERE d.id = ? AND ' . $filtro['sql']
+        );
+        $st->execute(array_merge([$demandaId], $filtro['params']));
+        if ($st->fetchColumn() === false) {
+            return [];
+        }
+
+        $st = db()->prepare(
+            'SELECT id, nome_arquivo, tamanho_bytes FROM documento WHERE demanda_id = ? ORDER BY id'
+        );
+        $st->execute([$demandaId]);
+        $lista = [];
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $lista[] = [
+                'id' => (int) $row['id'],
+                'nome_arquivo' => (string) $row['nome_arquivo'],
+                'tamanho_bytes' => (int) $row['tamanho_bytes'],
+            ];
+        }
+
+        return $lista;
+    }
+
+    public static function gravar(int $demandaId, array $arquivo, array $usuario, ?int $delegacaoId = null): int
     {
         $erroUpload = (int) ($arquivo['error'] ?? UPLOAD_ERR_NO_FILE);
         if ($erroUpload !== UPLOAD_ERR_OK) {
@@ -61,6 +92,19 @@ final class Armazenamento
         $stDemanda->execute(array_merge([$demandaId], $filtro['params']));
         if ($stDemanda->fetchColumn() === false) {
             throw new \RuntimeException('Demanda não encontrada.');
+        }
+
+        if ($delegacaoId !== null) {
+            $stDel = db()->prepare('SELECT demanda_id, para_usuario_id FROM delegacao WHERE id = ?');
+            $stDel->execute([$delegacaoId]);
+            $del = $stDel->fetch(\PDO::FETCH_ASSOC);
+            if (
+                $del === false
+                || (int) $del['demanda_id'] !== $demandaId
+                || (int) $del['para_usuario_id'] !== (int) $usuario['id']
+            ) {
+                throw new \RuntimeException('Delegação não encontrada.');
+            }
         }
 
         $tmpName = (string) ($arquivo['tmp_name'] ?? '');
@@ -86,10 +130,11 @@ final class Armazenamento
 
         db()->prepare(
             'INSERT INTO documento (
-                demanda_id, origem_armazenamento, nome_arquivo, mime, tamanho_bytes, hash_sha256, criado_por, caminho_ou_file_id
-            ) VALUES (?,?,?,?,?,?,?,?)'
+                demanda_id, delegacao_id, origem_armazenamento, nome_arquivo, mime, tamanho_bytes, hash_sha256, criado_por, caminho_ou_file_id
+            ) VALUES (?,?,?,?,?,?,?,?,?)'
         )->execute([
             $demandaId,
+            $delegacaoId,
             'disco',
             $nomeArquivo,
             $mime,

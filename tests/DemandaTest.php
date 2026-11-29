@@ -643,3 +643,19 @@ function test_us044_csv_igual_a_lista_e_utf8(): void
     confere($resp->status === 200, 'HTTP 200');
     confere(str_contains($resp->corpo, 'Ação da ponte'), 'corpo HTTP com título');
 }
+
+function test_us038_lista_mostra_abas_e_csv(): void
+{
+    $dirId = criarUsuario('abas-csv@us038.saudeamericana.com.br', 'diretor');
+    $bloco = criarBloco('US-038 abas');
+    criarDemanda($bloco, null, 'entrada');
+
+    $html = roteadorL25()->despachar(
+        new Http\Requisicao('GET', '/demandas', [], [], [], sessaoDe($dirId))
+    )->corpo;
+
+    contem('Abertas', $html);
+    contem('Exportar CSV', $html);
+    contem('class="chips"', $html);
+    contem('class="tabela tabela-cartoes"', $html);
+}

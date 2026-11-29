@@ -7,6 +7,7 @@ use Http\Requisicao;
 use Http\Resposta;
 use Http\View;
 use Services\Acesso;
+use Services\Armazenamento;
 use Services\Auth;
 use Services\Blocos as BlocosService;
 use Services\Csrf;
@@ -61,27 +62,22 @@ final class Demandas
 
         $origemRaw = (string) ($req->query['origem'] ?? '');
         $origemFiltro = DemandasService::origemValida($origemRaw) ? $origemRaw : '';
-        $filtros = $origemFiltro !== '' ? ['canal_origem' => $origemFiltro] : [];
-
+        $aba = (string) ($req->query['aba'] ?? '');
         $busca = trim((string) ($req->query['q'] ?? ''));
-        $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
 
-        if (DemandasService::digitos($busca) !== '') {
-            $achados = DemandasService::buscar($busca, $usuario);
-            $demandas = [];
-            foreach ($achados as $achado) {
-                $linha = DemandasService::porId((int) $achado['id'], $usuario, $ip);
-                if ($linha === null) {
-                    continue;
-                }
-                if ($origemFiltro !== '' && (string) $linha['canal_origem'] !== $origemFiltro) {
-                    continue;
-                }
-                $demandas[] = $linha;
-            }
-        } else {
-            $demandas = DemandasService::listar($usuario, $filtros);
+        $filtros = [];
+        if ($origemFiltro !== '') {
+            $filtros['canal_origem'] = $origemFiltro;
         }
+        if ($aba !== '') {
+            $filtros['aba'] = $aba;
+        }
+        if ($busca !== '') {
+            $filtros['q'] = $busca;
+        }
+
+        $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
+        $demandas = DemandasService::listar($usuario, $filtros);
 
         $hoje = Semaforo::hoje();
         $limites = Semaforo::limites();
@@ -105,12 +101,20 @@ final class Demandas
         }
 
         $diretor = ($usuario['papel'] ?? '') === 'diretor';
+        $podeGravar = in_array($usuario['papel'] ?? '', ['diretor', 'servidor'], true);
+        $csrf = $req->sessao !== null ? Csrf::emitir($req->sessao) : '';
 
         return Resposta::html(View::pagina('demandas_lista', 'Demandas', [
             'demandas' => $demandas,
             'blocosPorId' => $blocosPorId,
             'origemFiltro' => $origemFiltro,
             'busca' => $busca,
+            'aba' => $aba,
+            'contadores' => DemandasService::contadores($usuario),
+            'visoes' => DemandasService::visoes($usuario),
+            'pode_gravar' => $podeGravar,
+            'csrf' => $csrf,
+            'erro' => (string) ($req->query['erro'] ?? ''),
             'diretor' => $diretor,
             'hoje' => $hoje,
             'origens' => DemandasService::ROTULOS_ORIGEM,
@@ -118,6 +122,64 @@ final class Demandas
             'usuario' => $usuario,
             'sessao' => $req->sessao,
         ], 'demandas'));
+    }
+
+    public function salvarVisao(Requisicao $req): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $nome = (string) ($req->corpo['nome'] ?? '');
+        $aba = (string) ($req->corpo['aba'] ?? '');
+        $q = trim((string) ($req->corpo['q'] ?? ''));
+        $filtros = [];
+        if ($aba !== '') {
+            $filtros['aba'] = $aba;
+        }
+        if ($q !== '') {
+            $filtros['q'] = $q;
+        }
+
+        try {
+            DemandasService::salvarVisao($usuario, $nome, $filtros);
+        } catch (\InvalidArgumentException | \RuntimeException $e) {
+            $destino = '/demandas?erro=' . rawurlencode($e->getMessage());
+            if ($aba !== '') {
+                $destino .= '&aba=' . rawurlencode($aba);
+            }
+
+            return Resposta::redirecionar($destino);
+        }
+
+        $destino = '/demandas';
+        if ($aba !== '') {
+            $destino .= '?aba=' . rawurlencode($aba);
+        }
+
+        return Resposta::redirecionar($destino);
+    }
+
+    public function novoAnexo(Requisicao $req, int $id): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $arquivo = $req->arquivos['arquivo'] ?? [];
+        if (!is_array($arquivo)) {
+            $arquivo = [];
+        }
+
+        try {
+            Armazenamento::gravar($id, $arquivo, $usuario);
+        } catch (\InvalidArgumentException | \RuntimeException $e) {
+            return Resposta::redirecionar('/demandas/' . $id . '?erro=' . rawurlencode($e->getMessage()));
+        }
+
+        return Resposta::redirecionar('/demandas/' . $id);
     }
 
     public function nova(Requisicao $req): Resposta
@@ -204,6 +266,7 @@ final class Demandas
             'foco' => (string) ($req->query['foco'] ?? '') === 'proxima',
             'hoje' => $hoje,
             'delegacoes' => Delegacoes::listarDaDemanda($id, $usuario),
+            'anexos' => Armazenamento::listar($id, $usuario),
             'usuarios' => UsuariosService::ativos(),
             'usuario' => $usuario,
             'sessao' => $req->sessao,
