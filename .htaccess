@@ -11,5 +11,4 @@ RewriteRule ^(assets|manifest\.webmanifest|sw\.js|favicon\.ico|icone.*)(.*) publ
 
 # Tudo o mais vai para o front controller
 RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ public/index.php [QSA,L]
