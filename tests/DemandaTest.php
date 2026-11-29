@@ -303,6 +303,27 @@ function test_concluida_exige_evidencia_texto_ou_protocolo_saida(): void
     igual('concluida', $st->fetchColumn());
 }
 
+function test_atualizar_rejeita_antes_da_trilha_sem_gravar(): void
+{
+    $bloco = criarBloco('Trilha');
+    $id = criarDemanda($bloco);
+    $antes = (int) db()->query('SELECT COUNT(*) FROM movimentacao')->fetchColumn();
+    $diretor = ['id' => criarUsuario('dir@trilha.saudeamericana.com.br', 'diretor'), 'papel' => 'diretor'];
+    try {
+        Services\Demandas::atualizar($id, [
+            'titulo' => 'Novo título',
+            'canal_origem' => 'canal_invalido',
+        ], $diretor, '127.0.0.1');
+    } catch (InvalidArgumentException $e) {
+        igual('Informe a origem.', $e->getMessage());
+    }
+    $depois = (int) db()->query('SELECT COUNT(*) FROM movimentacao')->fetchColumn();
+    igual($antes, $depois);
+    $st = db()->prepare('SELECT titulo FROM demanda WHERE id = ?');
+    $st->execute([$id]);
+    igual('Demanda teste', $st->fetchColumn());
+}
+
 function test_us022_restrita_some_para_servidor_lista_busca_url(): void
 {
     $bloco = criarBloco('Restrita');

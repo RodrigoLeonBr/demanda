@@ -175,6 +175,7 @@ final class Demandas
         }
 
         self::validarAtualizacao($entrada, $atual, $statusAtual, $statusNovo);
+        self::validarCamposGravaveis($entrada, $atual, $usuario);
 
         $updates = [];
         $params = [];
@@ -203,9 +204,6 @@ final class Demandas
 
         if (array_key_exists('canal_origem', $entrada)) {
             $canal = trim((string) $entrada['canal_origem']);
-            if (!self::origemValida($canal)) {
-                throw new \InvalidArgumentException(self::MSG_ORIGEM);
-            }
             if ($canal !== (string) $atual['canal_origem']) {
                 $updates[] = 'canal_origem = ?';
                 $params[] = $canal;
@@ -237,9 +235,6 @@ final class Demandas
 
         if (array_key_exists('bloco_id', $entrada)) {
             $blocoId = (int) $entrada['bloco_id'];
-            if (!Acesso::podeEditar($usuario, $blocoId)) {
-                throw new \InvalidArgumentException('Sem permissão.');
-            }
             if ($blocoId !== (int) $atual['bloco_id']) {
                 $updates[] = 'bloco_id = ?';
                 $params[] = $blocoId;
@@ -419,6 +414,33 @@ final class Demandas
         }
 
         return $linha;
+    }
+
+    private static function validarCamposGravaveis(array $entrada, array $atual, array $usuario): void
+    {
+        if (array_key_exists('canal_origem', $entrada)) {
+            $canal = trim((string) $entrada['canal_origem']);
+            if (!self::origemValida($canal)) {
+                throw new \InvalidArgumentException(self::MSG_ORIGEM);
+            }
+        }
+
+        if (array_key_exists('bloco_id', $entrada)) {
+            $blocoId = (int) $entrada['bloco_id'];
+            if (!Acesso::podeEditar($usuario, $blocoId)) {
+                throw new \InvalidArgumentException('Sem permissão.');
+            }
+        }
+
+        if (array_key_exists('prazo_status', $entrada) || array_key_exists('prazo_data', $entrada)) {
+            $statusPrazo = array_key_exists('prazo_status', $entrada)
+                ? (string) $entrada['prazo_status']
+                : (string) $atual['prazo_status'];
+            $dataBruta = array_key_exists('prazo_data', $entrada)
+                ? ($entrada['prazo_data'] !== '' && $entrada['prazo_data'] !== null ? (string) $entrada['prazo_data'] : null)
+                : ($atual['prazo_data'] !== null ? (string) $atual['prazo_data'] : null);
+            Prazo::resolver($statusPrazo, $dataBruta);
+        }
     }
 
     private static function validarAtualizacao(
