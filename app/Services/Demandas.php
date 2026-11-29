@@ -459,6 +459,49 @@ final class Demandas
         ];
     }
 
+    /** @return array{abertas:int,entrada:int,execucao:int,aguardando:int,travadas:int} */
+    public static function contadores(array $usuario): array
+    {
+        $contagem = [
+            'abertas' => 0,
+            'entrada' => 0,
+            'execucao' => 0,
+            'aguardando' => 0,
+            'travadas' => 0,
+        ];
+        $filtro = self::filtroVisivel($usuario);
+        if ($filtro === null) {
+            return $contagem;
+        }
+        $st = db()->prepare(
+            'SELECT id, status, ultima_movimentacao_em FROM demanda d WHERE ' . $filtro['sql']
+        );
+        $st->execute($filtro['params']);
+        $hoje = Semaforo::hoje();
+        $limiteTravada = Semaforo::limites()['travada'];
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $linha) {
+            $status = (string) $linha['status'];
+            if ($status !== 'concluida' && $status !== 'arquivada') {
+                ++$contagem['abertas'];
+            }
+            if ($status === 'entrada' || $status === 'triagem') {
+                ++$contagem['entrada'];
+            }
+            if ($status === 'em_execucao') {
+                ++$contagem['execucao'];
+            }
+            if ($status === 'aguardando_terceiros') {
+                ++$contagem['aguardando'];
+            }
+            $dias = Semaforo::diasEntre((string) $linha['ultima_movimentacao_em'], $hoje);
+            if (Semaforo::travada($status, $dias, $limiteTravada)) {
+                ++$contagem['travadas'];
+            }
+        }
+
+        return $contagem;
+    }
+
     /** @return list<array<string,mixed>> */
     public static function listar(array $usuario, array $filtros): array
     {
@@ -473,13 +516,38 @@ final class Demandas
             $onde[] = 'd.canal_origem = ?';
             $params[] = $canal;
         }
+        $aba = (string) ($filtros['aba'] ?? '');
+        $filtrarTravadasPhp = false;
+        if ($aba !== '') {
+            match ($aba) {
+                'abertas' => $onde[] = "d.status NOT IN ('concluida','arquivada')",
+                'entrada' => $onde[] = "d.status IN ('entrada','triagem')",
+                'execucao' => $onde[] = "d.status = 'em_execucao'",
+                'aguardando' => $onde[] = "d.status = 'aguardando_terceiros'",
+                'travadas' => $filtrarTravadasPhp = true,
+                default => null,
+            };
+        }
         $st = db()->prepare(
             'SELECT d.*, u.nome AS responsavel_nome FROM demanda d LEFT JOIN usuario u ON u.id = d.responsavel_id
              WHERE ' . implode(' AND ', $onde) . ' ORDER BY ' . Semaforo::ORDEM_SQL
         );
         $st->execute($params);
+        $linhas = $st->fetchAll(\PDO::FETCH_ASSOC);
+        if (!$filtrarTravadasPhp) {
+            return $linhas;
+        }
+        $hoje = Semaforo::hoje();
+        $limiteTravada = Semaforo::limites()['travada'];
+        $filtradas = [];
+        foreach ($linhas as $linha) {
+            $dias = Semaforo::diasEntre((string) $linha['ultima_movimentacao_em'], $hoje);
+            if (Semaforo::travada((string) $linha['status'], $dias, $limiteTravada)) {
+                $filtradas[] = $linha;
+            }
+        }
 
-        return $st->fetchAll(\PDO::FETCH_ASSOC);
+        return $filtradas;
     }
 
     /**

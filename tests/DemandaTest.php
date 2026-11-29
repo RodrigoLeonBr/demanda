@@ -459,3 +459,54 @@ function test_us021_tres_caracteres_sugerem_pessoa(): void
     $sugestoes = Services\Pessoas::sugerir('Hos');
     contem('Hospital Municipal', $sugestoes[0]['nome'] ?? '');
 }
+
+function test_us038_contadores_batem_com_filtro(): void
+{
+    $bloco = criarBloco('Abas contagem');
+    $uid = criarUsuario('srv@abas.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uid, $bloco, 'edicao']);
+    $servidor = ['id' => $uid, 'papel' => 'servidor'];
+
+    $entrada = criarDemanda($bloco, null, 'entrada');
+    $triagem = criarDemanda($bloco, null, 'triagem');
+    $execucao = criarDemanda($bloco, null, 'em_execucao');
+    $aguardando = criarDemanda($bloco, null, 'aguardando_terceiros');
+    criarDemanda($bloco, null, 'concluida');
+
+    $dezDias = (new \DateTimeImmutable('now', new \DateTimeZone('America/Sao_Paulo')))
+        ->modify('-10 days')
+        ->format('Y-m-d H:i:s');
+    db()->prepare('UPDATE demanda SET ultima_movimentacao_em = ? WHERE id = ?')
+        ->execute([$dezDias, $execucao]);
+
+    $c = Services\Demandas::contadores($servidor);
+    igual(4, $c['abertas']);
+    igual(2, $c['entrada']);
+    igual(1, $c['execucao']);
+    igual(1, $c['aguardando']);
+    igual(1, $c['travadas']);
+
+    $linhas = Services\Demandas::listar($servidor, ['aba' => 'execucao']);
+    $ids = array_map(static fn (array $linha): int => (int) $linha['id'], $linhas);
+    confere($ids === [$execucao], 'aba execucao só a demanda em execução');
+    confere(!in_array($entrada, $ids, true) && !in_array($triagem, $ids, true), 'entrada e triagem fora');
+}
+
+function test_us038_bloco_vazio_zero(): void
+{
+    $bloco = criarBloco('Bloco vazio abas');
+    $uid = criarUsuario('srv@vazio-abas.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uid, $bloco, 'edicao']);
+    $servidor = ['id' => $uid, 'papel' => 'servidor'];
+
+    $c = Services\Demandas::contadores($servidor);
+    igual(0, $c['abertas']);
+    igual(0, $c['entrada']);
+    igual(0, $c['execucao']);
+    igual(0, $c['aguardando']);
+    igual(0, $c['travadas']);
+
+    igual([], Services\Demandas::listar($servidor, ['aba' => 'abertas']));
+}
