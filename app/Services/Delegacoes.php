@@ -52,18 +52,6 @@ final class Delegacoes
         $id = (int) db()->lastInsertId();
         Auditoria::registrar('delegacao', $id, 'criada', null, (string) $id, $deId, $ip);
 
-        $stBloco = db()->prepare('SELECT bloco_id FROM demanda WHERE id = ?');
-        $stBloco->execute([$demandaId]);
-        $blocoId = (int) $stBloco->fetchColumn();
-        if ($blocoId > 0) {
-            $stVinculo = db()->prepare('SELECT 1 FROM usuario_bloco WHERE usuario_id = ? AND bloco_id = ?');
-            $stVinculo->execute([$paraId, $blocoId]);
-            if ($stVinculo->fetchColumn() === false) {
-                db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
-                    ->execute([$paraId, $blocoId, 'leitura']);
-            }
-        }
-
         return $id;
     }
 
@@ -144,12 +132,8 @@ final class Delegacoes
     /** @return list<array<string, mixed>> */
     public static function listarRecebi(array $usuario): array
     {
-        $filtro = Demandas::filtroVisivel($usuario);
-        if ($filtro === null) {
-            return [];
-        }
-
         $paraId = (int) $usuario['id'];
+        $restrita = self::clausulaRestrita($usuario);
         $st = db()->prepare(
             'SELECT del.id, del.demanda_id, d.titulo, u.nome AS de_usuario_nome,
                     del.prazo_retorno, del.status_cobranca
@@ -158,9 +142,9 @@ final class Delegacoes
              INNER JOIN usuario u ON u.id = del.de_usuario_id
              WHERE del.para_usuario_id = ?
                AND del.status_cobranca IN (\'pendente\', \'cobrada\')
-               AND ' . $filtro['sql']
+               AND ' . $restrita['sql']
         );
-        $st->execute(array_merge([$paraId], $filtro['params']));
+        $st->execute(array_merge([$paraId], $restrita['params']));
 
         $lista = [];
         foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $row) {
@@ -184,21 +168,17 @@ final class Delegacoes
             throw new \InvalidArgumentException(self::MSG_RESPOSTA);
         }
 
-        $filtro = Demandas::filtroVisivel($usuario);
-        if ($filtro === null) {
-            throw new \RuntimeException('Delegação não encontrada.');
-        }
-
         $paraId = (int) $usuario['id'];
+        $restrita = self::clausulaRestrita($usuario);
         $st = db()->prepare(
             'SELECT del.status_cobranca
              FROM delegacao del
              INNER JOIN demanda d ON d.id = del.demanda_id
              WHERE del.id = ?
                AND del.para_usuario_id = ?
-               AND ' . $filtro['sql']
+               AND ' . $restrita['sql']
         );
-        $st->execute(array_merge([$id, $paraId], $filtro['params']));
+        $st->execute(array_merge([$id, $paraId], $restrita['params']));
         $row = $st->fetch(\PDO::FETCH_ASSOC);
         if ($row === false) {
             throw new \RuntimeException('Delegação não encontrada.');
@@ -220,6 +200,16 @@ final class Delegacoes
             $paraId,
             $ip
         );
+    }
+
+    /** Destinatário vê a própria delegação sem ganhar o bloco. Demanda restrita continua só do Diretor. */
+    private static function clausulaRestrita(array $usuario): array
+    {
+        if (($usuario['papel'] ?? '') === 'diretor') {
+            return ['sql' => '1 = 1', 'params' => []];
+        }
+
+        return ['sql' => 'd.restrita_diretor = 0', 'params' => []];
     }
 
     private static function dataIso(mixed $valor): bool
