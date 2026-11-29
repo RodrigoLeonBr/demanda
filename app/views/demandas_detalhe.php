@@ -1,5 +1,6 @@
 <?php
-/** @var array<string,mixed> $demanda @var array<string,string> $cabecalho @var bool $acaoVencida @var bool $foco @var list<string> $destinos @var list<array<string,mixed>> $subtarefas @var array{feitas:int,total:int,minutos:int} $resumoSub @var list<array<string,mixed>> $timeline @var list<array<string,mixed>> $pessoas @var list<array<string,mixed>> $responsaveis @var bool $podeEditar @var string $csrf @var string $erro @var string $aviso @var array<string,string> $statusRotulos */
+/** @var array<string,mixed> $demanda @var array<string,string> $cabecalho @var bool $acaoVencida @var bool $foco @var list<string> $destinos @var list<array<string,mixed>> $subtarefas @var array{feitas:int,total:int,minutos:int} $resumoSub @var list<array<string,mixed>> $timeline @var list<array<string,mixed>> $pessoas @var list<array<string,mixed>> $responsaveis @var list<array<string,mixed>> $delegacoes @var list<array<string,mixed>> $usuarios @var bool $podeEditar @var string $csrf @var string $erro @var string $aviso @var array<string,string> $statusRotulos */
+$rotulosDelegacao = ['pendente' => 'Pendente', 'cobrada' => 'Cobrada', 'devolvida' => 'Devolvida', 'cancelada' => 'Cancelada'];
 $status = (string) ($demanda['status'] ?? 'entrada');
 $trilha = ['entrada', 'triagem', 'em_execucao', 'aguardando_terceiros', 'em_revisao', 'concluida'];
 $dataBr = static function (?string $iso): string {
@@ -199,6 +200,46 @@ $meta = array_values(array_filter([
 <button type="submit" class="botao">Adicionar subtarefa</button>
 </form>
 </details>
+<?php endif ?>
+</section>
+<section class="painel-secao secao-detalhe">
+<h2>Delegações</h2>
+<?php if ($delegacoes === []): ?>
+<p class="vazio">Nenhuma delegação.</p>
+<?php else: ?>
+<ul class="lista-painel">
+<?php foreach ($delegacoes as $del): ?>
+<?php
+$stDel = (string) ($del['status_cobranca'] ?? '');
+$respostaDel = $del['resposta'] ?? null;
+?>
+<li class="item-painel">
+<p class="item-meta"><?= e((string) $del['para_usuario_nome']) ?> · Prazo <?= e($dataBr((string) $del['prazo_retorno'])) ?> · <?= e($rotulosDelegacao[$stDel] ?? $stDel) ?></p>
+<?php if ($respostaDel !== null && $respostaDel !== ''): ?>
+<p><?= e((string) $respostaDel) ?></p>
+<?php endif ?>
+</li>
+<?php endforeach ?>
+</ul>
+<?php endif ?>
+<?php if ($podeEditar): ?>
+<form method="post" action="/demandas/<?= $idDemanda ?>/delegacoes">
+<input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
+<div class="campo">
+<label for="delegacao-para">Responsável</label>
+<select id="delegacao-para" name="para_usuario_id" required>
+<option value="">—</option>
+<?php foreach ($usuarios as $usr): ?>
+<option value="<?= (int) $usr['id'] ?>"><?= e((string) $usr['nome']) ?></option>
+<?php endforeach ?>
+</select>
+</div>
+<div class="campo">
+<label for="delegacao-prazo">Prazo de retorno</label>
+<input type="date" id="delegacao-prazo" name="prazo_retorno" required>
+</div>
+<button type="submit" class="botao">Delegar</button>
+</form>
 <?php endif ?>
 </section>
 <section class="secao-detalhe">

@@ -16,6 +16,7 @@ return [
     'GET /pessoas/sugerir' => [Controllers\Pessoas::class, 'sugerir', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'GET /demandas/{id}' => [Controllers\Demandas::class, 'ver', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'POST /demandas/{id}' => [Controllers\Demandas::class, 'salvar', ['papel' => ['diretor', 'servidor']]],
+    'POST /demandas/{id}/delegacoes' => [Controllers\Demandas::class, 'novaDelegacao', ['papel' => ['diretor', 'servidor']]],
     'POST /demandas/{id}/subtarefas' => [Controllers\Demandas::class, 'novaSubtarefa', ['papel' => ['diretor', 'servidor']]],
     'POST /demandas/{id}/subtarefas/{sub}/concluir' => [Controllers\Demandas::class, 'concluirSubtarefa', ['papel' => ['diretor', 'servidor']]],
     'GET /saude' => [Controllers\Inicio::class, 'saude', ['publico' => true]],

@@ -174,6 +174,33 @@ function test_us033_servidor_outro_bloco_nao_ve(): void
     confere($criou, 'servidor de outro bloco não cria');
 }
 
+function test_us031_badge_recebi_conta_so_as_do_usuario(): void
+{
+    $dirId = criarUsuario('us031badge-dir@s4.saudeamericana.com.br', 'diretor');
+    $dir = ['id' => $dirId, 'papel' => 'diretor'];
+    $aId = criarUsuario('us031badge-a@s4.saudeamericana.com.br');
+    $bId = criarUsuario('us031badge-b@s4.saudeamericana.com.br');
+    $bloco = criarBloco('US031badge');
+    $prazo = (new DateTimeImmutable('today', new DateTimeZone('America/Sao_Paulo')))->modify('+5 days')->format('Y-m-d');
+    $dA = criarDemanda($bloco);
+    $dB = criarDemanda($bloco);
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Delegação exclusiva A', $dA]);
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Delegação exclusiva B', $dB]);
+    Services\Delegacoes::criar($dA, ['para_usuario_id' => $aId, 'prazo_retorno' => $prazo], $dir, '127.0.0.1');
+    Services\Delegacoes::criar($dB, ['para_usuario_id' => $bId, 'prazo_retorno' => $prazo], $dir, '127.0.0.1');
+    $htmlA = roteadorL25()->despachar(new Http\Requisicao('GET', '/recebi', [], [], [], sessaoDe($aId)))->corpo;
+    contem('aria-label="1 delegações recebidas"', $htmlA);
+    contem('Delegação exclusiva A', $htmlA);
+    confere(!str_contains($htmlA, 'Delegação exclusiva B'), 'A não vê título de B');
+    confere(substr_count($htmlA, 'class="item-painel"') === 1, 'lista de A tem 1 item');
+    $htmlB = roteadorL25()->despachar(new Http\Requisicao('GET', '/recebi', [], [], [], sessaoDe($bId)))->corpo;
+    contem('aria-label="1 delegações recebidas"', $htmlB);
+    contem('Delegação exclusiva B', $htmlB);
+    confere(!str_contains($htmlB, 'Delegação exclusiva A'), 'B não vê título de A');
+    $htmlDir = roteadorL25()->despachar(new Http\Requisicao('GET', '/recebi', [], [], [], sessaoDe($dirId)))->corpo;
+    confere(!str_contains($htmlDir, 'delegações recebidas'), 'diretor sem badge de recebidas');
+}
+
 function test_us030_deleguei_mostra_grupos(): void
 {
     $dirId = criarUsuario('us030html@s4.saudeamericana.com.br', 'diretor');

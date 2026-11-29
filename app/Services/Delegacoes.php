@@ -65,6 +65,49 @@ final class Delegacoes
         return $id;
     }
 
+    /** @return list<array<string, mixed>> */
+    public static function listarDaDemanda(int $demandaId, array $usuario): array
+    {
+        $filtro = Demandas::filtroVisivel($usuario);
+        if ($filtro === null) {
+            return [];
+        }
+
+        $st = db()->prepare(
+            'SELECT del.id, u.nome AS para_usuario_nome, del.prazo_retorno, del.status_cobranca, del.resposta
+             FROM delegacao del
+             INNER JOIN demanda d ON d.id = del.demanda_id
+             INNER JOIN usuario u ON u.id = del.para_usuario_id
+             WHERE del.demanda_id = ?
+               AND ' . $filtro['sql']
+        );
+        $st->execute(array_merge([$demandaId], $filtro['params']));
+
+        $lista = [];
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $lista[] = [
+                'id' => (int) $row['id'],
+                'para_usuario_nome' => (string) $row['para_usuario_nome'],
+                'prazo_retorno' => (string) $row['prazo_retorno'],
+                'status_cobranca' => (string) $row['status_cobranca'],
+                'resposta' => $row['resposta'] !== null ? (string) $row['resposta'] : null,
+            ];
+        }
+
+        usort($lista, static function (array $a, array $b): int {
+            $aberta = static fn (string $s): bool => in_array($s, ['pendente', 'cobrada'], true);
+            $aAberta = $aberta($a['status_cobranca']) ? 0 : 1;
+            $bAberta = $aberta($b['status_cobranca']) ? 0 : 1;
+            if ($aAberta !== $bAberta) {
+                return $aAberta <=> $bAberta;
+            }
+
+            return strcmp($a['prazo_retorno'], $b['prazo_retorno']);
+        });
+
+        return $lista;
+    }
+
     /** @return array{cobrar_hoje: list<array<string, mixed>>, em_dia: list<array<string, mixed>>, devolvidas: list<array<string, mixed>>} */
     public static function listarDeleguei(array $usuario, string $hoje): array
     {
