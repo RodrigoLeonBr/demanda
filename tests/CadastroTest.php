@@ -44,6 +44,26 @@ function test_us006_desativar_avisa_delegacoes_abertas(): void
     igual(0, (int) $ativo->fetchColumn());
 }
 
+function test_us006_desativar_lista_delegacoes_abertas(): void
+{
+    $diretor = criarUsuario('dir@listadel.saudeamericana.com.br', 'diretor');
+    $alvo = criarUsuario('alvo@listadel.saudeamericana.com.br');
+    $bloco = criarBloco('ListaDel');
+    $demandaId = criarDemanda($bloco);
+    $prazo = '2026-12-20';
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Ofício da US006', $demandaId]);
+    db()->prepare(
+        'INSERT INTO delegacao (demanda_id, de_usuario_id, para_usuario_id, prazo_retorno, status_cobranca) VALUES (?,?,?,?,?)'
+    )->execute([$demandaId, $diretor, $alvo, $prazo, 'pendente']);
+    $lista = Services\Usuarios::delegacoesAbertas($alvo);
+    confere(count($lista) === 1, 'uma delegação aberta');
+    confere($lista[0]['titulo'] === 'Ofício da US006', 'título da demanda');
+    confere((string) $lista[0]['prazo_retorno'] === $prazo, 'prazo de retorno');
+    $r = Services\Usuarios::atualizar($alvo, ['ativo' => 0], $diretor, '127.0.0.1');
+    contem(Services\Usuarios::AVISO_DELEGACOES, (string) $r['aviso']);
+    contem('Ofício da US006', (string) $r['aviso']);
+}
+
 function test_us060_cadastro_grava_movimentacao(): void
 {
     $diretor = criarUsuario('dir@aud.saudeamericana.com.br', 'diretor');
