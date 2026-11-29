@@ -236,3 +236,34 @@ function test_painel_respeita_bloco_e_restrita(): void
     $semBloco = ['id' => criarUsuario('painel-sem@s3.saudeamericana.com.br', 'servidor'), 'papel' => 'servidor'];
     igual(['atrasadas' => 0, 'vencem' => 0, 'cobrancas' => 0, 'travadas' => 0], Services\Painel::montar($semBloco, Services\Semaforo::hoje())['contadores']);
 }
+
+function htmlS3(string $caminho, int $usuarioId, array $query = []): string
+{
+    return (new Http\Roteador(require RAIZ . '/app/rotas.php'))
+        ->despachar(new Http\Requisicao('GET', $caminho, $query, [], [], sessaoDe($usuarioId)))->corpo;
+}
+
+function test_us035_painel_tem_cinco_secoes(): void
+{
+    $id = criarUsuario('us035@s3.saudeamericana.com.br', 'diretor');
+    demandaS3(criarBloco('US035'), 'em_execucao', -1);
+    $html = htmlS3('/', $id);
+    foreach (['Prioridades do dia', 'Próximos 7 dias', 'Cobranças devidas hoje', 'Travadas há mais de 3 dias',
+        '>Atrasada<', 'Vencem até ', 'Cobranças hoje', '>Travadas<', '1 de 5'] as $texto) {
+        contem($texto, $html);
+    }
+    contem('class="sem sem-atrasado">Atrasada 1 dia<', $html);
+    contem('href="/demandas/nova"', $html);
+    confere(!str_contains($html, 'style="'), 'CSP proíbe style inline');
+    confere(!str_contains($html, 'Painel do Dia chega'), 'página de amostra removida');
+}
+
+function test_us036_vazio_orienta_triagem(): void
+{
+    $id = criarUsuario('us036v@s3.saudeamericana.com.br', 'diretor');
+    demandaS3(criarBloco('US036 vazio'), 'triagem', 2);
+    igual([], Services\Painel::montar(['id' => $id, 'papel' => 'diretor'], Services\Semaforo::hoje())['prioridades']);
+    $html = htmlS3('/', $id);
+    contem(Services\Painel::MSG_VAZIO, $html);
+    contem('<a href="/demandas">Faça a triagem</a>', $html);
+}
