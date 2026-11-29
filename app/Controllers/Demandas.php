@@ -16,6 +16,7 @@ use Services\Demandas as DemandasService;
 use Services\Pessoas as PessoasService;
 use Services\Semaforo;
 use Services\StatusDemanda;
+use Services\Roteiros;
 use Services\Subtarefas as SubtarefasService;
 use Services\Usuarios as UsuariosService;
 
@@ -267,10 +268,29 @@ final class Demandas
             'hoje' => $hoje,
             'delegacoes' => Delegacoes::listarDaDemanda($id, $usuario),
             'anexos' => Armazenamento::listar($id, $usuario),
+            'roteiros' => Roteiros::listar(),
             'usuarios' => UsuariosService::ativos(),
             'usuario' => $usuario,
             'sessao' => $req->sessao,
         ], 'demandas'));
+    }
+
+    public function aplicarRoteiro(Requisicao $req, int $id): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
+        $templateId = (int) ($req->corpo['template_id'] ?? 0);
+        try {
+            Roteiros::aplicar($id, $templateId, $usuario, $ip);
+        } catch (\InvalidArgumentException | \RuntimeException $e) {
+            return Resposta::redirecionar('/demandas/' . $id . '?erro=' . rawurlencode($e->getMessage()));
+        }
+
+        return Resposta::redirecionar('/demandas/' . $id);
     }
 
     public function novaDelegacao(Requisicao $req, int $id): Resposta

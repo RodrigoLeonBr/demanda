@@ -279,6 +279,53 @@ final class Reunioes
             ->execute([$motivo, $itemId]);
     }
 
+    /** @return list<array{id:int,titulo:string,hora:string}> */
+    public static function deHoje(array $usuario, string $hoje): array
+    {
+        $st = db()->prepare(
+            'SELECT id, titulo, data_hora, bloco_id FROM reuniao
+             WHERE status = ? AND DATE(data_hora) = ?
+             ORDER BY data_hora'
+        );
+        $st->execute(['agendada', $hoje]);
+        $lista = [];
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $linha) {
+            if (!self::visivel($linha, $usuario)) {
+                continue;
+            }
+            $dt = new \DateTimeImmutable((string) $linha['data_hora']);
+            $lista[] = [
+                'id' => (int) $linha['id'],
+                'titulo' => (string) $linha['titulo'],
+                'hora' => $dt->format('H:i'),
+            ];
+        }
+
+        return $lista;
+    }
+
+    /** @return list<array{id:int,titulo:string,data_hora:string,status:string}> */
+    public static function listar(array $usuario): array
+    {
+        $st = db()->query(
+            'SELECT id, titulo, data_hora, status, bloco_id FROM reuniao ORDER BY data_hora DESC'
+        );
+        $lista = [];
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $linha) {
+            if (!self::visivel($linha, $usuario)) {
+                continue;
+            }
+            $lista[] = [
+                'id' => (int) $linha['id'],
+                'titulo' => (string) $linha['titulo'],
+                'data_hora' => (string) $linha['data_hora'],
+                'status' => (string) $linha['status'],
+            ];
+        }
+
+        return $lista;
+    }
+
     public static function encerrar(int $reuniaoId, array $usuario, string $ip): void
     {
         $reuniao = self::reuniaoPorId($reuniaoId);

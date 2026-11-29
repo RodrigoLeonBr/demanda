@@ -1,5 +1,6 @@
 <?php
-/** @var array<string,mixed> $demanda @var array<string,string> $cabecalho @var bool $acaoVencida @var bool $foco @var list<string> $destinos @var list<array<string,mixed>> $subtarefas @var array{feitas:int,total:int,minutos:int} $resumoSub @var list<array<string,mixed>> $timeline @var list<array<string,mixed>> $pessoas @var list<array<string,mixed>> $responsaveis @var list<array<string,mixed>> $delegacoes @var list<array{id:int,nome_arquivo:string,tamanho_bytes:int}> $anexos @var list<array<string,mixed>> $usuarios @var bool $podeEditar @var string $csrf @var string $erro @var string $aviso @var array<string,string> $statusRotulos */
+/** @var array<string,mixed> $demanda @var array<string,string> $cabecalho @var bool $acaoVencida @var bool $foco @var list<string> $destinos @var list<array<string,mixed>> $subtarefas @var array{feitas:int,total:int,minutos:int} $resumoSub @var list<array<string,mixed>> $timeline @var list<array<string,mixed>> $pessoas @var list<array<string,mixed>> $responsaveis @var list<array<string,mixed>> $delegacoes @var list<array{id:int,nome_arquivo:string,tamanho_bytes:int}> $anexos @var list<array{id:int,nome:string}> $roteiros @var list<array<string,mixed>> $usuarios @var bool $podeEditar @var string $csrf @var string $erro @var string $aviso @var array<string,string> $statusRotulos */
+$roteiros = $roteiros ?? [];
 $rotulosDelegacao = ['pendente' => 'Pendente', 'cobrada' => 'Cobrada', 'devolvida' => 'Devolvida', 'cancelada' => 'Cancelada'];
 $status = (string) ($demanda['status'] ?? 'entrada');
 $trilha = ['entrada', 'triagem', 'em_execucao', 'aguardando_terceiros', 'em_revisao', 'concluida'];
@@ -141,6 +142,21 @@ $idDemanda = (int) $demanda['id'];
 <?php endif ?>
 <section class="secao-detalhe">
 <h2>Subtarefas</h2>
+<?php if ($podeEditar && $roteiros !== []): ?>
+<form method="post" action="/demandas/<?= $idDemanda ?>/roteiro" class="form-detalhe">
+<input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
+<div class="campo">
+<label for="template_id">Roteiro de quebra</label>
+<select id="template_id" name="template_id" required>
+<option value="">—</option>
+<?php foreach ($roteiros as $roteiro): ?>
+<option value="<?= (int) $roteiro['id'] ?>"><?= e($roteiro['nome']) ?></option>
+<?php endforeach ?>
+</select>
+</div>
+<button type="submit" class="botao-sec">Quebrar com roteiro</button>
+</form>
+<?php endif ?>
 <?php if ($subtarefas === []): ?>
 <p class="texto-sec">Nenhuma subtarefa. Quebre o trabalho em passos de 15 a 30 min.</p>
 <?php else: ?>

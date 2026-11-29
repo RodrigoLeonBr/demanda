@@ -5,6 +5,7 @@ $destinos = [
     'demandas' => ['/demandas', 'Demandas'],
     'deleguei' => ['/deleguei', 'Deleguei'],
     'recebi' => ['/recebi', 'Recebi'],
+    'reunioes' => ['/reunioes', 'Reuniões'],
     'blocos' => ['/blocos', 'Blocos'],
 ];
 $csrfSair = $sessao !== null ? Services\Csrf::emitir($sessao) : '';

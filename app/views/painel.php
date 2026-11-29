@@ -1,6 +1,7 @@
 <?php
-/** @var array<string,mixed> $painel */
+/** @var array<string,mixed> $painel @var list<array{id:int,titulo:string,hora:string}> $reunioes_hoje */
 $c = $painel['contadores'];
+$reunioes_hoje = $reunioes_hoje ?? [];
 ?>
 <p class="painel-data"><?= e($painel['data_rotulo']) ?></p>
 <h1>Hoje</h1>
@@ -10,6 +11,19 @@ $c = $painel['contadores'];
 <li class="contador"><strong><?= (int) $c['cobrancas'] ?></strong><span>Cobranças hoje</span></li>
 <li class="contador"><strong><?= (int) $c['travadas'] ?></strong><span>Travadas</span></li>
 </ul>
+<?php if ($reunioes_hoje !== []): ?>
+<section class="painel-secao" aria-labelledby="t-reuniao-hoje">
+<div class="painel-cabeca"><h2 id="t-reuniao-hoje">Reunião de hoje</h2></div>
+<ul class="lista-painel">
+<?php foreach ($reunioes_hoje as $reuniao): ?>
+<li class="item-painel">
+<a class="titulo-demanda" href="/reunioes/<?= (int) $reuniao['id'] ?>"><?= e($reuniao['titulo']) ?></a>
+<span class="texto-sec"><?= e($reuniao['hora']) ?></span>
+</li>
+<?php endforeach ?>
+</ul>
+</section>
+<?php endif ?>
 <div class="painel-colunas">
 <section class="painel-secao" aria-labelledby="t-prioridades">
 <div class="painel-cabeca">

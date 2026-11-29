@@ -5,6 +5,21 @@ namespace Services;
 
 final class Roteiros
 {
+    /** @return list<array{id:int,nome:string}> */
+    public static function listar(): array
+    {
+        $st = db()->query('SELECT id, nome FROM template_quebra WHERE ativo = 1 ORDER BY nome');
+        $lista = [];
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $linha) {
+            $lista[] = [
+                'id' => (int) $linha['id'],
+                'nome' => (string) $linha['nome'],
+            ];
+        }
+
+        return $lista;
+    }
+
     public static function aplicar(int $demandaId, int $templateId, array $usuario, string $ip): int
     {
         $demanda = Demandas::porId($demandaId, $usuario, $ip);

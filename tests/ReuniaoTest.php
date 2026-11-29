@@ -223,3 +223,28 @@ function test_us052_ata_mostra_status_atual(): void
     igual('Sem efeito', $segundo['descarte_motivo']);
     igual(null, $segundo['demanda_id']);
 }
+
+function test_us050_modo_reuniao_lista_decisoes(): void
+{
+    $diretorId = criarUsuario('dir-us050-http@teste.local', 'diretor');
+    $diretor = ['id' => $diretorId, 'papel' => 'diretor'];
+    $reuniaoId = Services\Reunioes::criar([
+        'titulo' => 'Pauta de novembro',
+        'data_hora' => '2026-11-29 09:00:00',
+    ], $diretor, '127.0.0.1');
+
+    Services\Reunioes::adicionarDecisao($reuniaoId, 'Segunda', $diretor);
+    Services\Reunioes::adicionarDecisao($reuniaoId, 'Primeira', $diretor);
+
+    $html = roteadorL25()->despachar(
+        new Http\Requisicao('GET', '/reunioes/' . $reuniaoId, [], [], [], sessaoDe($diretorId))
+    )->corpo;
+
+    contem('Modo reunião', $html);
+    contem('Segunda', $html);
+    contem('Primeira', $html);
+    $posSegunda = strpos($html, 'Segunda');
+    $posPrimeira = strpos($html, 'Primeira');
+    confere($posSegunda !== false && $posPrimeira !== false && $posSegunda < $posPrimeira, 'ordem das decisões');
+    confere(!str_contains($html, 'style="'), 'CSP proíbe style inline');
+}
