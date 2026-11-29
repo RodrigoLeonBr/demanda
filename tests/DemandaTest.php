@@ -510,3 +510,46 @@ function test_us038_bloco_vazio_zero(): void
 
     igual([], Services\Demandas::listar($servidor, ['aba' => 'abertas']));
 }
+
+function test_us041_busca_titulo_protocolo_solicitante(): void
+{
+    $bloco = criarBloco('Busca US-041');
+    $uid = criarUsuario('srv@busca-us041.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uid, $bloco, 'edicao']);
+    $srv = ['id' => $uid, 'papel' => 'servidor'];
+
+    db()->prepare('INSERT INTO pessoa_orgao (nome, tipo, ativo) VALUES (?,?,1)')
+        ->execute(['Câmara Municipal', 'externo']);
+    $pessoaId = (int) db()->lastInsertId();
+
+    $idA = criarDemanda($bloco, null, 'entrada');
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Ofício da ponte', $idA]);
+
+    $idB = criarDemanda($bloco, null, 'entrada');
+    db()->prepare('UPDATE demanda SET titulo = ?, protocolo = ? WHERE id = ?')
+        ->execute(['Outra coisa', '12.345/2026', $idB]);
+
+    $idC = criarDemanda($bloco, $pessoaId, 'entrada');
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Terceira', $idC]);
+
+    $criados = [$idA, $idB, $idC];
+    $sóCriados = static function (array $lista) use ($criados): array {
+        return array_values(array_filter(
+            $lista,
+            static fn (array $linha): bool => in_array((int) $linha['id'], $criados, true)
+        ));
+    };
+
+    $linhas = $sóCriados(Services\Demandas::listar($srv, ['q' => 'Ofí']));
+    confere(count($linhas) === 1 && (int) $linhas[0]['id'] === $idA, 'Ofí retorna só A');
+
+    $linhas = $sóCriados(Services\Demandas::listar($srv, ['q' => '12345']));
+    confere(count($linhas) === 1 && (int) $linhas[0]['id'] === $idB, '12345 retorna só B');
+
+    $linhas = $sóCriados(Services\Demandas::listar($srv, ['q' => 'Câmara']));
+    confere(count($linhas) === 1 && (int) $linhas[0]['id'] === $idC, 'Câmara retorna só C');
+
+    $linhas = $sóCriados(Services\Demandas::listar($srv, ['q' => 'ab']));
+    confere(count($linhas) === 3, 'ab não filtra: três demandas criadas');
+}

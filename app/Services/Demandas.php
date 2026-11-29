@@ -529,25 +529,57 @@ final class Demandas
             };
         }
         $st = db()->prepare(
-            'SELECT d.*, u.nome AS responsavel_nome FROM demanda d LEFT JOIN usuario u ON u.id = d.responsavel_id
+            'SELECT d.*, u.nome AS responsavel_nome, p.nome AS solicitante_nome
+             FROM demanda d
+             LEFT JOIN usuario u ON u.id = d.responsavel_id
+             LEFT JOIN pessoa_orgao p ON p.id = d.solicitante_id
              WHERE ' . implode(' AND ', $onde) . ' ORDER BY ' . Semaforo::ORDEM_SQL
         );
         $st->execute($params);
         $linhas = $st->fetchAll(\PDO::FETCH_ASSOC);
-        if (!$filtrarTravadasPhp) {
-            return $linhas;
-        }
-        $hoje = Semaforo::hoje();
-        $limiteTravada = Semaforo::limites()['travada'];
-        $filtradas = [];
-        foreach ($linhas as $linha) {
-            $dias = Semaforo::diasEntre((string) $linha['ultima_movimentacao_em'], $hoje);
-            if (Semaforo::travada((string) $linha['status'], $dias, $limiteTravada)) {
-                $filtradas[] = $linha;
+        if ($filtrarTravadasPhp) {
+            $hoje = Semaforo::hoje();
+            $limiteTravada = Semaforo::limites()['travada'];
+            $sóTravadas = [];
+            foreach ($linhas as $linha) {
+                $dias = Semaforo::diasEntre((string) $linha['ultima_movimentacao_em'], $hoje);
+                if (Semaforo::travada((string) $linha['status'], $dias, $limiteTravada)) {
+                    $sóTravadas[] = $linha;
+                }
             }
+            $linhas = $sóTravadas;
         }
 
-        return $filtradas;
+        $q = trim((string) ($filtros['q'] ?? ''));
+        if (mb_strlen($q) >= 3) {
+            $digitosQ = self::digitos($q);
+            $buscaDigitos = mb_strlen($digitosQ) >= 3;
+            $filtradas = [];
+            foreach ($linhas as $linha) {
+                if (mb_stripos((string) $linha['titulo'], $q) !== false) {
+                    $filtradas[] = $linha;
+                    continue;
+                }
+                $solicitante = (string) ($linha['solicitante_nome'] ?? '');
+                if ($solicitante !== '' && mb_stripos($solicitante, $q) !== false) {
+                    $filtradas[] = $linha;
+                    continue;
+                }
+                if ($buscaDigitos) {
+                    $proto = self::digitos((string) ($linha['protocolo'] ?? ''));
+                    $ref = self::digitos((string) ($linha['referencia_origem'] ?? ''));
+                    if (
+                        ($proto !== '' && str_contains($proto, $digitosQ))
+                        || ($ref !== '' && str_contains($ref, $digitosQ))
+                    ) {
+                        $filtradas[] = $linha;
+                    }
+                }
+            }
+            $linhas = $filtradas;
+        }
+
+        return $linhas;
     }
 
     /**
