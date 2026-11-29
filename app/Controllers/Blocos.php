@@ -24,7 +24,7 @@ final class Blocos
         $csrf = $req->sessao !== null ? Csrf::emitir($req->sessao) : '';
 
         return Resposta::html(View::pagina('blocos_lista', 'Blocos', [
-            'blocos' => BlocosService::listarPara($usuario),
+            'blocos' => BlocosService::comIndicadores($usuario),
             'diretor' => $diretor,
             'csrf' => $csrf,
             'confirmadoEm' => BlocosService::confirmadoEmFormatado(),

@@ -459,6 +459,49 @@ final class Demandas
         ];
     }
 
+    /** @return array{abertas:int,entrada:int,execucao:int,aguardando:int,travadas:int} */
+    public static function contadores(array $usuario): array
+    {
+        $contagem = [
+            'abertas' => 0,
+            'entrada' => 0,
+            'execucao' => 0,
+            'aguardando' => 0,
+            'travadas' => 0,
+        ];
+        $filtro = self::filtroVisivel($usuario);
+        if ($filtro === null) {
+            return $contagem;
+        }
+        $st = db()->prepare(
+            'SELECT id, status, ultima_movimentacao_em FROM demanda d WHERE ' . $filtro['sql']
+        );
+        $st->execute($filtro['params']);
+        $hoje = Semaforo::hoje();
+        $limiteTravada = Semaforo::limites()['travada'];
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $linha) {
+            $status = (string) $linha['status'];
+            if ($status !== 'concluida' && $status !== 'arquivada') {
+                ++$contagem['abertas'];
+            }
+            if ($status === 'entrada' || $status === 'triagem') {
+                ++$contagem['entrada'];
+            }
+            if ($status === 'em_execucao') {
+                ++$contagem['execucao'];
+            }
+            if ($status === 'aguardando_terceiros') {
+                ++$contagem['aguardando'];
+            }
+            $dias = Semaforo::diasEntre((string) $linha['ultima_movimentacao_em'], $hoje);
+            if (Semaforo::travada($status, $dias, $limiteTravada)) {
+                ++$contagem['travadas'];
+            }
+        }
+
+        return $contagem;
+    }
+
     /** @return list<array<string,mixed>> */
     public static function listar(array $usuario, array $filtros): array
     {
@@ -473,13 +516,113 @@ final class Demandas
             $onde[] = 'd.canal_origem = ?';
             $params[] = $canal;
         }
+        $aba = (string) ($filtros['aba'] ?? '');
+        $filtrarTravadasPhp = false;
+        if ($aba !== '') {
+            match ($aba) {
+                'abertas' => $onde[] = "d.status NOT IN ('concluida','arquivada')",
+                'entrada' => $onde[] = "d.status IN ('entrada','triagem')",
+                'execucao' => $onde[] = "d.status = 'em_execucao'",
+                'aguardando' => $onde[] = "d.status = 'aguardando_terceiros'",
+                'travadas' => $filtrarTravadasPhp = true,
+                default => null,
+            };
+        }
         $st = db()->prepare(
-            'SELECT d.*, u.nome AS responsavel_nome FROM demanda d LEFT JOIN usuario u ON u.id = d.responsavel_id
+            'SELECT d.*, u.nome AS responsavel_nome, p.nome AS solicitante_nome
+             FROM demanda d
+             LEFT JOIN usuario u ON u.id = d.responsavel_id
+             LEFT JOIN pessoa_orgao p ON p.id = d.solicitante_id
              WHERE ' . implode(' AND ', $onde) . ' ORDER BY ' . Semaforo::ORDEM_SQL
         );
         $st->execute($params);
+        $linhas = $st->fetchAll(\PDO::FETCH_ASSOC);
+        if ($filtrarTravadasPhp) {
+            $hoje = Semaforo::hoje();
+            $limiteTravada = Semaforo::limites()['travada'];
+            $sóTravadas = [];
+            foreach ($linhas as $linha) {
+                $dias = Semaforo::diasEntre((string) $linha['ultima_movimentacao_em'], $hoje);
+                if (Semaforo::travada((string) $linha['status'], $dias, $limiteTravada)) {
+                    $sóTravadas[] = $linha;
+                }
+            }
+            $linhas = $sóTravadas;
+        }
 
-        return $st->fetchAll(\PDO::FETCH_ASSOC);
+        $q = trim((string) ($filtros['q'] ?? ''));
+        if (mb_strlen($q) >= 3) {
+            $digitosQ = self::digitos($q);
+            $buscaDigitos = mb_strlen($digitosQ) >= 3;
+            $filtradas = [];
+            foreach ($linhas as $linha) {
+                if (mb_stripos((string) $linha['titulo'], $q) !== false) {
+                    $filtradas[] = $linha;
+                    continue;
+                }
+                $solicitante = (string) ($linha['solicitante_nome'] ?? '');
+                if ($solicitante !== '' && mb_stripos($solicitante, $q) !== false) {
+                    $filtradas[] = $linha;
+                    continue;
+                }
+                if ($buscaDigitos) {
+                    $proto = self::digitos((string) ($linha['protocolo'] ?? ''));
+                    $ref = self::digitos((string) ($linha['referencia_origem'] ?? ''));
+                    if (
+                        ($proto !== '' && str_contains($proto, $digitosQ))
+                        || ($ref !== '' && str_contains($ref, $digitosQ))
+                    ) {
+                        $filtradas[] = $linha;
+                    }
+                }
+            }
+            $linhas = $filtradas;
+        }
+
+        return $linhas;
+    }
+
+    public static function csv(array $usuario, array $filtros): string
+    {
+        $linhas = self::listar($usuario, $filtros);
+
+        $st = db()->query('SELECT id, nome FROM bloco');
+        $blocos = [];
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $b) {
+            $blocos[(int) $b['id']] = (string) $b['nome'];
+        }
+
+        $saida = "\xEF\xBB\xBF";
+        $saida .= 'Título;Protocolo;Bloco;Status;Prazo;Responsável' . "\n";
+
+        foreach ($linhas as $linha) {
+            $protocolo = (string) ($linha['protocolo'] ?? '');
+            if ($protocolo === '') {
+                $protocolo = (string) ($linha['referencia_origem'] ?? '');
+            }
+            $prazoData = $linha['prazo_data'] !== null ? (string) $linha['prazo_data'] : null;
+            $statusChave = (string) $linha['status'];
+            $campos = [
+                (string) $linha['titulo'],
+                $protocolo,
+                $blocos[(int) $linha['bloco_id']] ?? '',
+                StatusDemanda::ROTULOS[$statusChave] ?? $statusChave,
+                Prazo::rotulo((string) $linha['prazo_status'], $prazoData),
+                (string) ($linha['responsavel_nome'] ?? ''),
+            ];
+            $saida .= implode(';', array_map(self::campoCsv(...), $campos)) . "\n";
+        }
+
+        return $saida;
+    }
+
+    private static function campoCsv(string $valor): string
+    {
+        if (str_contains($valor, ';') || str_contains($valor, '"') || str_contains($valor, "\n") || str_contains($valor, "\r")) {
+            return '"' . str_replace('"', '""', $valor) . '"';
+        }
+
+        return $valor;
     }
 
     /**
@@ -675,7 +818,11 @@ final class Demandas
                 ? $entrada['evidencia_data_saida']
                 : $atual['evidencia_data_saida'];
             if ($evTexto === '' && ($evProto === '' || !$evData)) {
-                throw new \InvalidArgumentException(self::MSG_EVIDENCIA);
+                $stDoc = db()->prepare('SELECT 1 FROM documento WHERE demanda_id = ? LIMIT 1');
+                $stDoc->execute([(int) $atual['id']]);
+                if ($stDoc->fetchColumn() === false) {
+                    throw new \InvalidArgumentException(self::MSG_EVIDENCIA);
+                }
             }
         }
 
@@ -757,5 +904,65 @@ final class Demandas
         }
 
         return false;
+    }
+
+    public static function salvarVisao(array $usuario, string $nome, array $filtros): int
+    {
+        if (($usuario['papel'] ?? '') === 'consulta') {
+            throw new \RuntimeException('Consulta não grava visão.');
+        }
+        $nome = trim($nome);
+        if ($nome === '' || mb_strlen($nome) > 80) {
+            throw new \InvalidArgumentException('Dê um nome à visão.');
+        }
+        $guardar = [];
+        if (isset($filtros['aba']) && (string) $filtros['aba'] !== '') {
+            $guardar['aba'] = (string) $filtros['aba'];
+        }
+        if (isset($filtros['q']) && trim((string) $filtros['q']) !== '') {
+            $guardar['q'] = trim((string) $filtros['q']);
+        }
+        $json = json_encode($guardar, JSON_THROW_ON_ERROR);
+        $usuarioId = (int) $usuario['id'];
+
+        $st = db()->prepare('SELECT id FROM visao_salva WHERE usuario_id = ? AND nome = ?');
+        $st->execute([$usuarioId, $nome]);
+        $existente = $st->fetch(\PDO::FETCH_ASSOC);
+        if ($existente !== false) {
+            $id = (int) $existente['id'];
+            db()->prepare('UPDATE visao_salva SET filtros_json = ? WHERE id = ?')
+                ->execute([$json, $id]);
+
+            return $id;
+        }
+
+        db()->prepare(
+            'INSERT INTO visao_salva (usuario_id, nome, filtros_json) VALUES (?, ?, ?)'
+        )->execute([$usuarioId, $nome, $json]);
+
+        return (int) db()->lastInsertId();
+    }
+
+    /** @return list<array{id:int,nome:string,filtros:array<string,string>}> */
+    public static function visoes(array $usuario): array
+    {
+        $st = db()->prepare(
+            'SELECT id, nome, filtros_json FROM visao_salva WHERE usuario_id = ? ORDER BY nome'
+        );
+        $st->execute([(int) $usuario['id']]);
+        $lista = [];
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $linha) {
+            $filtros = json_decode((string) $linha['filtros_json'], true);
+            if (!is_array($filtros)) {
+                $filtros = [];
+            }
+            $lista[] = [
+                'id' => (int) $linha['id'],
+                'nome' => (string) $linha['nome'],
+                'filtros' => $filtros,
+            ];
+        }
+
+        return $lista;
     }
 }

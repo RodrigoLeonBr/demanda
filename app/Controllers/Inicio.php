@@ -6,6 +6,7 @@ namespace Controllers;
 use Http\Requisicao;
 use Http\Resposta;
 use Http\View;
+use Services\Armazenamento;
 use Services\Auth;
 use Services\Csrf;
 use Services\Delegacoes;
@@ -117,6 +118,34 @@ final class Inicio
         $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
         try {
             Delegacoes::responder($id, (string) ($req->corpo['resposta'] ?? ''), $usuario, $ip);
+        } catch (\InvalidArgumentException | \RuntimeException $e) {
+            return Resposta::redirecionar('/recebi?erro=' . rawurlencode($e->getMessage()));
+        }
+
+        return Resposta::redirecionar('/recebi');
+    }
+
+    public function anexar(Requisicao $req, int $id): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        $st = db()->prepare('SELECT demanda_id FROM delegacao WHERE id = ?');
+        $st->execute([$id]);
+        $demandaId = $st->fetchColumn();
+        if ($demandaId === false) {
+            return Resposta::redirecionar('/recebi?erro=' . rawurlencode('Delegação não encontrada.'));
+        }
+
+        $arquivo = $req->arquivos['arquivo'] ?? [];
+        if (!is_array($arquivo)) {
+            $arquivo = [];
+        }
+
+        try {
+            Armazenamento::gravar((int) $demandaId, $arquivo, $usuario, $id);
         } catch (\InvalidArgumentException | \RuntimeException $e) {
             return Resposta::redirecionar('/recebi?erro=' . rawurlencode($e->getMessage()));
         }

@@ -27,6 +27,14 @@ $dataBr = static function (?string $iso): string {
 </div>
 <button type="submit" class="botao">Devolver</button>
 </form>
+<form method="post" action="/recebi/<?= (int) $item['id'] ?>/anexo" enctype="multipart/form-data">
+<input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
+<div class="campo">
+<label for="arquivo-<?= (int) $item['id'] ?>">Anexo</label>
+<input type="file" id="arquivo-<?= (int) $item['id'] ?>" name="arquivo" required>
+</div>
+<button type="submit" class="botao">Anexar</button>
+</form>
 <?php endif ?>
 </li>
 <?php endforeach ?>

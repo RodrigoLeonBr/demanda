@@ -1,16 +1,43 @@
 <?php
-/** @var list<array<string,mixed>> $demandas @var array<int,array<string,mixed>> $blocosPorId @var string $origemFiltro @var string $busca @var bool $diretor @var string $hoje @var array<string,string> $origens @var array<string,string> $statusRotulos */
+/** @var list<array<string,mixed>> $demandas @var array<int,array<string,mixed>> $blocosPorId @var string $origemFiltro @var string $busca @var string $aba @var array{abertas:int,entrada:int,execucao:int,aguardando:int,travadas:int} $contadores @var list<array{id:int,nome:string,filtros:array<string,string>}> $visoes @var bool $pode_gravar @var string $csrf @var string $erro @var bool $diretor @var string $hoje @var array<string,string> $origens @var array<string,string> $statusRotulos */
 $dataBr = static function (?string $iso): string {
     $dt = $iso !== null && $iso !== '' ? \DateTimeImmutable::createFromFormat('!Y-m-d', $iso) : false;
 
     return $dt !== false ? $dt->format('d/m/Y') : '';
 };
+$chipsAba = [
+    'abertas' => 'Abertas',
+    'entrada' => 'Triagem',
+    'execucao' => 'Execução',
+    'aguardando' => 'Aguardando',
+    'travadas' => 'Travadas',
+];
+$queryCsv = [];
+if ($aba !== '') {
+    $queryCsv['aba'] = $aba;
+}
+if ($busca !== '') {
+    $queryCsv['q'] = $busca;
+}
+$hrefCsv = '/demandas.csv' . ($queryCsv !== [] ? '?' . http_build_query($queryCsv) : '');
 ?>
 <h1>Demandas</h1>
+<?php if ($erro !== ''): ?>
+<p class="alerta" role="alert"><?= e($erro) ?></p>
+<?php endif ?>
+<nav aria-label="Abas da lista">
+<ul class="chips">
+<?php foreach ($chipsAba as $codigo => $rotulo): ?>
+<?php $hrefAba = '/demandas?aba=' . rawurlencode($codigo); ?>
+<li><a href="<?= e($hrefAba) ?>"<?= $aba === $codigo ? ' aria-current="true"' : '' ?>><?= e($rotulo) ?> (<?= (int) ($contadores[$codigo] ?? 0) ?>)</a></li>
+<?php endforeach ?>
+</ul>
+</nav>
 <form class="form-filtros" method="get" action="/demandas">
+<input type="hidden" name="aba" value="<?= e($aba) ?>">
 <div class="campo">
-<label for="busca-protocolo">Buscar protocolo</label>
-<input id="busca-protocolo" type="search" name="q" value="<?= e($busca) ?>" autocomplete="off">
+<label for="busca-lista">Buscar</label>
+<input id="busca-lista" type="search" name="q" value="<?= e($busca) ?>" autocomplete="off">
 </div>
 <div class="campo">
 <label for="filtro-origem">Origem</label>
@@ -23,6 +50,38 @@ $dataBr = static function (?string $iso): string {
 </div>
 <button type="submit" class="botao">Filtrar</button>
 </form>
+<p class="botoes"><a class="botao-sec" href="<?= e($hrefCsv) ?>">Exportar CSV</a></p>
+<?php if ($visoes !== []): ?>
+<nav aria-label="Visões salvas">
+<ul class="lista-painel">
+<?php foreach ($visoes as $visao): ?>
+<?php
+$paramsVisao = [];
+if (isset($visao['filtros']['aba']) && (string) $visao['filtros']['aba'] !== '') {
+    $paramsVisao['aba'] = (string) $visao['filtros']['aba'];
+}
+if (isset($visao['filtros']['q']) && trim((string) $visao['filtros']['q']) !== '') {
+    $paramsVisao['q'] = trim((string) $visao['filtros']['q']);
+}
+$hrefVisao = '/demandas' . ($paramsVisao !== [] ? '?' . http_build_query($paramsVisao) : '');
+?>
+<li><a href="<?= e($hrefVisao) ?>"><?= e((string) $visao['nome']) ?></a></li>
+<?php endforeach ?>
+</ul>
+</nav>
+<?php endif ?>
+<?php if ($pode_gravar): ?>
+<form class="form-filtros" method="post" action="/demandas/visoes">
+<input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
+<input type="hidden" name="aba" value="<?= e($aba) ?>">
+<input type="hidden" name="q" value="<?= e($busca) ?>">
+<div class="campo">
+<label for="nome-visao">Nome da visão</label>
+<input type="text" id="nome-visao" name="nome" required maxlength="80">
+</div>
+<button type="submit" class="botao">Salvar visão</button>
+</form>
+<?php endif ?>
 <p class="texto-sec painel-nota">Ordem por urgência: atrasadas, hoje, D-3 e D-7 sobem ao topo.</p>
 <?php if ($demandas === []): ?>
 <p class="vazio">Nenhuma demanda encontrada. Use <strong>Capturar</strong> para registrar a primeira.</p>

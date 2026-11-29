@@ -459,3 +459,203 @@ function test_us021_tres_caracteres_sugerem_pessoa(): void
     $sugestoes = Services\Pessoas::sugerir('Hos');
     contem('Hospital Municipal', $sugestoes[0]['nome'] ?? '');
 }
+
+function test_us038_contadores_batem_com_filtro(): void
+{
+    $bloco = criarBloco('Abas contagem');
+    $uid = criarUsuario('srv@abas.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uid, $bloco, 'edicao']);
+    $servidor = ['id' => $uid, 'papel' => 'servidor'];
+
+    $entrada = criarDemanda($bloco, null, 'entrada');
+    $triagem = criarDemanda($bloco, null, 'triagem');
+    $execucao = criarDemanda($bloco, null, 'em_execucao');
+    $aguardando = criarDemanda($bloco, null, 'aguardando_terceiros');
+    criarDemanda($bloco, null, 'concluida');
+
+    $dezDias = (new \DateTimeImmutable('now', new \DateTimeZone('America/Sao_Paulo')))
+        ->modify('-10 days')
+        ->format('Y-m-d H:i:s');
+    db()->prepare('UPDATE demanda SET ultima_movimentacao_em = ? WHERE id = ?')
+        ->execute([$dezDias, $execucao]);
+
+    $c = Services\Demandas::contadores($servidor);
+    igual(4, $c['abertas']);
+    igual(2, $c['entrada']);
+    igual(1, $c['execucao']);
+    igual(1, $c['aguardando']);
+    igual(1, $c['travadas']);
+
+    $linhas = Services\Demandas::listar($servidor, ['aba' => 'execucao']);
+    $ids = array_map(static fn (array $linha): int => (int) $linha['id'], $linhas);
+    confere($ids === [$execucao], 'aba execucao só a demanda em execução');
+    confere(!in_array($entrada, $ids, true) && !in_array($triagem, $ids, true), 'entrada e triagem fora');
+}
+
+function test_us038_bloco_vazio_zero(): void
+{
+    $bloco = criarBloco('Bloco vazio abas');
+    $uid = criarUsuario('srv@vazio-abas.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uid, $bloco, 'edicao']);
+    $servidor = ['id' => $uid, 'papel' => 'servidor'];
+
+    $c = Services\Demandas::contadores($servidor);
+    igual(0, $c['abertas']);
+    igual(0, $c['entrada']);
+    igual(0, $c['execucao']);
+    igual(0, $c['aguardando']);
+    igual(0, $c['travadas']);
+
+    igual([], Services\Demandas::listar($servidor, ['aba' => 'abertas']));
+}
+
+function test_us041_busca_titulo_protocolo_solicitante(): void
+{
+    $bloco = criarBloco('Busca US-041');
+    $uid = criarUsuario('srv@busca-us041.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uid, $bloco, 'edicao']);
+    $srv = ['id' => $uid, 'papel' => 'servidor'];
+
+    db()->prepare('INSERT INTO pessoa_orgao (nome, tipo, ativo) VALUES (?,?,1)')
+        ->execute(['Câmara Municipal', 'externo']);
+    $pessoaId = (int) db()->lastInsertId();
+
+    $idA = criarDemanda($bloco, null, 'entrada');
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Ofício da ponte', $idA]);
+
+    $idB = criarDemanda($bloco, null, 'entrada');
+    db()->prepare('UPDATE demanda SET titulo = ?, protocolo = ? WHERE id = ?')
+        ->execute(['Outra coisa', '12.345/2026', $idB]);
+
+    $idC = criarDemanda($bloco, $pessoaId, 'entrada');
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Terceira', $idC]);
+
+    $criados = [$idA, $idB, $idC];
+    $sóCriados = static function (array $lista) use ($criados): array {
+        return array_values(array_filter(
+            $lista,
+            static fn (array $linha): bool => in_array((int) $linha['id'], $criados, true)
+        ));
+    };
+
+    $linhas = $sóCriados(Services\Demandas::listar($srv, ['q' => 'Ofí']));
+    confere(count($linhas) === 1 && (int) $linhas[0]['id'] === $idA, 'Ofí retorna só A');
+
+    $linhas = $sóCriados(Services\Demandas::listar($srv, ['q' => '12345']));
+    confere(count($linhas) === 1 && (int) $linhas[0]['id'] === $idB, '12345 retorna só B');
+
+    $linhas = $sóCriados(Services\Demandas::listar($srv, ['q' => 'Câmara']));
+    confere(count($linhas) === 1 && (int) $linhas[0]['id'] === $idC, 'Câmara retorna só C');
+
+    $linhas = $sóCriados(Services\Demandas::listar($srv, ['q' => 'ab']));
+    confere(count($linhas) === 3, 'ab não filtra: três demandas criadas');
+}
+
+function test_us042_visao_salva_reaplica(): void
+{
+    $bloco = criarBloco('Visão US-042');
+    $uid = criarUsuario('srv@visao-us042.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uid, $bloco, 'edicao']);
+    $servidor = ['id' => $uid, 'papel' => 'servidor'];
+
+    $idExec = criarDemanda($bloco, null, 'em_execucao');
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Na execução', $idExec]);
+    $idEnt = criarDemanda($bloco, null, 'entrada');
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Na entrada', $idEnt]);
+
+    $visaoId = Services\Demandas::salvarVisao($servidor, 'Execução', ['aba' => 'execucao']);
+    confere($visaoId > 0, 'visão gravada com id');
+
+    $visoes = Services\Demandas::visoes($servidor);
+    confere(count($visoes) === 1, 'uma visão');
+    igual('Execução', $visoes[0]['nome']);
+    igual('execucao', $visoes[0]['filtros']['aba'] ?? null);
+
+    $linhas = Services\Demandas::listar($servidor, $visoes[0]['filtros']);
+    confere(count($linhas) === 1 && (int) $linhas[0]['id'] === $idExec, 'filtro da visão só em execução');
+    confere(!in_array($idEnt, array_map(static fn (array $l): int => (int) $l['id'], $linhas), true), 'entrada fora');
+
+    $nomeVazio = false;
+    try {
+        Services\Demandas::salvarVisao($servidor, '   ', ['aba' => 'entrada']);
+    } catch (InvalidArgumentException $e) {
+        $nomeVazio = $e->getMessage() === 'Dê um nome à visão.';
+    }
+    confere($nomeVazio, 'nome em branco rejeitado');
+
+    $uidConsulta = criarUsuario('consulta-visao-us042@saudeamericana.com.br', 'consulta');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uidConsulta, $bloco, 'edicao']);
+    $consulta = ['id' => $uidConsulta, 'papel' => 'consulta'];
+
+    $consultaBloqueada = false;
+    try {
+        Services\Demandas::salvarVisao($consulta, 'Leitura', ['aba' => 'abertas']);
+    } catch (RuntimeException $e) {
+        $consultaBloqueada = $e->getMessage() === 'Consulta não grava visão.';
+    }
+    confere($consultaBloqueada, 'consulta não grava');
+
+    $st = db()->prepare('SELECT COUNT(*) FROM visao_salva WHERE usuario_id = ?');
+    $st->execute([$uidConsulta]);
+    igual(0, (int) $st->fetchColumn(), 'consulta sem linha em visao_salva');
+}
+
+function test_us044_csv_igual_a_lista_e_utf8(): void
+{
+    $bloco = criarBloco('CSV US-044');
+    $uid = criarUsuario('srv@csv-us044.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uid, $bloco, 'edicao']);
+    $srv = ['id' => $uid, 'papel' => 'servidor'];
+
+    $id = criarDemanda($bloco, null, 'entrada');
+    db()->prepare('UPDATE demanda SET titulo = ?, protocolo = ? WHERE id = ?')
+        ->execute(['Ação da ponte', '12.345/2026', $id]);
+
+    $csv = Services\Demandas::csv($srv, []);
+
+    confere(str_starts_with($csv, "\xEF\xBB\xBF"), 'BOM UTF-8');
+    $corpo = substr($csv, 3);
+    confere(str_contains($corpo, "Título;Protocolo;Bloco;Status;Prazo;Responsável"), 'cabeçalho');
+    confere(str_contains($corpo, 'Ação da ponte'), 'título com acentos');
+
+    $st = db()->prepare('SELECT prazo_status, prazo_data FROM demanda WHERE id = ?');
+    $st->execute([$id]);
+    $row = $st->fetch(\PDO::FETCH_ASSOC);
+    $rotuloPrazo = Services\Prazo::rotulo((string) $row['prazo_status'], $row['prazo_data'] !== null ? (string) $row['prazo_data'] : null);
+    confere(str_contains($corpo, $rotuloPrazo), 'rótulo de prazo');
+
+    $linhasCsv = preg_split('/\r\n|\r|\n/', $corpo);
+    if ($linhasCsv !== [] && end($linhasCsv) === '') {
+        array_pop($linhasCsv);
+    }
+    $numDados = count($linhasCsv) - 1;
+    confere($numDados === count(Services\Demandas::listar($srv, [])), 'mesma quantidade de linhas');
+
+    $resp = roteadorL25()->despachar(
+        new Http\Requisicao('GET', '/demandas.csv', [], [], [], sessaoDe($uid))
+    );
+    confere($resp->status === 200, 'HTTP 200');
+    confere(str_contains($resp->corpo, 'Ação da ponte'), 'corpo HTTP com título');
+}
+
+function test_us038_lista_mostra_abas_e_csv(): void
+{
+    $dirId = criarUsuario('abas-csv@us038.saudeamericana.com.br', 'diretor');
+    $bloco = criarBloco('US-038 abas');
+    criarDemanda($bloco, null, 'entrada');
+
+    $html = roteadorL25()->despachar(
+        new Http\Requisicao('GET', '/demandas', [], [], [], sessaoDe($dirId))
+    )->corpo;
+
+    contem('Abertas', $html);
+    contem('Exportar CSV', $html);
+    contem('class="chips"', $html);
+    contem('class="tabela tabela-cartoes"', $html);
+}

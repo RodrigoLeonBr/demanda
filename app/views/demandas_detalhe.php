@@ -1,5 +1,5 @@
 <?php
-/** @var array<string,mixed> $demanda @var array<string,string> $cabecalho @var bool $acaoVencida @var bool $foco @var list<string> $destinos @var list<array<string,mixed>> $subtarefas @var array{feitas:int,total:int,minutos:int} $resumoSub @var list<array<string,mixed>> $timeline @var list<array<string,mixed>> $pessoas @var list<array<string,mixed>> $responsaveis @var list<array<string,mixed>> $delegacoes @var list<array<string,mixed>> $usuarios @var bool $podeEditar @var string $csrf @var string $erro @var string $aviso @var array<string,string> $statusRotulos */
+/** @var array<string,mixed> $demanda @var array<string,string> $cabecalho @var bool $acaoVencida @var bool $foco @var list<string> $destinos @var list<array<string,mixed>> $subtarefas @var array{feitas:int,total:int,minutos:int} $resumoSub @var list<array<string,mixed>> $timeline @var list<array<string,mixed>> $pessoas @var list<array<string,mixed>> $responsaveis @var list<array<string,mixed>> $delegacoes @var list<array{id:int,nome_arquivo:string,tamanho_bytes:int}> $anexos @var list<array<string,mixed>> $usuarios @var bool $podeEditar @var string $csrf @var string $erro @var string $aviso @var array<string,string> $statusRotulos */
 $rotulosDelegacao = ['pendente' => 'Pendente', 'cobrada' => 'Cobrada', 'devolvida' => 'Devolvida', 'cancelada' => 'Cancelada'];
 $status = (string) ($demanda['status'] ?? 'entrada');
 $trilha = ['entrada', 'triagem', 'em_execucao', 'aguardando_terceiros', 'em_revisao', 'concluida'];
@@ -239,6 +239,28 @@ $respostaDel = $del['resposta'] ?? null;
 <input type="date" id="delegacao-prazo" name="prazo_retorno" required>
 </div>
 <button type="submit" class="botao">Delegar</button>
+</form>
+<?php endif ?>
+</section>
+<section class="secao-detalhe">
+<h2>Anexos</h2>
+<?php if ($anexos === []): ?>
+<p class="vazio">Nenhum anexo.</p>
+<?php else: ?>
+<ul class="lista-painel">
+<?php foreach ($anexos as $doc): ?>
+<li><a href="/documentos/<?= (int) $doc['id'] ?>"><?= e((string) $doc['nome_arquivo']) ?></a></li>
+<?php endforeach ?>
+</ul>
+<?php endif ?>
+<?php if ($podeEditar): ?>
+<form method="post" action="/demandas/<?= $idDemanda ?>/anexos" enctype="multipart/form-data">
+<input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
+<div class="campo">
+<label for="arquivo-demanda">Arquivo</label>
+<input type="file" id="arquivo-demanda" name="arquivo" required>
+</div>
+<button type="submit" class="botao">Anexar</button>
 </form>
 <?php endif ?>
 </section>
