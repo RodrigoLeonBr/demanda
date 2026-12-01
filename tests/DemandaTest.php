@@ -659,3 +659,48 @@ function test_us038_lista_mostra_abas_e_csv(): void
     contem('class="chips abas-status"', $html);
     contem('class="tabela tabela-cartoes"', $html);
 }
+
+function test_lista_oculta_concluidas_salvo_pedido(): void
+{
+    $bloco = criarBloco('Concluidas filtro');
+    $uid = criarUsuario('srv@concluidas-filtro.saudeamericana.com.br');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id, nivel) VALUES (?,?,?)')
+        ->execute([$uid, $bloco, 'leitura']);
+    $srv = ['id' => $uid, 'papel' => 'servidor'];
+
+    $aberta = criarDemanda($bloco, null, 'triagem');
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Relatório em triagem', $aberta]);
+    $arquivada = criarDemanda($bloco, null, 'arquivada');
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Peça arquivada', $arquivada]);
+    $concluida = criarDemanda($bloco, null, 'concluida');
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Ofício concluído', $concluida]);
+
+    $ids = static function (array $linhas): array {
+        return array_map(static fn (array $l): int => (int) $l['id'], $linhas);
+    };
+
+    $sem = $ids(Services\Demandas::listar($srv, ['ocultar_concluidas' => true]));
+    confere(in_array($aberta, $sem, true), 'triagem permanece');
+    confere(in_array($arquivada, $sem, true), 'arquivada permanece');
+    confere(!in_array($concluida, $sem, true), 'concluída fica de fora');
+
+    $com = $ids(Services\Demandas::listar($srv, []));
+    confere(in_array($concluida, $com, true), 'sem o filtro a concluída entra');
+
+    $html = roteadorL25()->despachar(
+        new Http\Requisicao('GET', '/demandas', [], [], [], sessaoDe($uid))
+    )->corpo;
+    contem('Relatório em triagem', $html);
+    contem('Peça arquivada', $html);
+    contem('name="origem"', $html);
+    contem('id="filtro-concluidas" type="checkbox" name="concluidas" value="1"', $html);
+    contem('Mostrar concluídas', $html);
+    confere(!str_contains($html, 'id="filtro-concluidas" type="checkbox" name="concluidas" value="1" checked'), 'caixa desmarcada por padrão');
+    confere(!str_contains($html, 'Ofício concluído'), 'página oculta a concluída');
+
+    $htmlMostra = roteadorL25()->despachar(
+        new Http\Requisicao('GET', '/demandas', ['concluidas' => '1'], [], [], sessaoDe($uid))
+    )->corpo;
+    contem('Ofício concluído', $htmlMostra);
+    contem('id="filtro-concluidas" type="checkbox" name="concluidas" value="1" checked', $htmlMostra);
+}

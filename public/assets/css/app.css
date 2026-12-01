@@ -177,6 +177,7 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
 /* Filtros */
 .form-filtros { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; margin-bottom: 16px; }
 .form-filtros .campo { margin: 0; flex: 1 1 160px; }
+.form-filtros .opcao-linha { margin: 0; flex: 0 0 auto; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 16px; }
 .chips a { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 14px; border: 1px solid var(--campo-borda); border-radius: 999px;
   background: var(--superficie); color: var(--texto-2); font-weight: 600; text-decoration: none; }

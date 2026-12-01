@@ -117,8 +117,17 @@ function test_subtarefa_cancelada_some_da_lista_e_registra(): void
 function test_lista_aba_ativa_marca_page_e_exportar_no_cabecalho(): void
 {
     $dir = criarUsuario('ed9@edicao.saudeamericana.com.br', 'diretor');
+    $bloco = criarBloco('Aba HTTP');
+    $execucao = criarDemanda($bloco, null, 'em_execucao');
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Peça em execução', $execucao]);
+    $triagem = criarDemanda($bloco, null, 'triagem');
+    db()->prepare('UPDATE demanda SET titulo = ? WHERE id = ?')->execute(['Peça em triagem', $triagem]);
+
     $html = roteadorL25()->despachar(new Http\Requisicao('GET', '/demandas', ['aba' => 'execucao'], [], [], sessaoDe($dir)))->corpo;
-    contem('href="/demandas?aba=execucao" aria-current="page"', $html);
+    contem('href="' . BASE . '/demandas?aba=execucao" aria-current="page"', $html);
+    contem('href="' . BASE . '/demandas?aba=entrada"', $html);
+    contem('Peça em execução', $html);
+    confere(!str_contains($html, 'Peça em triagem'), 'aba execução tira a triagem da lista');
     // Exportar fica no cabeçalho, antes da busca
     confere(strpos($html, 'Exportar CSV') < strpos($html, 'id="busca-lista"'), 'exportar antes da busca');
 }

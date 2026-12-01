@@ -1,5 +1,5 @@
 ﻿<?php
-/** @var list<array<string,mixed>> $demandas @var array<int,array<string,mixed>> $blocosPorId @var string $origemFiltro @var string $busca @var string $aba @var array{abertas:int,entrada:int,execucao:int,aguardando:int,travadas:int} $contadores @var list<array{id:int,nome:string,filtros:array<string,string>}> $visoes @var bool $pode_gravar @var string $csrf @var string $erro @var bool $diretor @var string $hoje @var array<string,string> $origens @var array<string,string> $statusRotulos */
+/** @var list<array<string,mixed>> $demandas @var array<int,array<string,mixed>> $blocosPorId @var string $origemFiltro @var string $busca @var string $aba @var bool $mostrarConcluidas @var array{abertas:int,entrada:int,execucao:int,aguardando:int,travadas:int} $contadores @var list<array{id:int,nome:string,filtros:array<string,string>}> $visoes @var bool $pode_gravar @var string $csrf @var string $erro @var bool $diretor @var string $hoje @var array<string,string> $origens @var array<string,string> $statusRotulos */
 $dataBr = static function (?string $iso): string {
     $dt = $iso !== null && $iso !== '' ? \DateTimeImmutable::createFromFormat('!Y-m-d', $iso) : false;
 
@@ -12,14 +12,21 @@ $chipsAba = [
     'aguardando' => 'Aguardando',
     'travadas' => 'Travadas',
 ];
-$queryCsv = [];
+$queryBase = [];
+if ($origemFiltro !== '') {
+    $queryBase['origem'] = $origemFiltro;
+}
+if ($busca !== '') {
+    $queryBase['q'] = $busca;
+}
+if ($mostrarConcluidas) {
+    $queryBase['concluidas'] = '1';
+}
+$queryCsv = $queryBase;
 if ($aba !== '') {
     $queryCsv['aba'] = $aba;
 }
-if ($busca !== '') {
-    $queryCsv['q'] = $busca;
-}
-$hrefCsv = '/demandas.csv' . ($queryCsv !== [] ? '?' . http_build_query($queryCsv) : '');
+$hrefCsv = BASE . '/demandas.csv' . ($queryCsv !== [] ? '?' . http_build_query($queryCsv) : '');
 ?>
 <div class="cabeca-pagina">
 <div>
@@ -46,13 +53,21 @@ $hrefCsv = '/demandas.csv' . ($queryCsv !== [] ? '?' . http_build_query($queryCs
 <?php endforeach ?>
 </select>
 </div>
+<label class="opcao-linha" for="filtro-concluidas">
+<input id="filtro-concluidas" type="checkbox" name="concluidas" value="1"<?= $mostrarConcluidas ? ' checked' : '' ?>>
+Mostrar concluídas
+</label>
 <button type="submit" class="botao-sec">Filtrar</button>
 </form>
 <div class="faixa-abas">
 <nav aria-label="Abas da lista">
 <ul class="chips abas-status">
 <?php foreach ($chipsAba as $codigo => $rotulo): ?>
-<?php $hrefAba = '/demandas?aba=' . rawurlencode($codigo); ?>
+<?php
+$paramsAba = $queryBase;
+$paramsAba['aba'] = $codigo;
+$hrefAba = BASE . '/demandas?' . http_build_query($paramsAba);
+?>
 <li><a href="<?= e($hrefAba) ?>"<?= $aba === $codigo ? ' aria-current="page"' : '' ?>><?= e($rotulo) ?> <span class="contagem"><?= (int) ($contadores[$codigo] ?? 0) ?></span></a></li>
 <?php endforeach ?>
 </ul>
@@ -72,7 +87,10 @@ if (isset($visao['filtros']['aba']) && (string) $visao['filtros']['aba'] !== '')
 if (isset($visao['filtros']['q']) && trim((string) $visao['filtros']['q']) !== '') {
     $paramsVisao['q'] = trim((string) $visao['filtros']['q']);
 }
-$hrefVisao = '/demandas' . ($paramsVisao !== [] ? '?' . http_build_query($paramsVisao) : '');
+if (($visao['filtros']['concluidas'] ?? '') === '1') {
+    $paramsVisao['concluidas'] = '1';
+}
+$hrefVisao = BASE . '/demandas' . ($paramsVisao !== [] ? '?' . http_build_query($paramsVisao) : '');
 ?>
 <li><a href="<?= e($hrefVisao) ?>"><?= e((string) $visao['nome']) ?></a></li>
 <?php endforeach ?>
@@ -86,6 +104,9 @@ $hrefVisao = '/demandas' . ($paramsVisao !== [] ? '?' . http_build_query($params
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <input type="hidden" name="aba" value="<?= e($aba) ?>">
 <input type="hidden" name="q" value="<?= e($busca) ?>">
+<?php if ($mostrarConcluidas): ?>
+<input type="hidden" name="concluidas" value="1">
+<?php endif ?>
 <div class="campo">
 <label for="nome-visao">Nome da visão</label>
 <input type="text" id="nome-visao" name="nome" required maxlength="80">

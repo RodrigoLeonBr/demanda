@@ -39,17 +39,8 @@ final class Demandas
             return Resposta::redirecionar('/login');
         }
 
-        $filtros = [];
-        $aba = (string) ($req->query['aba'] ?? '');
-        if ($aba !== '') {
-            $filtros['aba'] = $aba;
-        }
-        $q = trim((string) ($req->query['q'] ?? ''));
-        if ($q !== '') {
-            $filtros['q'] = $q;
-        }
-
-        $csv = DemandasService::csv($usuario, $filtros);
+        $consulta = $this->consultaLista($req);
+        $csv = DemandasService::csv($usuario, $consulta['filtros']);
 
         return new Resposta(200, $csv, ['Content-Type' => 'text/csv; charset=utf-8']);
     }
@@ -61,21 +52,12 @@ final class Demandas
             return Resposta::redirecionar('/login');
         }
 
-        $origemRaw = (string) ($req->query['origem'] ?? '');
-        $origemFiltro = DemandasService::origemValida($origemRaw) ? $origemRaw : '';
-        $aba = (string) ($req->query['aba'] ?? '');
-        $busca = trim((string) ($req->query['q'] ?? ''));
-
-        $filtros = [];
-        if ($origemFiltro !== '') {
-            $filtros['canal_origem'] = $origemFiltro;
-        }
-        if ($aba !== '') {
-            $filtros['aba'] = $aba;
-        }
-        if ($busca !== '') {
-            $filtros['q'] = $busca;
-        }
+        $consulta = $this->consultaLista($req);
+        $origemFiltro = $consulta['origem'];
+        $aba = $consulta['aba'];
+        $busca = $consulta['busca'];
+        $mostrarConcluidas = $consulta['mostrarConcluidas'];
+        $filtros = $consulta['filtros'];
 
         $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
         $demandas = DemandasService::listar($usuario, $filtros);
@@ -111,6 +93,7 @@ final class Demandas
             'origemFiltro' => $origemFiltro,
             'busca' => $busca,
             'aba' => $aba,
+            'mostrarConcluidas' => $mostrarConcluidas,
             'contadores' => DemandasService::contadores($usuario),
             'visoes' => DemandasService::visoes($usuario),
             'pode_gravar' => $podeGravar,
@@ -135,6 +118,7 @@ final class Demandas
         $nome = (string) ($req->corpo['nome'] ?? '');
         $aba = (string) ($req->corpo['aba'] ?? '');
         $q = trim((string) ($req->corpo['q'] ?? ''));
+        $mostrarConcluidas = (string) ($req->corpo['concluidas'] ?? '') === '1';
         $filtros = [];
         if ($aba !== '') {
             $filtros['aba'] = $aba;
@@ -142,24 +126,69 @@ final class Demandas
         if ($q !== '') {
             $filtros['q'] = $q;
         }
+        if ($mostrarConcluidas) {
+            $filtros['concluidas'] = '1';
+        }
+
+        $voltar = static function (string $erro = '') use ($aba, $q, $mostrarConcluidas): string {
+            $qs = [];
+            if ($erro !== '') {
+                $qs['erro'] = $erro;
+            }
+            if ($aba !== '') {
+                $qs['aba'] = $aba;
+            }
+            if ($q !== '') {
+                $qs['q'] = $q;
+            }
+            if ($mostrarConcluidas) {
+                $qs['concluidas'] = '1';
+            }
+
+            return '/demandas' . ($qs !== [] ? '?' . http_build_query($qs) : '');
+        };
 
         try {
             DemandasService::salvarVisao($usuario, $nome, $filtros);
         } catch (\InvalidArgumentException | \RuntimeException $e) {
-            $destino = '/demandas?erro=' . rawurlencode($e->getMessage());
-            if ($aba !== '') {
-                $destino .= '&aba=' . rawurlencode($aba);
-            }
-
-            return Resposta::redirecionar($destino);
+            return Resposta::redirecionar($voltar($e->getMessage()));
         }
 
-        $destino = '/demandas';
+        return Resposta::redirecionar($voltar());
+    }
+
+    /**
+     * @return array{filtros:array<string,mixed>,origem:string,aba:string,busca:string,mostrarConcluidas:bool}
+     */
+    private function consultaLista(Requisicao $req): array
+    {
+        $origemRaw = (string) ($req->query['origem'] ?? '');
+        $origem = DemandasService::origemValida($origemRaw) ? $origemRaw : '';
+        $aba = (string) ($req->query['aba'] ?? '');
+        $busca = trim((string) ($req->query['q'] ?? ''));
+        $mostrarConcluidas = (string) ($req->query['concluidas'] ?? '') === '1';
+
+        $filtros = [];
+        if ($origem !== '') {
+            $filtros['canal_origem'] = $origem;
+        }
         if ($aba !== '') {
-            $destino .= '?aba=' . rawurlencode($aba);
+            $filtros['aba'] = $aba;
+        }
+        if ($busca !== '') {
+            $filtros['q'] = $busca;
+        }
+        if (!$mostrarConcluidas) {
+            $filtros['ocultar_concluidas'] = true;
         }
 
-        return Resposta::redirecionar($destino);
+        return [
+            'filtros' => $filtros,
+            'origem' => $origem,
+            'aba' => $aba,
+            'busca' => $busca,
+            'mostrarConcluidas' => $mostrarConcluidas,
+        ];
     }
 
     public function novoAnexo(Requisicao $req, int $id): Resposta

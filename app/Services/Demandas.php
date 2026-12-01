@@ -550,6 +550,9 @@ final class Demandas
             $onde[] = 'd.canal_origem = ?';
             $params[] = $canal;
         }
+        if (!empty($filtros['ocultar_concluidas'])) {
+            $onde[] = "d.status <> 'concluida'";
+        }
         $aba = (string) ($filtros['aba'] ?? '');
         $filtrarTravadasPhp = false;
         if ($aba !== '') {
@@ -985,6 +988,9 @@ final class Demandas
         }
         if (isset($filtros['q']) && trim((string) $filtros['q']) !== '') {
             $guardar['q'] = trim((string) $filtros['q']);
+        }
+        if (($filtros['concluidas'] ?? '') === '1') {
+            $guardar['concluidas'] = '1';
         }
         $json = json_encode($guardar, JSON_THROW_ON_ERROR);
         $usuarioId = (int) $usuario['id'];
