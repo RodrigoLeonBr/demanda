@@ -140,7 +140,7 @@ $proximaAcao = trim((string) ($d['proxima_acao'] ?? ''));
 $proximaIso = (string) ($d['proxima_acao_data'] ?? '');
 ?>
 <tr>
-<td data-rotulo="Demanda"><a class="titulo-demanda" href="<?= BASE ?>/demandas/<?= (int) $d['id'] ?>"><?= e((string) $d['titulo']) ?></a><?php if ($referencia !== ''): ?> <span class="texto-sec ref-demanda"><?= e($referencia) ?></span><?php endif ?><?php if ($diretor && (int) ($d['restrita_diretor'] ?? 0) === 1): ?> <span class="sem sem-neutro">Restrita</span><?php endif ?></td>
+<td data-rotulo="Demanda"><a class="titulo-demanda" href="<?= BASE ?>/demandas/<?= (int) $d['id'] ?>"><?= e((string) $d['titulo']) ?></a><?php if ($referencia !== ''): ?> <span class="texto-sec ref-demanda"><?= e($referencia) ?></span><?php endif ?><?php if ($diretor && (int) ($d['restrita_diretor'] ?? 0) === 1): ?> <span class="sem sem-neutro">Restrita</span><?php endif ?><?php if ((int) ($d['privada'] ?? 0) === 1): ?> <span class="sem sem-neutro">Privada</span><?php endif ?></td>
 <td data-rotulo="Bloco"><?php if ($sigla !== ''): ?><span class="chip-bloco <?= e(Services\Blocos::classePaleta($bloco['paleta'] ?? null)) ?>"><?= e($sigla) ?></span><?php endif ?></td>
 <td data-rotulo="Status"><?= e($statusRotulos[(string) $d['status']] ?? (string) $d['status']) ?></td>
 <td data-rotulo="Prazo"><span class="sem <?= e((string) $d['prazo_classe']) ?>"><?= e((string) $d['prazo_rotulo']) ?></span></td>

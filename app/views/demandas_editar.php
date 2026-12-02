@@ -110,6 +110,10 @@ if ($esforcoAtual !== '' && !isset($esforcos[$esforcoAtual])) {
 <label for="descricao">Descrição</label>
 <textarea id="descricao" name="descricao" rows="5"><?= $v('descricao') ?></textarea>
 </div>
+<p class="campo-largo">
+<input type="hidden" name="privada" value="0">
+<label class="opcao-linha"><input type="checkbox" name="privada" value="1"<?= (int) ($valores['privada'] ?? 0) === 1 ? ' checked' : '' ?>> Privada — visível só para o criador e o responsável</label>
+</p>
 <?php if ($diretor): ?>
 <p class="campo-largo">
 <input type="hidden" name="restrita_diretor" value="0">

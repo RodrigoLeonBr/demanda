@@ -125,6 +125,10 @@ $confirmar = $duplicado ? 1 : 0;
 <textarea id="descricao" name="descricao" rows="4"><?= $v('descricao') ?></textarea>
 </div>
 <p><button type="button" class="botao-sec" disabled>Anexar arquivo</button> <span class="texto-sec">pdf, docx, xlsx, odt, jpg, png · 10 MB</span></p>
+<p>
+<input type="hidden" name="privada" value="0">
+<label class="opcao-linha"><input type="checkbox" name="privada" value="1"<?= !empty($entrada['privada']) ? ' checked' : '' ?>> Privada — visível só para mim e para o responsável</label>
+</p>
 <?php if ($diretor): ?>
 <p><label class="opcao-linha"><input type="checkbox" name="restrita_diretor" value="1"<?= !empty($entrada['restrita_diretor']) ? ' checked' : '' ?>> Restrita ao Diretor</label></p>
 <?php endif ?>

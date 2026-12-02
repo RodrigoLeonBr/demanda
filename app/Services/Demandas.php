@@ -52,6 +52,7 @@ final class Demandas
         'evidencia_data_saida' => 'Data de saída',
         'esforco_estimado_min' => 'Esforço (min)',
         'restrita_diretor' => 'Restrita ao Diretor',
+        'privada' => 'Visibilidade',
         'prioridade' => 'Prioridade',
     ];
 
@@ -80,6 +81,7 @@ final class Demandas
         }
 
         $papel = (string) ($usuario['papel'] ?? '');
+        $uid = (int) $usuario['id'];
         if ($papel === 'diretor') {
             $st = db()->query('SELECT id, protocolo, referencia_origem FROM demanda');
         } else {
@@ -90,9 +92,10 @@ final class Demandas
             $marcadores = implode(',', array_fill(0, count($visiveis), '?'));
             $st = db()->prepare(
                 "SELECT id, protocolo, referencia_origem FROM demanda
-                 WHERE restrita_diretor = 0 AND bloco_id IN ($marcadores)"
+                 WHERE restrita_diretor = 0 AND bloco_id IN ($marcadores)
+                   AND (privada = 0 OR criado_por = ? OR responsavel_id = ?)"
             );
-            $st->execute($visiveis);
+            $st->execute([...$visiveis, $uid, $uid]);
         }
 
         $achados = [];
@@ -166,14 +169,15 @@ final class Demandas
         if (($usuario['papel'] ?? '') === 'diretor' && ($entrada['restrita_diretor'] ?? 0) == 1) {
             $restrita = 1;
         }
+        $privada = ($entrada['privada'] ?? 0) == 1 ? 1 : 0;
         $prioridade = self::prioridadeValida($entrada['prioridade'] ?? null);
 
         db()->prepare(
             'INSERT INTO demanda (
                 titulo, descricao, tipo_id, bloco_id, canal_origem, protocolo, referencia_origem,
                 solicitante_id, data_entrada, prazo_status, prazo_data, status, responsavel_id, criado_por,
-                proxima_acao, proxima_acao_data, esforco_estimado_min, restrita_diretor, prioridade
-            ) VALUES (?,?,?,?,?,?,?,?,CURDATE(),?,?,?,?,?,?,?,?,?,?)'
+                proxima_acao, proxima_acao_data, esforco_estimado_min, restrita_diretor, privada, prioridade
+            ) VALUES (?,?,?,?,?,?,?,?,CURDATE(),?,?,?,?,?,?,?,?,?,?,?)'
         )->execute([
             $titulo,
             $descricaoGravar,
@@ -192,6 +196,7 @@ final class Demandas
             $proximaData,
             $esforcoGravar,
             $restrita,
+            $privada,
             $prioridade,
         ]);
 
@@ -226,6 +231,15 @@ final class Demandas
 
         $usuarioId = (int) $usuario['id'];
         $papel = (string) ($usuario['papel'] ?? '');
+
+        if ((int) $atual['privada'] === 1
+            && $papel !== 'diretor'
+            && (int) $atual['criado_por'] !== $usuarioId
+            && (int) $atual['responsavel_id'] !== $usuarioId
+        ) {
+            Acesso::registrarNegado($usuarioId, '/demandas/' . $id, $ip);
+            throw new \InvalidArgumentException('Sem permissão.');
+        }
         $statusAtual = (string) $atual['status'];
         $statusNovo = array_key_exists('status', $entrada) ? (string) $entrada['status'] : $statusAtual;
 
@@ -426,6 +440,16 @@ final class Demandas
             }
         }
 
+        if (array_key_exists('privada', $entrada)) {
+            $gravar = ($entrada['privada'] ?? 0) == 1 ? 1 : 0;
+            $antes = (int) $atual['privada'];
+            if ($gravar !== $antes) {
+                $updates[] = 'privada = ?';
+                $params[] = $gravar;
+                Auditoria::registrar('demanda', $id, 'privada', (string) $antes, (string) $gravar, $usuarioId, $ip);
+            }
+        }
+
         foreach (['tipo_id', 'solicitante_id', 'responsavel_id'] as $campo) {
             if (!array_key_exists($campo, $entrada)) {
                 continue;
@@ -479,6 +503,7 @@ final class Demandas
      */
     public static function filtroVisivel(array $usuario): ?array
     {
+        $uid = (int) $usuario['id'];
         if (($usuario['papel'] ?? '') === 'diretor') {
             return ['sql' => '1 = 1', 'params' => []];
         }
@@ -488,8 +513,8 @@ final class Demandas
         }
 
         return [
-            'sql' => 'd.restrita_diretor = 0 AND d.bloco_id IN (' . implode(',', array_fill(0, count($visiveis), '?')) . ')',
-            'params' => $visiveis,
+            'sql' => 'd.restrita_diretor = 0 AND d.bloco_id IN (' . implode(',', array_fill(0, count($visiveis), '?')) . ') AND (d.privada = 0 OR d.criado_por = ? OR d.responsavel_id = ?)',
+            'params' => [...$visiveis, $uid, $uid],
         ];
     }
 
@@ -715,6 +740,7 @@ final class Demandas
             'canal_origem' => self::ROTULOS_ORIGEM[$valor] ?? $valor,
             'prazo_status' => Prazo::rotulo($valor, null),
             'restrita_diretor' => $valor === '1' ? 'Sim' : 'Não',
+            'privada' => $valor === '1' ? 'Privada' : 'Pública',
             'prioridade' => match ($valor) { 'alta' => 'Alta', 'media' => 'Média', 'baixa' => 'Baixa', default => '—' },
             'bloco_id' => self::nomePorId('bloco', $valor),
             'tipo_id' => self::nomePorId('tipo_demanda', $valor),
@@ -755,6 +781,17 @@ final class Demandas
 
         if ((int) $linha['restrita_diretor'] === 1 && ($usuario['papel'] ?? '') !== 'diretor') {
             Acesso::registrarNegado((int) $usuario['id'], '/demandas/' . $id, $ip);
+
+            return null;
+        }
+
+        $uid = (int) $usuario['id'];
+        if ((int) $linha['privada'] === 1
+            && ($usuario['papel'] ?? '') !== 'diretor'
+            && (int) $linha['criado_por'] !== $uid
+            && (int) $linha['responsavel_id'] !== $uid
+        ) {
+            Acesso::registrarNegado($uid, '/demandas/' . $id, $ip);
 
             return null;
         }

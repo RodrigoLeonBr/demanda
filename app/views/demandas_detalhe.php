@@ -26,7 +26,7 @@ $kb = static fn (int $bytes): string => max(1, (int) round($bytes / 1024)) . ' K
 </div>
 <p class="cabeca-acoes">
 <span class="selo-status"><?= e($statusRotulos[$status] ?? $status) ?></span>
-<?php if ((int) ($demanda['restrita_diretor'] ?? 0) === 1): ?><span class="selo-restrita">Restrita</span><?php endif ?>
+<?php if ((int) ($demanda['restrita_diretor'] ?? 0) === 1): ?><span class="selo-restrita">Restrita</span><?php endif ?><?php if ((int) ($demanda['privada'] ?? 0) === 1): ?><span class="selo-restrita">Privada</span><?php endif ?>
 <?php if ($podeEditar): ?><a class="botao-sec" href="<?= BASE ?>/demandas/<?= $idDemanda ?>/editar">Editar dados</a><?php endif ?>
 </p>
 </div>
