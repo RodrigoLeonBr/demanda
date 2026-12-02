@@ -29,6 +29,9 @@ final class Email
         ]);
         $assuntoCod = '=?UTF-8?B?' . base64_encode($assunto) . '?=';
         $ok = mail($para, $assuntoCod, $texto, $cabec);
+        if (!$ok) {
+            error_log('[SCDA Email] mail() retornou false para: ' . $para);
+        }
 
         return $ok ? '' : 'mail() retornou false';
     }
