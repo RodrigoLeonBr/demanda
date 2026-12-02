@@ -16,7 +16,7 @@ function test_us006_servidor_em_usuarios_403(): void
 function test_us006_novo_usuario_nasce_servidor_sem_bloco(): void
 {
     $diretor = criarUsuario('dir@usuarios.saudeamericana.com.br', 'diretor');
-    $id = Services\Usuarios::criar([
+    ['id' => $id] = Services\Usuarios::criar([
         'nome' => 'Nova',
         'email' => 'nova@saudeamericana.com.br',
     ], $diretor, '127.0.0.1');
@@ -67,7 +67,7 @@ function test_us006_desativar_lista_delegacoes_abertas(): void
 function test_us060_cadastro_grava_movimentacao(): void
 {
     $diretor = criarUsuario('dir@aud.saudeamericana.com.br', 'diretor');
-    $id = Services\Usuarios::criar(['nome' => 'Aud', 'email' => 'aud@saudeamericana.com.br'], $diretor, '127.0.0.1');
+    ['id' => $id] = Services\Usuarios::criar(['nome' => 'Aud', 'email' => 'aud@saudeamericana.com.br'], $diretor, '127.0.0.1');
     $n = db()->prepare("SELECT COUNT(*) FROM movimentacao WHERE entidade = 'usuario' AND entidade_id = ? AND campo = 'email'");
     $n->execute([$id]);
     confere((int) $n->fetchColumn() === 1, 'movimentação do e-mail');

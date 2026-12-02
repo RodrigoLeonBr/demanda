@@ -15,8 +15,11 @@ final class Usuarios
         return db()->query('SELECT id, nome FROM usuario WHERE ativo = 1 ORDER BY nome')->fetchAll(\PDO::FETCH_ASSOC);
     }
 
-    /** @param array{nome?:string,email?:string,papel?:string,ativo?:int,matriz?:array<int,string>} $entrada */
-    public static function criar(array $entrada, int $autorId, string $ip): int
+    /**
+     * @param array{nome?:string,email?:string,papel?:string,ativo?:int,matriz?:array<int,string>} $entrada
+     * @return array{id:int,link:string}
+     */
+    public static function criar(array $entrada, int $autorId, string $ip): array
     {
         $nome = trim((string) ($entrada['nome'] ?? ''));
         $email = mb_strtolower(trim((string) ($entrada['email'] ?? '')));
@@ -34,9 +37,9 @@ final class Usuarios
         $id = (int) db()->lastInsertId();
 
         Auditoria::registrar('usuario', $id, 'email', null, $email, $autorId, $ip);
-        Redefinicao::pedir($email, $ip, $autorId);
+        $link = Redefinicao::pedir($email, $ip, $autorId);
 
-        return $id;
+        return ['id' => $id, 'link' => $link];
     }
 
     /** @param array{nome?:string,email?:string,papel?:string,ativo?:int|string,matriz?:array<int,string>} $entrada

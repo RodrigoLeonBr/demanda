@@ -1,5 +1,5 @@
 ﻿<?php
-/** @var array<string,mixed>|null $usuario @var array<int,string> $matriz @var list<array<string,mixed>> $blocos @var string $csrf @var string $erro @var string $aviso */
+/** @var array<string,mixed>|null $usuario @var array<int,string> $matriz @var list<array<string,mixed>> $blocos @var string $csrf @var string $erro @var string $aviso @var string $link_redefinicao */
 $novo = $usuario === null;
 $papel = $novo ? 'servidor' : (string) $usuario['papel'];
 $mostrarMatriz = !$novo && $papel !== 'diretor';
@@ -11,7 +11,7 @@ $mostrarMatriz = !$novo && $papel !== 'diretor';
 <?php if ($aviso !== ''): ?>
 <p class="alerta" role="status"><?= e($aviso) ?></p>
 <?php endif ?>
-<form method="post" action="<?= $novo ? '/usuarios' : '/usuarios/' . (int) $usuario['id'] ?>">
+<form method="post" action="<?= $novo ? BASE . '/usuarios' : BASE . '/usuarios/' . (int) $usuario['id'] ?>">
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <div class="campo">
 <label for="nome">Nome</label>
@@ -75,5 +75,14 @@ $nivelAtual = $matriz[$bid] ?? 'nenhum';
 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
 <button type="submit" class="botao-sec">Enviar link de redefinição de senha</button>
 </form>
+<?php if ($link_redefinicao !== ''): ?>
+<div class="cartao" style="margin-top:1rem">
+<p style="margin:0 0 .5rem"><strong>Link de redefinição de senha</strong> (válido por 30 min — copie e envie ao usuário):</p>
+<div style="display:flex;gap:.5rem;align-items:center">
+<input type="text" id="link-redef" value="<?= e($link_redefinicao) ?>" readonly style="flex:1;font-size:.85rem">
+<button type="button" class="botao-sec" onclick="navigator.clipboard.writeText(document.getElementById('link-redef').value).then(function(){this.textContent='Copiado!'},function(){}).bind(this)">Copiar</button>
+</div>
+</div>
+<?php endif ?>
 <?php endif ?>
 <p><a href="<?= BASE ?>/usuarios">Voltar à lista</a></p>

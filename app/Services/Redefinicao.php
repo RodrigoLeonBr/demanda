@@ -10,14 +10,14 @@ final class Redefinicao
     public const MSG_CONFIRMACAO = 'A confirmação não confere.';
     public const MSG_TOKEN_INVALIDO = 'Este link venceu ou já foi usado.';
 
-    public static function pedir(string $email, string $ip, ?int $solicitadoPor): void
+    public static function pedir(string $email, string $ip, ?int $solicitadoPor): string
     {
         $email = mb_strtolower(trim($email));
         $st = db()->prepare('SELECT id FROM usuario WHERE email = ? AND ativo = 1');
         $st->execute([$email]);
         $usuario = $st->fetch();
         if ($usuario === false) {
-            return;
+            return '';
         }
         $usuarioId = (int) $usuario['id'];
         $token = bin2hex(random_bytes(32));
@@ -25,9 +25,11 @@ final class Redefinicao
         db()->prepare(
             'INSERT INTO redefinicao_senha (usuario_id, token_hash, expira_em, solicitado_por, ip) VALUES (?, ?, NOW() + INTERVAL 30 MINUTE, ?, ?)'
         )->execute([$usuarioId, $hash, $solicitadoPor, $ip]);
-        $url = env('APP_URL', 'http://localhost:8083') . '/senha/nova?token=' . $token;
+        $url = env('APP_URL', 'http://localhost:8083') . BASE . '/senha/nova?token=' . $token;
         $texto = "Para redefinir sua senha no SCDA, acesse o link abaixo (válido por 30 minutos):\n\n{$url}\n";
         Email::enviar($email, 'Redefinição de senha · SCDA', $texto);
+
+        return $url;
     }
 
     public static function trocar(string $token, string $senha, string $confirmacao): ?string

@@ -44,6 +44,7 @@ final class Usuarios
             'csrf' => $csrf,
             'erro' => '',
             'aviso' => '',
+            'link_redefinicao' => '',
         ], 'admin'));
     }
 
@@ -53,11 +54,32 @@ final class Usuarios
         if ($autor === null) {
             return Resposta::redirecionar('/login');
         }
+        $sessao = $req->sessao;
+        $csrf = $sessao !== null ? Csrf::emitir($sessao) : '';
         $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
-        $id = UsuariosService::criar([
-            'nome' => (string) ($req->corpo['nome'] ?? ''),
-            'email' => (string) ($req->corpo['email'] ?? ''),
-        ], (int) $autor['id'], $ip);
+
+        try {
+            ['id' => $id, 'link' => $link] = UsuariosService::criar([
+                'nome' => (string) ($req->corpo['nome'] ?? ''),
+                'email' => (string) ($req->corpo['email'] ?? ''),
+            ], (int) $autor['id'], $ip);
+        } catch (\InvalidArgumentException $e) {
+            return Resposta::html(View::pagina('usuarios_form', 'Novo usuário', [
+                'usuario' => null,
+                'usuario_atual' => $autor,
+                'sessao' => $sessao,
+                'matriz' => [],
+                'blocos' => UsuariosService::blocosParaMatriz(),
+                'csrf' => $csrf,
+                'erro' => $e->getMessage(),
+                'aviso' => '',
+                'link_redefinicao' => '',
+            ], 'admin'));
+        }
+
+        if ($sessao !== null && $link !== '') {
+            $sessao->put('flash_link_redefinicao', $link);
+        }
 
         return Resposta::redirecionar('/usuarios/' . $id);
     }
@@ -71,6 +93,11 @@ final class Usuarios
         $sessao = $req->sessao;
         $csrf = $sessao !== null ? Csrf::emitir($sessao) : '';
         $aviso = (string) ($req->query['aviso'] ?? '');
+        $linkRedefinicao = '';
+        if ($sessao !== null) {
+            $linkRedefinicao = (string) $sessao->get('flash_link_redefinicao', '');
+            $sessao->put('flash_link_redefinicao', '');
+        }
 
         return Resposta::html(View::pagina('usuarios_form', (string) $usuario['nome'], [
             'usuario' => $usuario,
@@ -81,6 +108,7 @@ final class Usuarios
             'csrf' => $csrf,
             'erro' => '',
             'aviso' => $aviso,
+            'link_redefinicao' => $linkRedefinicao,
         ], 'admin'));
     }
 
@@ -139,6 +167,7 @@ final class Usuarios
             'csrf' => $csrf,
             'erro' => $erro,
             'aviso' => $aviso,
+            'link_redefinicao' => '',
         ], 'admin'));
     }
 
@@ -153,7 +182,11 @@ final class Usuarios
             return Resposta::html(View::pagina('erros/404', 'Página não encontrada'), 404);
         }
         $ip = (string) ($req->servidor['REMOTE_ADDR'] ?? '');
-        Redefinicao::pedir((string) $usuario['email'], $ip, (int) $autor['id']);
+        $link = Redefinicao::pedir((string) $usuario['email'], $ip, (int) $autor['id']);
+        $sessao = $req->sessao;
+        if ($sessao !== null && $link !== '') {
+            $sessao->put('flash_link_redefinicao', $link);
+        }
 
         return Resposta::redirecionar('/usuarios/' . $id);
     }
