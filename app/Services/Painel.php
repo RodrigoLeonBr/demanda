@@ -100,10 +100,9 @@ final class Painel
         usort($cobrancas, static fn (array $a, array $b): int => $a['cobrar_em'] <=> $b['cobrar_em']);
         usort($travadas, static fn (array $a, array $b): int => $b['dias_parada'] <=> $a['dias_parada']);
 
-        // Seções extras quando proximos < LIMITE: subtarefas e demais demandas
+        // Subtarefas próximas: sempre buscadas
         $subtarefasProximas = [];
-        $demais = [];
-        if ($filtro !== null && count($proximos) < self::LIMITE_PRIORIDADES) {
+        if ($filtro !== null) {
             $stSub = db()->prepare(
                 "SELECT s.id, s.descricao, s.prazo_data,
                         d.id AS demanda_id,
@@ -135,6 +134,10 @@ final class Painel
                     'prazo_marca' => $sem['marca'] !== '' ? $sem['marca'] : $sem['rotulo'],
                 ];
             }
+        }
+        // Demais: só quando proximos < LIMITE
+        $demais = [];
+        if ($filtro !== null && count($proximos) < self::LIMITE_PRIORIDADES) {
             $stDemais = db()->prepare(
                 "SELECT d.id, d.titulo, d.status, d.prazo_status, d.prazo_data, d.proxima_acao,
                         d.prioridade, d.aguardando_cobrar_em, d.ultima_movimentacao_em,

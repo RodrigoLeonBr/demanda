@@ -35,6 +35,16 @@ $reunioes_hoje = $reunioes_hoje ?? [];
 <p class="item-meta"><?= e($p['responsavel'] !== '' ? $p['responsavel'] : 'Sem responsável') ?> · <span class="<?= $p['travada'] ? 'parada parada-travada' : 'parada' ?>"><?= e($p['parada']) ?></span></p>
 </li>
 <?php endforeach ?>
+<?php if ($subtarefasProximas !== []): ?>
+<li class="item-sep" role="presentation">Subtarefas</li>
+<?php foreach ($subtarefasProximas as $s): ?>
+<li class="item-painel item-proximo">
+<span class="item-dia"><span><?= e($s['dia_semana']) ?></span><?= e($s['dia']) ?></span>
+<span><span class="titulo-demanda"><?= e($s['descricao']) ?></span><a class="chip-bloco <?= e($s['bloco_classe']) ?>" href="<?= BASE ?>/demandas/<?= (int) $s['demanda_id'] ?>"><?= e($s['bloco']) ?></a></span>
+<span class="sem <?= e($s['prazo_classe']) ?>"><?= e($s['prazo_marca']) ?></span>
+</li>
+<?php endforeach ?>
+<?php endif ?>
 </ul>
 <button type="button" class="botao-sec painel-mais" id="btn-mais-prio" hidden>Mostrar mais</button>
 <?php endif ?>
@@ -78,6 +88,7 @@ $statusAbrev = ['entrada' => 'Entr.', 'triagem' => 'Tri.', 'em_revisao' => 'Rev.
 <span class="item-dia"><span><?= e($p['dia_semana']) ?></span><?= e($p['dia']) ?></span>
 <span><a class="titulo-demanda" href="<?= BASE ?>/demandas/<?= (int) $p['id'] ?>"><?= e($p['titulo']) ?></a><span class="chip-bloco <?= e($p['bloco_classe']) ?>"><?= e($p['bloco']) ?></span></span>
 <span class="sem <?= e($p['prazo_classe']) ?>"><?= e($p['prazo_marca']) ?></span>
+<?php if ($p['proxima_acao'] !== ''): ?><p class="item-acao"><strong>Próxima ação:</strong> <?= e($p['proxima_acao']) ?></p><?php endif ?>
 </li>
 <?php endforeach ?>
 <?php if ($subtarefasProximas !== []): ?>
@@ -97,6 +108,7 @@ $statusAbrev = ['entrada' => 'Entr.', 'triagem' => 'Tri.', 'em_revisao' => 'Rev.
 <span class="item-dia"><?= e($statusAbrev[$p['status']] ?? '') ?></span>
 <span><a class="titulo-demanda" href="<?= BASE ?>/demandas/<?= (int) $p['id'] ?>"><?= e($p['titulo']) ?></a><span class="chip-bloco <?= e($p['bloco_classe']) ?>"><?= e($p['bloco']) ?></span></span>
 <span class="sem <?= e($p['prazo_classe']) ?>"><?= e($p['prazo_rotulo']) ?></span>
+<?php if ($p['proxima_acao'] !== ''): ?><p class="item-acao"><strong>Próxima ação:</strong> <?= e($p['proxima_acao']) ?></p><?php endif ?>
 </li>
 <?php endforeach ?>
 <?php endif ?>
