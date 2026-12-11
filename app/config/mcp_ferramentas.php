@@ -125,4 +125,156 @@ return [
             Services\Reunioes::listar($u)
         ),
     ],
+    'criar_demanda' => [
+        'descricao' => 'Cria demanda. Pergunte ao usuário o canal de origem real. prazo_status: definido (com prazo_data aaaa-mm-dd), sem_prazo ou a_definir. Se voltar aviso de protocolo duplicado, confirme com o usuário e repita com confirmar_duplicidade=1.',
+        'escopo' => 'escrever', 'anotacoes' => $escrita,
+        'schema' => $objeto([
+            'titulo' => ['type' => 'string'],
+            'canal_origem' => ['type' => 'string', 'enum' => Services\Demandas::codigosOrigem()],
+            'prazo_status' => ['type' => 'string', 'enum' => ['definido', 'sem_prazo', 'a_definir']],
+            'prazo_data' => ['type' => 'string', 'description' => 'aaaa-mm-dd'],
+            'bloco_id' => ['type' => 'integer'],
+            'descricao' => ['type' => 'string'],
+            'referencia_origem' => ['type' => 'string', 'description' => 'Número do 1DOC, e-mail etc.'],
+            'solicitante_id' => ['type' => 'integer'],
+            'responsavel_id' => ['type' => 'integer'],
+            'proxima_acao' => ['type' => 'string'],
+            'proxima_acao_data' => ['type' => 'string'],
+            'esforco_estimado_min' => ['type' => 'integer'],
+            'prioridade' => ['type' => 'string'],
+            'privada' => ['type' => 'integer', 'enum' => [0, 1]],
+            'restrita_diretor' => ['type' => 'integer', 'enum' => [0, 1]],
+            'confirmar_duplicidade' => ['type' => 'integer', 'enum' => [0, 1]],
+        ], ['titulo', 'canal_origem', 'prazo_status']),
+        'executar' => static fn (array $a, array $u, string $ip): array => Services\Demandas::criar($a, $u, $ip),
+    ],
+    'atualizar_demanda' => [
+        'descricao' => 'Altera demanda: status (aguardando_terceiros e arquivada exigem motivo_status; concluida exige evidencia_protocolo_saida + evidencia_data_saida; em_execucao exige proxima_acao + proxima_acao_data), próxima ação, prazo, prioridade, responsável. Confirme com o usuário antes de concluir ou arquivar.',
+        'escopo' => 'escrever', 'anotacoes' => $sensivel,
+        'schema' => $objeto([
+            'id' => ['type' => 'integer'],
+            'status' => ['type' => 'string'],
+            'motivo_status' => ['type' => 'string'],
+            'proxima_acao' => ['type' => 'string'],
+            'proxima_acao_data' => ['type' => 'string'],
+            'prazo_status' => ['type' => 'string', 'enum' => ['definido', 'sem_prazo', 'a_definir']],
+            'prazo_data' => ['type' => 'string'],
+            'prioridade' => ['type' => 'string'],
+            'responsavel_id' => ['type' => 'integer'],
+            'aguardando_pessoa_id' => ['type' => 'integer'],
+            'aguardando_cobrar_em' => ['type' => 'string'],
+            'evidencia_texto' => ['type' => 'string'],
+            'evidencia_protocolo_saida' => ['type' => 'string'],
+            'evidencia_data_saida' => ['type' => 'string'],
+            'titulo' => ['type' => 'string'],
+            'descricao' => ['type' => 'string'],
+            'bloco_id' => ['type' => 'integer'],
+        ], ['id']),
+        'executar' => static function (array $a, array $u, string $ip): array {
+            $id = (int) $a['id'];
+            if (Services\Demandas::porId($id, $u, $ip) === null) {
+                throw new InvalidArgumentException('Demanda não encontrada.');
+            }
+            unset($a['id']);
+
+            return ['id' => $id] + Services\Demandas::atualizar($id, $a, $u, $ip);
+        },
+    ],
+    'criar_subtarefa' => [
+        'descricao' => 'Cria subtarefa de 15 a 30 min numa demanda.',
+        'escopo' => 'escrever', 'anotacoes' => $escrita,
+        'schema' => $objeto([
+            'demanda_id' => ['type' => 'integer'],
+            'descricao' => ['type' => 'string'],
+            'responsavel_id' => ['type' => 'integer'],
+            'prazo_data' => ['type' => 'string'],
+            'esforco_min' => ['type' => 'integer', 'minimum' => 15, 'maximum' => 30],
+        ], ['demanda_id', 'descricao']),
+        'executar' => static function (array $a, array $u, string $ip): array {
+            $demandaId = (int) $a['demanda_id'];
+            unset($a['demanda_id']);
+
+            return ['id' => Services\Subtarefas::adicionar($demandaId, $a, $u, $ip)];
+        },
+    ],
+    'concluir_subtarefa' => [
+        'descricao' => 'Marca subtarefa como feita.',
+        'escopo' => 'escrever', 'anotacoes' => $escrita,
+        'schema' => $objeto(['id' => ['type' => 'integer']], ['id']),
+        'executar' => static function (array $a, array $u, string $ip): array {
+            Services\Subtarefas::concluir((int) $a['id'], $u, $ip);
+
+            return ['id' => (int) $a['id'], 'concluida' => true];
+        },
+    ],
+    'delegar' => [
+        'descricao' => 'Delega demanda a outro usuário com prazo de retorno (aaaa-mm-dd, obrigatório). Confirme com o usuário antes.',
+        'escopo' => 'escrever', 'anotacoes' => $sensivel,
+        'schema' => $objeto([
+            'demanda_id' => ['type' => 'integer'],
+            'para_usuario_id' => ['type' => 'integer'],
+            'prazo_retorno' => ['type' => 'string'],
+        ], ['demanda_id', 'para_usuario_id', 'prazo_retorno']),
+        'executar' => static fn (array $a, array $u, string $ip): array => ['id' => Services\Delegacoes::criar(
+            (int) $a['demanda_id'],
+            ['para_usuario_id' => $a['para_usuario_id'], 'prazo_retorno' => $a['prazo_retorno']],
+            $u,
+            $ip
+        )],
+    ],
+    'cobrar_delegacao' => [
+        'descricao' => 'Registra cobrança de uma delegação e a nova data. canal: whatsapp|email|presencial|1doc|sistema.',
+        'escopo' => 'escrever', 'anotacoes' => $sensivel,
+        'schema' => $objeto([
+            'id' => ['type' => 'integer'],
+            'nova_data' => ['type' => 'string'],
+            'canal' => ['type' => 'string', 'enum' => ['whatsapp', 'email', 'presencial', '1doc', 'sistema']],
+            'observacao' => ['type' => 'string'],
+        ], ['id', 'nova_data', 'canal']),
+        'executar' => static function (array $a, array $u, string $ip): array {
+            Services\Delegacoes::cobrar((int) $a['id'], (string) $a['nova_data'], (string) $a['canal'], isset($a['observacao']) ? (string) $a['observacao'] : null, $u, $ip);
+
+            return ['id' => (int) $a['id'], 'cobrada' => true];
+        },
+    ],
+    'marcar_reuniao' => [
+        'descricao' => 'Agenda reunião. data_hora em aaaa-mm-ddTHH:MM.',
+        'escopo' => 'escrever', 'anotacoes' => $escrita,
+        'schema' => $objeto([
+            'titulo' => ['type' => 'string'],
+            'data_hora' => ['type' => 'string'],
+            'local' => ['type' => 'string'],
+            'pauta' => ['type' => 'string'],
+            'bloco_id' => ['type' => 'integer'],
+            'calendario_destino' => ['type' => 'string', 'enum' => ['compartilhado', 'pessoal', 'ambos', 'nenhum']],
+        ], ['titulo', 'data_hora']),
+        'executar' => static fn (array $a, array $u, string $ip): array => ['id' => Services\Reunioes::criar($a, $u, $ip)],
+    ],
+    'remarcar_reuniao' => [
+        'descricao' => 'Muda data/hora, local, pauta ou título de reunião agendada. Campos omitidos ficam como estão.',
+        'escopo' => 'escrever', 'anotacoes' => $escrita,
+        'schema' => $objeto([
+            'id' => ['type' => 'integer'],
+            'data_hora' => ['type' => 'string'],
+            'titulo' => ['type' => 'string'],
+            'local' => ['type' => 'string'],
+            'pauta' => ['type' => 'string'],
+        ], ['id']),
+        'executar' => static function (array $a, array $u, string $ip): array {
+            $atual = Services\Reunioes::porId((int) $a['id'], $u);
+            if ($atual === null) {
+                throw new InvalidArgumentException('Reunião não encontrada.');
+            }
+            $entrada = [
+                'titulo' => $a['titulo'] ?? $atual['titulo'],
+                'data_hora' => $a['data_hora'] ?? $atual['data_hora'],
+                'local' => $a['local'] ?? $atual['local'],
+                'pauta' => $a['pauta'] ?? $atual['pauta'],
+                'calendario_destino' => $atual['calendario_destino'],
+            ];
+            Services\Reunioes::atualizar((int) $a['id'], $entrada, $u);
+
+            return ['id' => (int) $a['id'], 'data_hora' => $entrada['data_hora']];
+        },
+    ],
 ];

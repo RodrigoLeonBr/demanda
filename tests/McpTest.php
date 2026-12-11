@@ -174,3 +174,15 @@ function test_mcp_requisicao_invalida_grava_log_e_429_nao(): void
     $st->execute([$uid]);
     igual(62, (int) $st->fetchColumn());
 }
+
+function test_mcp_tools_list_e_escopo_403(): void
+{
+    $uid = criarUsuario('mcp-escopo@test.com', 'consulta');
+    $token = mcpToken($uid, 'ler');
+    $lista = mcpChamar($token, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list']);
+    confere(count($lista['corpo']['result']['tools']) >= 1);
+
+    $r = mcpChamar($token, ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'criar_demanda', 'arguments' => []]]);
+    igual(403, $r['status']);
+    contem('insufficient_scope', $r['cabecalhos']['WWW-Authenticate']);
+}

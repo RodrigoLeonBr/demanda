@@ -113,3 +113,68 @@ function test_mcp_datas_em_formato_br(): void
     $datas = array_column(mcpTool($c['token'], 'listar_reunioes')['structuredContent']['itens'], 'data_hora');
     confere(in_array('20/12/2026 14:30', $datas, true), 'data_hora em dd/mm/aaaa');
 }
+
+function test_mcp_criar_demanda_grava_origem_mcp(): void
+{
+    $c = mcpCenario();
+    $r = mcpTool($c['token'], 'criar_demanda', [
+        'titulo' => 'Pela ponte', 'canal_origem' => 'email', 'prazo_status' => 'sem_prazo', 'bloco_id' => $c['meu'],
+    ]);
+    igual(false, $r['isError']);
+    $id = (int) $r['structuredContent']['id'];
+    $st = db()->prepare("SELECT origem FROM movimentacao WHERE entidade = 'demanda' AND entidade_id = ? AND campo = 'titulo'");
+    $st->execute([$id]);
+    igual('mcp', $st->fetchColumn());
+}
+
+function test_mcp_criar_sem_canal_is_error(): void
+{
+    $c = mcpCenario();
+    $r = mcpTool($c['token'], 'criar_demanda', ['titulo' => 'X', 'canal_origem' => 'pombo', 'prazo_status' => 'sem_prazo', 'bloco_id' => $c['meu']]);
+    igual(true, $r['isError']);
+}
+
+function test_mcp_atualizar_demanda_alheia_nao_encontrada(): void
+{
+    $c = mcpCenario();
+    $r = mcpTool($c['token'], 'atualizar_demanda', ['id' => $c['dAlheio'], 'proxima_acao' => 'x']);
+    igual(true, $r['isError']);
+    contem('Demanda não encontrada', $r['content'][0]['text']);
+}
+
+function test_mcp_atualizar_transicao_invalida_is_error(): void
+{
+    $c = mcpCenario();
+    // entrada → concluida não está em app/config/status_demanda.php.
+    $r = mcpTool($c['token'], 'atualizar_demanda', ['id' => $c['dMeu'], 'status' => 'concluida']);
+    igual(true, $r['isError']);
+}
+
+function test_mcp_subtarefa_criar_e_concluir(): void
+{
+    $c = mcpCenario();
+    $r = mcpTool($c['token'], 'criar_subtarefa', ['demanda_id' => $c['dMeu'], 'descricao' => 'Ligar', 'esforco_min' => 20]);
+    igual(false, $r['isError']);
+    $sub = (int) $r['structuredContent']['id'];
+    igual(false, mcpTool($c['token'], 'concluir_subtarefa', ['id' => $sub])['isError']);
+}
+
+function test_mcp_delegar_exige_prazo(): void
+{
+    $c = mcpCenario();
+    $outro = criarUsuario('mcp-deleg-' . bin2hex(random_bytes(3)) . '@test.com', 'servidor');
+    igual(true, mcpTool($c['token'], 'delegar', ['demanda_id' => $c['dMeu'], 'para_usuario_id' => $outro, 'prazo_retorno' => ''])['isError']);
+    igual(false, mcpTool($c['token'], 'delegar', ['demanda_id' => $c['dMeu'], 'para_usuario_id' => $outro, 'prazo_retorno' => '2027-01-15'])['isError']);
+}
+
+function test_mcp_marcar_e_remarcar_reuniao(): void
+{
+    $c = mcpCenario();
+    $r = mcpTool($c['token'], 'marcar_reuniao', ['titulo' => 'Alinhamento', 'data_hora' => '2027-01-10T14:00', 'bloco_id' => $c['meu'], 'local' => 'Sala 2']);
+    igual(false, $r['isError']);
+    $rid = (int) $r['structuredContent']['id'];
+    igual(false, mcpTool($c['token'], 'remarcar_reuniao', ['id' => $rid, 'data_hora' => '2027-01-11T09:30'])['isError']);
+    $st = db()->prepare('SELECT data_hora, local FROM reuniao WHERE id = ?');
+    $st->execute([$rid]);
+    igual(['data_hora' => '2027-01-11 09:30:00', 'local' => 'Sala 2'], $st->fetch(PDO::FETCH_ASSOC), 'remarcar mantém o local');
+}
