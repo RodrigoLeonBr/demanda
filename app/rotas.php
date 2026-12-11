@@ -74,6 +74,7 @@ return [
     'GET /.well-known/oauth-protected-resource' => [Controllers\OAuth::class, 'recurso', ['publico' => true]],
     'GET /.well-known/openid-configuration' => [Controllers\OAuth::class, 'servidor', ['publico' => true]],
     'GET /.well-known/oauth-authorization-server' => [Controllers\OAuth::class, 'servidor', ['publico' => true]],
+    'GET /.well-known/jwks.json' => [Controllers\OAuth::class, 'jwks', ['publico' => true]],
     'GET /oauth/autorizar' => [Controllers\OAuth::class, 'autorizarForm', ['publico' => true]],
     'POST /oauth/autorizar' => [Controllers\OAuth::class, 'autorizar', ['publico' => true]],
     'POST /oauth/token' => [Controllers\OAuth::class, 'token', ['publico' => true, 'api' => true]],

@@ -24,6 +24,11 @@ final class OAuth
         return Resposta::json(ServicoOAuth::metadadosServidor());
     }
 
+    public function jwks(Requisicao $req): Resposta
+    {
+        return Resposta::json(['keys' => []]);
+    }
+
     public function autorizarForm(Requisicao $req): Resposta
     {
         $campos = self::campos($req->query);

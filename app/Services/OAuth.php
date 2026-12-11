@@ -46,6 +46,11 @@ final class OAuth
             'token_endpoint_auth_methods_supported' => ['none'],
             'scopes_supported' => self::ESCOPOS,
             'authorization_response_iss_parameter_supported' => true,
+            // ponytail: campos OIDC exigidos pelo SDK MCP ao ler openid-configuration; o SCDA não emite id_token,
+            // então jwks.json é vazio. Se um dia houver id_token, publicar a chave real aqui.
+            'jwks_uri' => $b . '/.well-known/jwks.json',
+            'subject_types_supported' => ['public'],
+            'id_token_signing_alg_values_supported' => ['RS256'],
         ];
     }
 

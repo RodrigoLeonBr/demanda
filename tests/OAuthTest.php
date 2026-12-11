@@ -308,6 +308,19 @@ function test_oauth_metadados_publicos(): void
     }
 }
 
+// O SDK MCP (Claude Code) valida openid-configuration como OIDC; sem estes campos a descoberta falha e ele cai em /authorize na raiz do domínio.
+function test_oauth_openid_configuration_tem_campos_oidc_obrigatorios(): void
+{
+    $m = json_decode(oauthRoteador()->despachar(new Http\Requisicao('GET', '/.well-known/openid-configuration'))->corpo, true);
+    confere(is_string($m['jwks_uri'] ?? null));
+    confere(is_array($m['subject_types_supported'] ?? null));
+    confere(is_array($m['id_token_signing_alg_values_supported'] ?? null));
+
+    $r = oauthRoteador()->despachar(new Http\Requisicao('GET', '/.well-known/jwks.json'));
+    igual(200, $r->status);
+    igual([], json_decode($r->corpo, true)['keys']);
+}
+
 function test_oauth_autorizar_sem_sessao_vai_ao_login_e_volta(): void
 {
     [, $c] = oauthVerifier();

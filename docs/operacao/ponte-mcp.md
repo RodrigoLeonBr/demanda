@@ -131,6 +131,7 @@ WHERE client_id = 'claude-ai';
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
 | A conexão pede login de novo a cada chamada (401 depois de autorizar) | O servidor não repassa o cabeçalho `Authorization` ao PHP | Conferir a linha `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]` no `.htaccess` da raiz e no de `public/` |
+| O login abre `https://radl.com.br/authorize` (404) | O cliente não validou os metadados em `/demanda/.well-known/openid-configuration` e caiu no padrão da raiz do domínio | Conferir que o JSON traz `jwks_uri`, `subject_types_supported` e `id_token_signing_alg_values_supported`; depois remover e adicionar o servidor no cliente, para limpar a descoberta em cache |
 | "redirect_uri não autorizada" | Endereço de retorno do cliente não cadastrado | Ver "Outras LLMs" acima |
 | "Escopo insuficiente" / 403 | Conexão autorizada só para leitura, ou usuário com perfil Consulta | Revogar e autorizar de novo com "Ler e alterar" (perfil Consulta só lê) |
 | "Demanda não encontrada" para uma demanda que existe | A demanda está fora dos seus blocos, é restrita ao Diretor ou é privada de outra pessoa | É o comportamento esperado, igual à tela |
