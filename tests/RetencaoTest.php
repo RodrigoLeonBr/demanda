@@ -49,3 +49,9 @@ function test_us060_expurgo_respeita_12_meses(): void
         'DELETE FROM movimentacao WHERE entidade = ? AND entidade_id = ? AND campo = ?'
     )->execute(['configuracao', 0, 'expurgo_prova']);
 }
+function test_retencao_expurga_mcp_log_antigo(): void
+{
+    db()->prepare("INSERT INTO mcp_log (metodo, criado_em) VALUES ('ping', '2025-10-01 08:00:00'), ('ping', '2026-11-01 08:00:00')")->execute();
+    Services\Retencao::expurgar('2026-11-29');
+    igual(1, (int) db()->query("SELECT COUNT(*) FROM mcp_log WHERE metodo = 'ping'")->fetchColumn());
+}

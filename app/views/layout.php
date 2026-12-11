@@ -87,6 +87,7 @@ if ($usuario !== null) {
     </ul>
     <?php if ($usuario !== null): ?>
     <div class="nav-rodape">
+      <a class="nav-extra" href="<?= BASE ?>/conexoes" title="Conexões"<?= $ativo === 'conexoes' ? ' aria-current="page"' : '' ?>><?= $icone('blocos') ?><span class="nav-rotulo">Conexões</span></a>
       <?php if ($diretor): ?>
         <a class="nav-extra" href="<?= BASE ?>/admin" title="Administração"<?= $ativo === 'admin' ? ' aria-current="page"' : '' ?>><?= $icone('admin') ?><span class="nav-rotulo">Administração</span></a>
       <?php endif ?>

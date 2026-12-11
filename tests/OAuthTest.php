@@ -407,3 +407,16 @@ function test_login_ignora_voltar_fora_da_autorizacao(): void
     igual(302, $r->status);
     confere(!str_contains($r->cabecalhos['Location'], 'evil'));
 }
+
+function test_conexoes_lista_e_revoga_pela_tela(): void
+{
+    $uid = criarUsuario('oauth-tela-con@test.com', 'servidor');
+    $t = oauthTokenPorFluxo($uid);
+    $r = oauthRoteador()->despachar(new Http\Requisicao('GET', '/conexoes', [], [], [], sessaoDe($uid)));
+    igual(200, $r->status);
+    contem('Claude', $r->corpo);
+    $tokenId = (int) db()->query('SELECT MAX(id) FROM oauth_token')->fetchColumn();
+    $r2 = oauthRoteador()->despachar(new Http\Requisicao('POST', "/conexoes/{$tokenId}/revogar", [], ['_csrf' => 'teste'], [], sessaoDe($uid)));
+    igual(302, $r2->status);
+    igual(null, Services\OAuth::doBearer('Bearer ' . $t['access_token']));
+}

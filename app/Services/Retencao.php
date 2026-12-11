@@ -21,6 +21,17 @@ final class Retencao
         $stLogin->execute([$hoje]);
         $logins = $stLogin->rowCount();
 
-        return $alertas + $logins;
+        $outros = 0;
+        foreach ([
+            'DELETE FROM mcp_log WHERE criado_em < DATE_SUB(?, INTERVAL 12 MONTH)',
+            'DELETE FROM oauth_codigo WHERE expira_em < DATE_SUB(?, INTERVAL 12 MONTH)',
+            'DELETE FROM oauth_token WHERE refresh_expira_em < DATE_SUB(?, INTERVAL 12 MONTH)',
+        ] as $sql) {
+            $st = $pdo->prepare($sql);
+            $st->execute([$hoje]);
+            $outros += $st->rowCount();
+        }
+
+        return $alertas + $logins + $outros;
     }
 }

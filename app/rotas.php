@@ -77,6 +77,8 @@ return [
     'GET /oauth/autorizar' => [Controllers\OAuth::class, 'autorizarForm', ['publico' => true]],
     'POST /oauth/autorizar' => [Controllers\OAuth::class, 'autorizar', ['publico' => true]],
     'POST /oauth/token' => [Controllers\OAuth::class, 'token', ['publico' => true, 'api' => true]],
+    'GET /conexoes' => [Controllers\OAuth::class, 'conexoes', ['papel' => ['diretor', 'servidor', 'consulta']]],
+    'POST /conexoes/{id}/revogar' => [Controllers\OAuth::class, 'revogar', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'POST /mcp' => [Controllers\Mcp::class, 'atender', ['publico' => true, 'api' => true]],
     'POST /api/v1/documentos/importar' => [Controllers\Importacao::class, 'importar', ['publico' => true, 'api' => true]],
 ];

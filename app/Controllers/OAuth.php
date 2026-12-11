@@ -97,4 +97,36 @@ final class OAuth
     {
         return Resposta::html(View::entrada('oauth_voltar', 'Autorização recusada', ['erro' => $e->getMessage(), 'destino' => null]), 400);
     }
+
+    public function conexoes(Requisicao $req): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+
+        return Resposta::html(View::pagina('conexoes', 'Conexões', [
+            'usuario' => $usuario,
+            'sessao' => $req->sessao,
+            'csrf' => Csrf::emitir($req->sessao),
+            'conexoes' => ServicoOAuth::conexoes($usuario),
+            'diretor' => ($usuario['papel'] ?? '') === 'diretor',
+            'endereco' => ServicoOAuth::base() . '/mcp',
+        ], 'conexoes'));
+    }
+
+    public function revogar(Requisicao $req, int $id): Resposta
+    {
+        $usuario = Auth::usuarioAtual($req->sessao);
+        if ($usuario === null) {
+            return Resposta::redirecionar('/login');
+        }
+        try {
+            ServicoOAuth::revogar($id, $usuario);
+        } catch (\InvalidArgumentException) {
+            // ponytail: conexão de outro ou já revogada some da lista; não há o que mostrar.
+        }
+
+        return Resposta::redirecionar('/conexoes');
+    }
 }
