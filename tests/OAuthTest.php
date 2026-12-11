@@ -208,3 +208,77 @@ function test_oauth_revogar_e_conexoes(): void
     Services\OAuth::revogar((int) $lista[0]['id'], ['id' => $dono, 'papel' => 'servidor']);
     igual(null, Services\OAuth::doBearer('Bearer ' . $t['access_token']));
 }
+
+function test_oauth_loopback_recusa_truques_de_url(): void
+{
+    [, $c] = oauthVerifier();
+    foreach (['http://evil.com\@localhost/cb', 'http://localhost#@evil.com', 'http://localhost@evil.com', 'http://localhost.evil.com/cb'] as $uri) {
+        try {
+            Services\OAuth::validarPedido(oauthPedido($c, $uri, 'claude-code'));
+            confere(false, "devia recusar {$uri}");
+        } catch (InvalidArgumentException $e) {
+            contem('redirect_uri', $e->getMessage());
+        }
+    }
+    foreach (['http://localhost:53219/callback', 'http://127.0.0.1:8080/cb'] as $uri) {
+        igual($uri, Services\OAuth::validarPedido(oauthPedido($c, $uri, 'claude-code'))['redirect_uri']);
+    }
+}
+
+function test_oauth_refresh_recusa_senha_trocada_e_inativo(): void
+{
+    $uid = criarUsuario('oauth-ref-senha@test.com', 'servidor');
+    $t = oauthTokenPorFluxo($uid);
+    db()->prepare('UPDATE usuario SET senha_alterada_em = DATE_ADD(NOW(), INTERVAL 1 MINUTE) WHERE id = ?')->execute([$uid]);
+    try {
+        Services\OAuth::trocar(['grant_type' => 'refresh_token', 'refresh_token' => $t['refresh_token'], 'client_id' => 'claude-ai']);
+        confere(false, 'senha trocada');
+    } catch (InvalidArgumentException $e) {
+        igual('invalid_grant', $e->getMessage());
+    }
+
+    $uid2 = criarUsuario('oauth-ref-inativo@test.com', 'servidor');
+    $t2 = oauthTokenPorFluxo($uid2);
+    db()->prepare('UPDATE usuario SET ativo = 0 WHERE id = ?')->execute([$uid2]);
+    try {
+        Services\OAuth::trocar(['grant_type' => 'refresh_token', 'refresh_token' => $t2['refresh_token'], 'client_id' => 'claude-ai']);
+        confere(false, 'inativo');
+    } catch (InvalidArgumentException $e) {
+        igual('invalid_grant', $e->getMessage());
+    }
+}
+
+function test_oauth_codigo_recusa_senha_trocada(): void
+{
+    $uid = criarUsuario('oauth-cod-senha@test.com', 'servidor');
+    [$v, $c] = oauthVerifier();
+    $codigo = Services\OAuth::emitirCodigo(Services\OAuth::validarPedido(oauthPedido($c)), ['id' => $uid, 'papel' => 'servidor']);
+    db()->prepare('UPDATE usuario SET senha_alterada_em = DATE_ADD(NOW(), INTERVAL 1 MINUTE) WHERE id = ?')->execute([$uid]);
+    try {
+        Services\OAuth::trocar([
+            'grant_type' => 'authorization_code', 'code' => $codigo, 'client_id' => 'claude-ai',
+            'redirect_uri' => 'https://claude.ai/api/mcp/auth_callback', 'code_verifier' => $v,
+        ]);
+        confere(false, 'senha trocada');
+    } catch (InvalidArgumentException $e) {
+        igual('invalid_grant', $e->getMessage());
+    }
+}
+
+function test_oauth_bearer_mesmo_segundo_sem_segredo_e_rebaixado(): void
+{
+    $uid = criarUsuario('oauth-bearer-x@test.com', 'servidor');
+    $cliente = (int) db()->query("SELECT id FROM oauth_cliente WHERE client_id = 'claude-ai'")->fetchColumn();
+    $t = Services\OAuth::emitirToken($cliente, $uid, 'ler escrever', null);
+
+    $ctx = Services\OAuth::doBearer('bearer ' . $t['access_token']);
+    confere($ctx !== null, 'esquema sem diferenciar caixa');
+    confere(!array_key_exists('senha_hash', $ctx['usuario']), 'sem senha_hash');
+
+    db()->prepare("UPDATE usuario SET papel = 'consulta' WHERE id = ?")->execute([$uid]);
+    igual(['ler'], Services\OAuth::doBearer('Bearer ' . $t['access_token'])['escopo'], 'rebaixado perde escrever');
+
+    db()->prepare('UPDATE usuario u INNER JOIN oauth_token t ON t.usuario_id = u.id SET u.senha_alterada_em = t.criado_em WHERE t.access_hash = ?')
+        ->execute([hash('sha256', $t['access_token'])]);
+    igual(null, Services\OAuth::doBearer('Bearer ' . $t['access_token']), 'reset no mesmo segundo');
+}

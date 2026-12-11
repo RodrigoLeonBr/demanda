@@ -12,7 +12,12 @@ final class OAuth
 
     public static function base(): string
     {
-        return rtrim((string) env('APP_URL', ''), '/');
+        $base = rtrim((string) env('APP_URL', ''), '/');
+        if ($base === '') {
+            throw new \RuntimeException('APP_URL não configurada.');
+        }
+
+        return $base;
     }
 
     /** RFC 9728. */
@@ -142,7 +147,7 @@ final class OAuth
     /** @return array{usuario:array, token_id:int, escopo:list<string>}|null */
     public static function doBearer(string $authorization): ?array
     {
-        if (!preg_match('/^Bearer\s+([A-Za-z0-9_-]{20,})$/', trim($authorization), $m)) {
+        if (!preg_match('/^Bearer\s+([A-Za-z0-9_-]{20,})$/i', trim($authorization), $m)) {
             return null;
         }
         $st = db()->prepare(
@@ -155,14 +160,17 @@ final class OAuth
         if ($linha === false) {
             return null;
         }
-        $alterada = $linha['senha_alterada_em'];
-        if ($alterada !== null && (string) $alterada > (string) $linha['token_criado_em']) {
+        if (self::senhaTrocadaDepois($linha['senha_alterada_em'], (string) $linha['token_criado_em'])) {
             return null;
         }
         db()->prepare('UPDATE oauth_token SET ultimo_uso_em = NOW() WHERE id = ?')->execute([(int) $linha['token_id']]);
         $tokenId = (int) $linha['token_id'];
-        $escopo = explode(' ', (string) $linha['escopo']);
-        unset($linha['token_id'], $linha['escopo'], $linha['token_criado_em']);
+        // Papel atual limita o escopo guardado: quem virou consulta perde 'escrever'.
+        $escopo = array_values(array_intersect(
+            explode(' ', (string) $linha['escopo']),
+            explode(' ', self::escopoPara($linha, ''))
+        ));
+        unset($linha['token_id'], $linha['escopo'], $linha['token_criado_em'], $linha['senha_hash']);
 
         return ['usuario' => $linha, 'token_id' => $tokenId, 'escopo' => $escopo];
     }
@@ -224,7 +232,8 @@ final class OAuth
         $calculado = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
         if ($vivo->fetchColumn() === false
             || (string) ($corpo['redirect_uri'] ?? '') !== (string) $codigo['redirect_uri']
-            || !hash_equals((string) $codigo['code_challenge'], $calculado)) {
+            || !hash_equals((string) $codigo['code_challenge'], $calculado)
+            || !self::usuarioAindaVale((int) $codigo['usuario_id'], (string) $codigo['criado_em'])) {
             throw new \InvalidArgumentException('invalid_grant');
         }
 
@@ -246,6 +255,13 @@ final class OAuth
             }
             throw new \InvalidArgumentException('invalid_grant');
         }
+        if (!self::usuarioAindaVale((int) $token['usuario_id'], (string) $token['criado_em'])) {
+            db()->prepare('UPDATE oauth_token SET revogado_em = NOW() WHERE id = ? AND revogado_em IS NULL')->execute([(int) $token['id']]);
+            if ($token['codigo_id'] !== null) {
+                self::revogarFamilia((int) $token['codigo_id']);
+            }
+            throw new \InvalidArgumentException('invalid_grant');
+        }
         $troca = db()->prepare(
             'UPDATE oauth_token SET trocado_em = NOW(), revogado_em = NOW()
              WHERE id = ? AND trocado_em IS NULL AND revogado_em IS NULL AND refresh_expira_em > NOW()'
@@ -255,6 +271,21 @@ final class OAuth
             throw new \InvalidArgumentException('invalid_grant');
         }
         return self::emitirToken((int) $cliente['id'], (int) $token['usuario_id'], (string) $token['escopo'], $token['codigo_id'] !== null ? (int) $token['codigo_id'] : null);
+    }
+
+    /** Ativo e sem troca de senha a partir de $criadoEm (mesmo segundo conta como depois). */
+    private static function usuarioAindaVale(int $usuarioId, string $criadoEm): bool
+    {
+        $st = db()->prepare('SELECT senha_alterada_em FROM usuario WHERE id = ? AND ativo = 1');
+        $st->execute([$usuarioId]);
+        $u = $st->fetch();
+
+        return $u !== false && !self::senhaTrocadaDepois($u['senha_alterada_em'], $criadoEm);
+    }
+
+    private static function senhaTrocadaDepois(?string $alterada, string $criadoEm): bool
+    {
+        return $alterada !== null && $alterada >= $criadoEm;
     }
 
     private static function revogarFamilia(int $codigoId): void
@@ -274,14 +305,17 @@ final class OAuth
     /** Igualdade exata; para http://localhost e http://127.0.0.1 cadastrados, qualquer porta e caminho (RFC 8252). */
     private static function redirectPermitido(string $uri, string $lista): bool
     {
+        // Regex estrita em vez de parse_url: sem userinfo, barra invertida ou fragmento (evita http://evil.com\@localhost).
+        $loopback = preg_match('~^http://(localhost|127\.0\.0\.1)(:\d{1,5})?(/[^\s\\\\#@?]*)?(\?[^\s\\\\#@]*)?$~', $uri, $m) === 1;
         foreach (preg_split('/\s+/', trim($lista)) as $permitida) {
+            if ($permitida === '') {
+                continue;
+            }
             if ($uri === $permitida) {
                 return true;
             }
-            $p = parse_url($uri);
-            $loopback = in_array($permitida, ['http://localhost', 'http://127.0.0.1'], true);
-            // ponytail: loopback aceita qualquer caminho; só o próprio computador recebe esse redirecionamento.
-            if ($loopback && ($p['scheme'] ?? '') === 'http' && ('http://' . ($p['host'] ?? '')) === $permitida) {
+            // ponytail: loopback aceita qualquer porta e caminho; só o próprio computador recebe esse redirecionamento.
+            if ($loopback && in_array($permitida, ['http://localhost', 'http://127.0.0.1'], true) && 'http://' . $m[1] === $permitida) {
                 return true;
             }
         }
