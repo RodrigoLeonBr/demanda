@@ -71,5 +71,11 @@ return [
     'GET /pessoas/{id}' => [Controllers\Pessoas::class, 'ver', ['papel' => ['diretor']]],
     'POST /pessoas/{id}' => [Controllers\Pessoas::class, 'salvar', ['papel' => ['diretor']]],
     'POST /api/painel/ordem' => [Controllers\Inicio::class, 'ordenarPainel', ['papel' => ['diretor', 'servidor']]],
+    'GET /.well-known/oauth-protected-resource' => [Controllers\OAuth::class, 'recurso', ['publico' => true]],
+    'GET /.well-known/openid-configuration' => [Controllers\OAuth::class, 'servidor', ['publico' => true]],
+    'GET /.well-known/oauth-authorization-server' => [Controllers\OAuth::class, 'servidor', ['publico' => true]],
+    'GET /oauth/autorizar' => [Controllers\OAuth::class, 'autorizarForm', ['publico' => true]],
+    'POST /oauth/autorizar' => [Controllers\OAuth::class, 'autorizar', ['publico' => true]],
+    'POST /oauth/token' => [Controllers\OAuth::class, 'token', ['publico' => true, 'api' => true]],
     'POST /api/v1/documentos/importar' => [Controllers\Importacao::class, 'importar', ['publico' => true, 'api' => true]],
 ];

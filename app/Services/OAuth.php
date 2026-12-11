@@ -306,7 +306,7 @@ final class OAuth
     private static function redirectPermitido(string $uri, string $lista): bool
     {
         // Regex estrita em vez de parse_url: sem userinfo, barra invertida ou fragmento (evita http://evil.com\@localhost).
-        $loopback = preg_match('~^http://(localhost|127\.0\.0\.1)(:\d{1,5})?(/[^\s\\\\#@?]*)?(\?[^\s\\\\#@]*)?$~', $uri, $m) === 1;
+        $loopback = preg_match('~^http://(localhost|127\.0\.0\.1)(:\d{1,5})?(/[^\s\\\\#@?]*)?(\?[^\s\\\\#@]*)?$~D', $uri, $m) === 1;
         foreach (preg_split('/\s+/', trim($lista)) as $permitida) {
             if ($permitida === '') {
                 continue;

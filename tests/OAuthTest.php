@@ -282,3 +282,128 @@ function test_oauth_bearer_mesmo_segundo_sem_segredo_e_rebaixado(): void
         ->execute([hash('sha256', $t['access_token'])]);
     igual(null, Services\OAuth::doBearer('Bearer ' . $t['access_token']), 'reset no mesmo segundo');
 }
+
+function test_oauth_loopback_recusa_quebra_de_linha_no_fim(): void
+{
+    [, $c] = oauthVerifier();
+    try {
+        Services\OAuth::validarPedido(oauthPedido($c, "http://localhost/cb\n", 'claude-code'));
+        confere(false, 'devia recusar quebra de linha');
+    } catch (InvalidArgumentException $e) {
+        contem('redirect_uri', $e->getMessage());
+    }
+}
+
+function oauthRoteador(): Http\Roteador
+{
+    return new Http\Roteador(require RAIZ . '/app/rotas.php');
+}
+
+function test_oauth_metadados_publicos(): void
+{
+    foreach (['/.well-known/oauth-protected-resource', '/.well-known/openid-configuration', '/.well-known/oauth-authorization-server'] as $caminho) {
+        $r = oauthRoteador()->despachar(new Http\Requisicao('GET', $caminho));
+        igual(200, $r->status, $caminho);
+        confere(is_array(json_decode($r->corpo, true)), $caminho);
+    }
+}
+
+function test_oauth_autorizar_sem_sessao_vai_ao_login_e_volta(): void
+{
+    [, $c] = oauthVerifier();
+    $sessao = sessaoVazia();
+    $r = oauthRoteador()->despachar(new Http\Requisicao('GET', '/oauth/autorizar', oauthPedido($c), [], [], $sessao));
+    igual(302, $r->status);
+    contem('/login', $r->cabecalhos['Location']);
+    contem('/oauth/autorizar?', (string) $sessao->get('oauth_voltar'));
+}
+
+function test_oauth_autorizar_mostra_consentimento(): void
+{
+    $uid = criarUsuario('oauth-tela@test.com', 'servidor');
+    [, $c] = oauthVerifier();
+    $r = oauthRoteador()->despachar(new Http\Requisicao('GET', '/oauth/autorizar', oauthPedido($c), [], [], sessaoDe($uid)));
+    igual(200, $r->status);
+    contem('Autorizar', $r->corpo);
+    contem('Claude', $r->corpo);
+}
+
+function test_oauth_autorizar_redirect_ruim_nao_redireciona(): void
+{
+    $uid = criarUsuario('oauth-ruim@test.com', 'servidor');
+    [, $c] = oauthVerifier();
+    $r = oauthRoteador()->despachar(new Http\Requisicao('GET', '/oauth/autorizar', oauthPedido($c, 'https://evil.example/cb'), [], [], sessaoDe($uid)));
+    igual(400, $r->status);
+    confere(!isset($r->cabecalhos['Location']) && !isset($r->cabecalhos['Refresh']));
+}
+
+function test_oauth_post_autorizar_devolve_codigo(): void
+{
+    $uid = criarUsuario('oauth-post@test.com', 'servidor');
+    [, $c] = oauthVerifier();
+    $corpo = oauthPedido($c) + ['_csrf' => 'teste', 'decisao' => 'autorizar'];
+    $r = oauthRoteador()->despachar(new Http\Requisicao('POST', '/oauth/autorizar', [], $corpo, [], sessaoDe($uid)));
+    igual(200, $r->status);
+    contem('https://claude.ai/api/mcp/auth_callback?code=', $r->cabecalhos['Refresh']);
+    contem('state=st-1', $r->cabecalhos['Refresh']);
+}
+
+function test_oauth_post_autorizar_exige_csrf(): void
+{
+    $uid = criarUsuario('oauth-csrf@test.com', 'servidor');
+    [, $c] = oauthVerifier();
+    $corpo = oauthPedido($c) + ['_csrf' => 'errado', 'decisao' => 'autorizar'];
+    $r = oauthRoteador()->despachar(new Http\Requisicao('POST', '/oauth/autorizar', [], $corpo, [], sessaoDe($uid)));
+    igual(403, $r->status);
+}
+
+function test_oauth_post_negar_devolve_access_denied(): void
+{
+    $uid = criarUsuario('oauth-negar@test.com', 'servidor');
+    [, $c] = oauthVerifier();
+    $corpo = oauthPedido($c) + ['_csrf' => 'teste', 'decisao' => 'negar'];
+    $r = oauthRoteador()->despachar(new Http\Requisicao('POST', '/oauth/autorizar', [], $corpo, [], sessaoDe($uid)));
+    contem('error=access_denied', $r->cabecalhos['Refresh']);
+}
+
+function test_oauth_token_http(): void
+{
+    $uid = criarUsuario('oauth-http@test.com', 'servidor');
+    [$v, $c] = oauthVerifier();
+    $codigo = Services\OAuth::emitirCodigo(Services\OAuth::validarPedido(oauthPedido($c)), ['id' => $uid, 'papel' => 'servidor']);
+    $corpo = ['grant_type' => 'authorization_code', 'code' => $codigo, 'client_id' => 'claude-ai',
+        'redirect_uri' => 'https://claude.ai/api/mcp/auth_callback', 'code_verifier' => $v];
+    $r = oauthRoteador()->despachar(new Http\Requisicao('POST', '/oauth/token', [], $corpo));
+    igual(200, $r->status);
+    igual('no-store', $r->cabecalhos['Cache-Control']);
+    $r2 = oauthRoteador()->despachar(new Http\Requisicao('POST', '/oauth/token', [], $corpo));
+    igual(400, $r2->status);
+    contem('invalid_grant', $r2->corpo);
+}
+
+function test_login_volta_para_autorizacao_pendente(): void
+{
+    criarUsuario('oauth-login@saudeamericana.com.br', 'servidor', 'senha1234abcd');
+    $sessao = sessaoVazia();
+    $sessao->put('_csrf', 'teste');
+    $sessao->put('oauth_voltar', '/oauth/autorizar?client_id=claude-ai');
+    $r = oauthRoteador()->despachar(new Http\Requisicao('POST', '/login', [], [
+        '_csrf' => 'teste', 'email' => 'oauth-login@saudeamericana.com.br', 'senha' => 'senha1234abcd',
+    ], ['REMOTE_ADDR' => '127.0.0.1'], $sessao));
+    igual(302, $r->status);
+    contem('/oauth/autorizar?client_id=claude-ai', $r->cabecalhos['Location']);
+    igual(null, $sessao->get('oauth_voltar'));
+}
+
+function test_login_ignora_voltar_fora_da_autorizacao(): void
+{
+    criarUsuario('oauth-login2@saudeamericana.com.br', 'servidor', 'senha1234abcd');
+    $sessao = sessaoVazia();
+    $sessao->put('_csrf', 'teste');
+    $sessao->put('oauth_voltar', '//evil.example/');
+    $r = oauthRoteador()->despachar(new Http\Requisicao('POST', '/login', [], [
+        '_csrf' => 'teste', 'email' => 'oauth-login2@saudeamericana.com.br', 'senha' => 'senha1234abcd',
+    ], ['REMOTE_ADDR' => '127.0.0.1'], $sessao));
+    igual(302, $r->status);
+    confere(!str_contains($r->cabecalhos['Location'], 'evil'));
+}

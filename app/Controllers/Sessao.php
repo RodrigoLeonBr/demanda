@@ -36,6 +36,12 @@ final class Sessao
                 $https = !empty($req->servidor['HTTPS']) && $req->servidor['HTTPS'] !== 'off';
                 \Http\Sessao::manterConectado($https);
             }
+            $voltar = $sessao->get('oauth_voltar');
+            $sessao->put('oauth_voltar', null);
+            // Só volta para a autorização OAuth pendente; qualquer outro valor é ignorado (sem open redirect).
+            if (is_string($voltar) && str_starts_with($voltar, '/oauth/autorizar?')) {
+                return Resposta::redirecionar($voltar);
+            }
 
             return Resposta::redirecionar('/');
         }
