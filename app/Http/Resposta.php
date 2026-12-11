@@ -34,10 +34,11 @@ final class Resposta
 
     public function enviar(): void
     {
-        http_response_code($this->status);
         foreach ($this->cabecalhos as $nome => $valor) {
             header("{$nome}: {$valor}");
         }
+        // Depois dos cabeçalhos: header('WWW-Authenticate: …') força 401 no PHP, e o 403 de escopo insuficiente se perderia.
+        http_response_code($this->status);
         echo $this->corpo;
     }
 }
