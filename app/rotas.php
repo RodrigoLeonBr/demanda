@@ -77,5 +77,6 @@ return [
     'GET /oauth/autorizar' => [Controllers\OAuth::class, 'autorizarForm', ['publico' => true]],
     'POST /oauth/autorizar' => [Controllers\OAuth::class, 'autorizar', ['publico' => true]],
     'POST /oauth/token' => [Controllers\OAuth::class, 'token', ['publico' => true, 'api' => true]],
+    'POST /mcp' => [Controllers\Mcp::class, 'atender', ['publico' => true, 'api' => true]],
     'POST /api/v1/documentos/importar' => [Controllers\Importacao::class, 'importar', ['publico' => true, 'api' => true]],
 ];
