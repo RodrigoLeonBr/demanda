@@ -358,7 +358,6 @@ final class Reunioes
         return $lista;
     }
 
-    /** @return list<array{id:int,titulo:string,data_hora:string,status:string}> */
     /** Reunião completa se visível para o usuário. */
     public static function porId(int $reuniaoId, array $usuario): ?array
     {
@@ -369,6 +368,7 @@ final class Reunioes
         return ($linha === false || !self::visivel($linha, $usuario)) ? null : $linha;
     }
 
+    /** @return list<array{id:int,titulo:string,data_hora:string,status:string}> */
     public static function listar(array $usuario): array
     {
         $st = db()->query(

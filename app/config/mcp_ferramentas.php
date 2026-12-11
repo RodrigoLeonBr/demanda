@@ -19,6 +19,17 @@ $leitura = ['readOnlyHint' => true];
 $sensivel = ['destructiveHint' => true];
 $escrita = ['readOnlyHint' => false, 'destructiveHint' => false];
 
+// Datas das delegações em dd/mm/aaaa.
+$delegacoesBr = static fn (array $lista): array => array_map(static function (array $d) use ($dataBr): array {
+    foreach (['prazo_retorno', 'proxima_cobranca_em'] as $k) {
+        if (array_key_exists($k, $d)) {
+            $d[$k] = $dataBr($d[$k]);
+        }
+    }
+
+    return $d;
+}, $lista);
+
 $resumo = static function (array $d) use ($dataBr): array {
     $sem = Semaforo::nivel((string) $d['prazo_status'], $d['prazo_data'] !== null ? (string) $d['prazo_data'] : null, Semaforo::hoje(), Semaforo::limites());
 
@@ -60,7 +71,7 @@ return [
         'descricao' => 'Detalhe de uma demanda, com subtarefas e delegações.',
         'escopo' => 'ler', 'anotacoes' => $leitura,
         'schema' => $objeto(['id' => ['type' => 'integer']], ['id']),
-        'executar' => static function (array $a, array $u, string $ip) use ($resumo, $dataBr): array {
+        'executar' => static function (array $a, array $u, string $ip) use ($resumo, $dataBr, $delegacoesBr): array {
             $d = Services\Demandas::porId((int) $a['id'], $u, $ip);
             if ($d === null) {
                 throw new InvalidArgumentException('Demanda não encontrada.');
@@ -75,7 +86,7 @@ return [
                     'id' => (int) $s['id'], 'descricao' => (string) $s['descricao'], 'status' => (string) $s['status'],
                     'responsavel' => $s['responsavel_nome'], 'prazo_data' => $dataBr($s['prazo_data']),
                 ], Services\Subtarefas::daDemanda((int) $d['id'])),
-                'delegacoes' => Services\Delegacoes::listarDaDemanda((int) $d['id'], $u),
+                'delegacoes' => $delegacoesBr(Services\Delegacoes::listarDaDemanda((int) $d['id'], $u)),
             ];
         },
     ],
@@ -103,14 +114,14 @@ return [
         'escopo' => 'ler', 'anotacoes' => $leitura,
         'schema' => $objeto(['tipo' => ['type' => 'string', 'enum' => ['deleguei', 'recebi']]], ['tipo']),
         'executar' => static fn (array $a, array $u, string $ip): array => ($a['tipo'] ?? '') === 'recebi'
-            ? Services\Delegacoes::listarRecebi($u)
-            : Services\Delegacoes::listarDeleguei($u, Semaforo::hoje()),
+            ? $delegacoesBr(Services\Delegacoes::listarRecebi($u))
+            : array_map($delegacoesBr, Services\Delegacoes::listarDeleguei($u, Semaforo::hoje())),
     ],
     'listar_reunioes' => [
         'descricao' => 'Reuniões visíveis, mais recentes primeiro.',
         'escopo' => 'ler', 'anotacoes' => $leitura, 'schema' => $objeto([]),
         'executar' => static fn (array $a, array $u, string $ip): array => array_map(
-            static fn (array $r): array => $r + ['data_hora_br' => $dataBr($r['data_hora'])],
+            static fn (array $r): array => ['data_hora' => $dataBr($r['data_hora'])] + $r,
             Services\Reunioes::listar($u)
         ),
     ],

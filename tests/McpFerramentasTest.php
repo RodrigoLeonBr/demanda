@@ -62,3 +62,54 @@ function test_mcp_leituras_auxiliares(): void
     $blocos = array_column(mcpTool($c['token'], 'listar_blocos')['structuredContent']['itens'], 'id');
     igual([$c['meu']], array_map('intval', $blocos));
 }
+
+function test_mcp_privada_de_outro_servidor_invisivel(): void
+{
+    $c = mcpCenario();
+    $outro = criarUsuario('mcp-outro-' . bin2hex(random_bytes(3)) . '@test.com', 'servidor');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id) VALUES (?,?)')->execute([$outro, $c['meu']]);
+    $priv = criarDemanda($c['meu']);
+    db()->prepare('UPDATE demanda SET privada = 1, criado_por = ?, responsavel_id = ? WHERE id = ?')->execute([$outro, $outro, $priv]);
+
+    $r = mcpTool($c['token'], 'ver_demanda', ['id' => $priv]);
+    igual(true, $r['isError']);
+    contem('Demanda não encontrada', $r['content'][0]['text']);
+    $ids = array_column(mcpTool($c['token'], 'listar_demandas')['structuredContent']['itens'], 'id');
+    confere(!in_array($priv, $ids, true), 'privada alheia fora da lista');
+}
+
+function test_mcp_restrita_fora_da_lista_e_do_painel(): void
+{
+    $c = mcpCenario();
+    db()->prepare('UPDATE demanda SET restrita_diretor = 1 WHERE id = ?')->execute([$c['dMeu']]);
+    $ids = array_column(mcpTool($c['token'], 'listar_demandas')['structuredContent']['itens'], 'id');
+    confere(!in_array($c['dMeu'], $ids, true), 'restrita fora da lista');
+
+    $painel = mcpTool($c['token'], 'painel_do_dia')['structuredContent'];
+    $noPainel = [];
+    array_walk_recursive($painel, static function ($v, $k) use (&$noPainel): void {
+        if ($k === 'id') {
+            $noPainel[] = (int) $v;
+        }
+    });
+    confere(!in_array($c['dMeu'], $noPainel, true), 'restrita fora do painel');
+
+    // Controle: sem a restrição, a mesma demanda aparece no painel.
+    db()->prepare('UPDATE demanda SET restrita_diretor = 0 WHERE id = ?')->execute([$c['dMeu']]);
+    $painel = mcpTool($c['token'], 'painel_do_dia')['structuredContent'];
+    $noPainel = [];
+    array_walk_recursive($painel, static function ($v, $k) use (&$noPainel): void {
+        if ($k === 'id') {
+            $noPainel[] = (int) $v;
+        }
+    });
+    confere(in_array($c['dMeu'], $noPainel, true), 'sem restrição aparece no painel');
+}
+
+function test_mcp_datas_em_formato_br(): void
+{
+    $c = mcpCenario();
+    db()->prepare("INSERT INTO reuniao (titulo, data_hora, bloco_id) VALUES ('R MCP', '2026-12-20 14:30:00', ?)")->execute([$c['meu']]);
+    $datas = array_column(mcpTool($c['token'], 'listar_reunioes')['structuredContent']['itens'], 'data_hora');
+    confere(in_array('20/12/2026 14:30', $datas, true), 'data_hora em dd/mm/aaaa');
+}
