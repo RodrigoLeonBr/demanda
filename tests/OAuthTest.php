@@ -27,3 +27,184 @@ function test_auditoria_grava_origem(): void
     igual('mcp', $linhas[0]['origem']);
     igual(null, $linhas[1]['origem']);
 }
+
+function oauthVerifier(): array
+{
+    $verifier = rtrim(strtr(base64_encode(random_bytes(48)), '+/', '-_'), '=');
+    $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+    return [$verifier, $challenge];
+}
+
+function oauthPedido(string $challenge, string $redirect = 'https://claude.ai/api/mcp/auth_callback', string $cliente = 'claude-ai'): array
+{
+    return [
+        'response_type' => 'code',
+        'client_id' => $cliente,
+        'redirect_uri' => $redirect,
+        'code_challenge' => $challenge,
+        'code_challenge_method' => 'S256',
+        'state' => 'st-1',
+        'scope' => '',
+    ];
+}
+
+function oauthTokenPorFluxo(int $uid, string $papel = 'servidor'): array
+{
+    [$v, $c] = oauthVerifier();
+    $codigo = Services\OAuth::emitirCodigo(Services\OAuth::validarPedido(oauthPedido($c)), ['id' => $uid, 'papel' => $papel]);
+
+    return Services\OAuth::trocar([
+        'grant_type' => 'authorization_code', 'code' => $codigo, 'client_id' => 'claude-ai',
+        'redirect_uri' => 'https://claude.ai/api/mcp/auth_callback', 'code_verifier' => $v,
+    ]);
+}
+
+function test_oauth_pedido_recusa_redirect_fora_da_lista(): void
+{
+    [, $c] = oauthVerifier();
+    try {
+        Services\OAuth::validarPedido(oauthPedido($c, 'https://evil.example/cb'));
+        confere(false, 'devia recusar');
+    } catch (InvalidArgumentException $e) {
+        contem('redirect_uri', $e->getMessage());
+    }
+}
+
+function test_oauth_pedido_aceita_loopback_com_porta(): void
+{
+    [, $c] = oauthVerifier();
+    $p = Services\OAuth::validarPedido(oauthPedido($c, 'http://localhost:53219/callback', 'claude-code'));
+    igual('http://localhost:53219/callback', $p['redirect_uri']);
+}
+
+function test_oauth_pedido_recusa_plain(): void
+{
+    [, $c] = oauthVerifier();
+    $q = oauthPedido($c);
+    $q['code_challenge_method'] = 'plain';
+    try {
+        Services\OAuth::validarPedido($q);
+        confere(false, 'devia recusar');
+    } catch (InvalidArgumentException $e) {
+        contem('S256', $e->getMessage());
+    }
+}
+
+function test_oauth_consulta_so_le(): void
+{
+    igual('ler', Services\OAuth::escopoPara(['papel' => 'consulta'], 'ler escrever'));
+    igual('ler escrever', Services\OAuth::escopoPara(['papel' => 'servidor'], ''));
+    igual('ler', Services\OAuth::escopoPara(['papel' => 'diretor'], 'ler'));
+}
+
+function test_oauth_fluxo_completo_e_codigo_unico(): void
+{
+    $uid = criarUsuario('oauth-fluxo@test.com', 'servidor');
+    [$v, $c] = oauthVerifier();
+    $pedido = Services\OAuth::validarPedido(oauthPedido($c));
+    $codigo = Services\OAuth::emitirCodigo($pedido, ['id' => $uid, 'papel' => 'servidor']);
+    $corpo = [
+        'grant_type' => 'authorization_code',
+        'code' => $codigo,
+        'redirect_uri' => 'https://claude.ai/api/mcp/auth_callback',
+        'client_id' => 'claude-ai',
+        'code_verifier' => $v,
+    ];
+    $t = Services\OAuth::trocar($corpo);
+    igual('Bearer', $t['token_type']);
+    igual(3600, $t['expires_in']);
+    $ctx = Services\OAuth::doBearer('Bearer ' . $t['access_token']);
+    igual($uid, (int) $ctx['usuario']['id']);
+    igual(['ler', 'escrever'], $ctx['escopo']);
+
+    try {
+        Services\OAuth::trocar($corpo);
+        confere(false, 'código reusado');
+    } catch (InvalidArgumentException $e) {
+        igual('invalid_grant', $e->getMessage());
+    }
+    igual(null, Services\OAuth::doBearer('Bearer ' . $t['access_token']), 'reuso revoga a família');
+}
+
+function test_oauth_pkce_errado(): void
+{
+    $uid = criarUsuario('oauth-pkce@test.com', 'servidor');
+    [, $c] = oauthVerifier();
+    [$outro] = oauthVerifier();
+    $codigo = Services\OAuth::emitirCodigo(Services\OAuth::validarPedido(oauthPedido($c)), ['id' => $uid, 'papel' => 'servidor']);
+    try {
+        Services\OAuth::trocar([
+            'grant_type' => 'authorization_code', 'code' => $codigo, 'client_id' => 'claude-ai',
+            'redirect_uri' => 'https://claude.ai/api/mcp/auth_callback', 'code_verifier' => $outro,
+        ]);
+        confere(false, 'PKCE errado');
+    } catch (InvalidArgumentException $e) {
+        igual('invalid_grant', $e->getMessage());
+    }
+}
+
+function test_oauth_codigo_expirado(): void
+{
+    $uid = criarUsuario('oauth-exp@test.com', 'servidor');
+    [$v, $c] = oauthVerifier();
+    $codigo = Services\OAuth::emitirCodigo(Services\OAuth::validarPedido(oauthPedido($c)), ['id' => $uid, 'papel' => 'servidor']);
+    db()->prepare('UPDATE oauth_codigo SET expira_em = DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE codigo_hash = ?')
+        ->execute([hash('sha256', $codigo)]);
+    try {
+        Services\OAuth::trocar([
+            'grant_type' => 'authorization_code', 'code' => $codigo, 'client_id' => 'claude-ai',
+            'redirect_uri' => 'https://claude.ai/api/mcp/auth_callback', 'code_verifier' => $v,
+        ]);
+        confere(false, 'expirado');
+    } catch (InvalidArgumentException $e) {
+        igual('invalid_grant', $e->getMessage());
+    }
+}
+
+function test_oauth_refresh_rotaciona_e_reuso_revoga(): void
+{
+    $uid = criarUsuario('oauth-refresh@test.com', 'servidor');
+    $t1 = oauthTokenPorFluxo($uid);
+    $t2 = Services\OAuth::trocar(['grant_type' => 'refresh_token', 'refresh_token' => $t1['refresh_token'], 'client_id' => 'claude-ai']);
+    confere($t2['refresh_token'] !== $t1['refresh_token'], 'refresh novo');
+    igual(null, Services\OAuth::doBearer('Bearer ' . $t1['access_token']), 'access antigo morre');
+    confere(Services\OAuth::doBearer('Bearer ' . $t2['access_token']) !== null, 'access novo vale');
+
+    try {
+        Services\OAuth::trocar(['grant_type' => 'refresh_token', 'refresh_token' => $t1['refresh_token'], 'client_id' => 'claude-ai']);
+        confere(false, 'refresh reusado');
+    } catch (InvalidArgumentException $e) {
+        igual('invalid_grant', $e->getMessage());
+    }
+    igual(null, Services\OAuth::doBearer('Bearer ' . $t2['access_token']), 'reuso revoga a família');
+}
+
+function test_oauth_bearer_recusa_inativo_e_senha_trocada(): void
+{
+    $uid = criarUsuario('oauth-inativo@test.com', 'servidor');
+    $cliente = (int) db()->query("SELECT id FROM oauth_cliente WHERE client_id = 'claude-ai'")->fetchColumn();
+    $t = Services\OAuth::emitirToken($cliente, $uid, 'ler', null);
+    db()->prepare('UPDATE usuario SET senha_alterada_em = DATE_ADD(NOW(), INTERVAL 1 MINUTE) WHERE id = ?')->execute([$uid]);
+    igual(null, Services\OAuth::doBearer('Bearer ' . $t['access_token']), 'senha trocada');
+    db()->prepare('UPDATE usuario SET senha_alterada_em = NULL, ativo = 0 WHERE id = ?')->execute([$uid]);
+    igual(null, Services\OAuth::doBearer('Bearer ' . $t['access_token']), 'inativo');
+}
+
+function test_oauth_revogar_e_conexoes(): void
+{
+    $dono = criarUsuario('oauth-dono@test.com', 'servidor');
+    $outro = criarUsuario('oauth-outro@test.com', 'servidor');
+    $cliente = (int) db()->query("SELECT id FROM oauth_cliente WHERE client_id = 'claude-ai'")->fetchColumn();
+    $t = Services\OAuth::emitirToken($cliente, $dono, 'ler', null);
+    $lista = Services\OAuth::conexoes(['id' => $dono, 'papel' => 'servidor']);
+    igual(1, count($lista));
+    igual([], Services\OAuth::conexoes(['id' => $outro, 'papel' => 'servidor']));
+    try {
+        Services\OAuth::revogar((int) $lista[0]['id'], ['id' => $outro, 'papel' => 'servidor']);
+        confere(false, 'outro não revoga');
+    } catch (InvalidArgumentException $e) {
+        contem('não encontrada', $e->getMessage());
+    }
+    Services\OAuth::revogar((int) $lista[0]['id'], ['id' => $dono, 'papel' => 'servidor']);
+    igual(null, Services\OAuth::doBearer('Bearer ' . $t['access_token']));
+}
