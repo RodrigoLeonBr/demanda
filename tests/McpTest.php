@@ -186,3 +186,12 @@ function test_mcp_tools_list_e_escopo_403(): void
     igual(403, $r['status']);
     contem('insufficient_scope', $r['cabecalhos']['WWW-Authenticate']);
 }
+
+function test_mcp_get_e_delete_405(): void
+{
+    foreach (['GET', 'DELETE'] as $metodo) {
+        $r = (new Http\Roteador(require RAIZ . '/app/rotas.php'))->despachar(new Http\Requisicao($metodo, '/mcp'));
+        igual(405, $r->status, $metodo);
+        igual('POST', $r->cabecalhos['Allow'] ?? null, $metodo);
+    }
+}

@@ -110,6 +110,21 @@ final class Mcp
         if ($sobrando !== []) {
             return self::resposta(200, self::ok($id, self::resultado(['erro' => 'Argumentos desconhecidos: ' . implode(', ', $sobrando) . '.'], true)));
         }
+        // Tipo, enum e faixa conforme o schema. Inteiro em texto só com dígitos é aceito e convertido.
+        foreach ($args as $k => $v) {
+            $p = $props[$k];
+            if (($p['type'] ?? '') === 'integer' && is_string($v) && preg_match('/^-?\d+$/', $v)) {
+                $v = $args[$k] = (int) $v;
+            }
+            $valido = match ($p['type'] ?? null) {
+                'string' => is_string($v),
+                'integer' => is_int($v) && $v >= ($p['minimum'] ?? PHP_INT_MIN) && $v <= ($p['maximum'] ?? PHP_INT_MAX),
+                default => true,
+            } && (!isset($p['enum']) || in_array($v, $p['enum'], true));
+            if (!$valido) {
+                return self::resposta(200, self::ok($id, self::resultado(['erro' => "Argumento {$k} inválido."], true)));
+            }
+        }
 
         Auditoria::$origem = $def['escopo'] === 'escrever' ? 'mcp' : null;
         try {

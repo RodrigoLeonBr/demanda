@@ -248,3 +248,38 @@ function test_mcp_escritas_fora_do_alcance_is_error(): void
     $del = (int) db()->lastInsertId();
     igual(true, mcpTool($c['token'], 'cobrar_delegacao', ['id' => $del, 'nova_data' => '2027-01-20', 'canal' => 'email'])['isError'], 'cobrar sem ser quem delegou');
 }
+
+function test_mcp_tipos_dos_argumentos_is_error(): void
+{
+    $c = mcpCenario();
+    $antes = (int) db()->query('SELECT COUNT(*) FROM demanda')->fetchColumn();
+    $avisos = [];
+    set_error_handler(static function (int $n, string $m) use (&$avisos): bool {
+        $avisos[] = $m;
+
+        return true;
+    });
+    try {
+        $r = mcpTool($c['token'], 'criar_demanda', ['titulo' => ['x'], 'canal_origem' => 'email', 'prazo_status' => 'sem_prazo', 'bloco_id' => $c['meu']]);
+    } finally {
+        restore_error_handler();
+    }
+    igual(true, $r['isError']);
+    contem('Argumento titulo inválido', $r['content'][0]['text']);
+    igual([], $avisos);
+    igual($antes, (int) db()->query('SELECT COUNT(*) FROM demanda')->fetchColumn());
+
+    $r = mcpTool($c['token'], 'criar_demanda', ['titulo' => 'X', 'canal_origem' => 'pombo', 'prazo_status' => 'sem_prazo', 'bloco_id' => $c['meu']]);
+    contem('Argumento canal_origem inválido', $r['content'][0]['text']);
+
+    $r = mcpTool($c['token'], 'criar_subtarefa', ['demanda_id' => $c['dMeu'], 'descricao' => 'Ligar', 'esforco_min' => 45]);
+    contem('Argumento esforco_min inválido', $r['content'][0]['text']);
+
+    $r = mcpTool($c['token'], 'criar_demanda', ['titulo' => 'X', 'canal_origem' => 'email', 'prazo_status' => 'sem_prazo', 'bloco_id' => 'abc']);
+    contem('Argumento bloco_id inválido', $r['content'][0]['text']);
+    igual($antes, (int) db()->query('SELECT COUNT(*) FROM demanda')->fetchColumn());
+
+    // Inteiro em texto só com dígitos é aceito e convertido.
+    $r = mcpTool($c['token'], 'criar_subtarefa', ['demanda_id' => (string) $c['dMeu'], 'descricao' => 'Ligar', 'esforco_min' => '20']);
+    igual(false, $r['isError']);
+}

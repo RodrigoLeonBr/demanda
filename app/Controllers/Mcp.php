@@ -19,4 +19,10 @@ final class Mcp
 
         return $resposta;
     }
+
+    /** Streamable HTTP sem SSE: GET e DELETE não são suportados. */
+    public function naoPermitido(Requisicao $req): Resposta
+    {
+        return new Resposta(405, '', ['Allow' => 'POST']);
+    }
 }

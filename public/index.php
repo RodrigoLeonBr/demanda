@@ -22,7 +22,7 @@ if (BASE !== '' && str_starts_with($caminho, BASE)) {
     $caminho = substr($caminho, strlen(BASE));
 }
 $caminho = rtrim($caminho, '/') ?: '/';
-if (!in_array($caminho, ['/mcp', '/oauth/token'], true) && !str_starts_with($caminho, '/api/v1/')) {
+if (!in_array($caminho, ['/mcp', '/oauth/token'], true) && !str_starts_with($caminho, '/api/v1/') && !str_starts_with($caminho, '/.well-known/')) {
     session_start();
 }
 

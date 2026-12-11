@@ -1,5 +1,7 @@
 Options -Indexes
 RewriteEngine On
+# Repassa o cabeçalho Authorization ao PHP (CGI/FastCGI do HostGator o descarta); usado pelo Bearer do /mcp.
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
 # Bloqueia acesso direto a diretórios não-públicos
 RewriteRule ^(app|storage|database|cron|vendor|tests|\.env|\.git)(\/|$) - [F,L]

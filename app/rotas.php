@@ -80,5 +80,7 @@ return [
     'GET /conexoes' => [Controllers\OAuth::class, 'conexoes', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'POST /conexoes/{id}/revogar' => [Controllers\OAuth::class, 'revogar', ['papel' => ['diretor', 'servidor', 'consulta']]],
     'POST /mcp' => [Controllers\Mcp::class, 'atender', ['publico' => true, 'api' => true]],
+    'GET /mcp' => [Controllers\Mcp::class, 'naoPermitido', ['publico' => true, 'api' => true]],
+    'DELETE /mcp' => [Controllers\Mcp::class, 'naoPermitido', ['publico' => true, 'api' => true]],
     'POST /api/v1/documentos/importar' => [Controllers\Importacao::class, 'importar', ['publico' => true, 'api' => true]],
 ];

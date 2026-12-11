@@ -55,3 +55,22 @@ function test_retencao_expurga_mcp_log_antigo(): void
     Services\Retencao::expurgar('2026-11-29');
     igual(1, (int) db()->query("SELECT COUNT(*) FROM mcp_log WHERE metodo = 'ping'")->fetchColumn());
 }
+
+function test_retencao_expurga_oauth_antigo(): void
+{
+    $uid = criarUsuario('ret-oauth@test.com');
+    $cli = (int) db()->query("SELECT id FROM oauth_cliente WHERE client_id = 'claude-ai'")->fetchColumn();
+    $cod = db()->prepare("INSERT INTO oauth_codigo (codigo_hash, cliente_id, usuario_id, redirect_uri, escopo, code_challenge, expira_em) VALUES (?,?,?,'https://x','ler','c',?)");
+    $cod->execute([str_repeat('a', 64), $cli, $uid, '2025-10-01 08:00:00']);
+    $cod->execute([str_repeat('b', 64), $cli, $uid, '2026-11-01 08:00:00']);
+    $tok = db()->prepare("INSERT INTO oauth_token (cliente_id, usuario_id, escopo, access_hash, access_expira_em, refresh_hash, refresh_expira_em) VALUES (?,?,'ler',?,?,?,?)");
+    $tok->execute([$cli, $uid, str_repeat('c', 64), '2025-09-01 08:00:00', str_repeat('d', 64), '2025-10-01 08:00:00']);
+    $tok->execute([$cli, $uid, str_repeat('e', 64), '2026-11-01 08:00:00', str_repeat('f', 64), '2026-12-01 08:00:00']);
+    Services\Retencao::expurgar('2026-11-29');
+    $st = db()->prepare('SELECT codigo_hash FROM oauth_codigo WHERE usuario_id = ?');
+    $st->execute([$uid]);
+    igual([str_repeat('b', 64)], $st->fetchAll(PDO::FETCH_COLUMN));
+    $st = db()->prepare('SELECT refresh_hash FROM oauth_token WHERE usuario_id = ?');
+    $st->execute([$uid]);
+    igual([str_repeat('f', 64)], $st->fetchAll(PDO::FETCH_COLUMN));
+}
