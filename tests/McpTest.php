@@ -112,3 +112,65 @@ function test_mcp_grava_log(): void
     $st->execute([$uid]);
     igual(['metodo' => 'ping', 'versao_protocolo' => '2025-06-18'], $st->fetch());
 }
+
+function mcpBruto(string $bruto, array $extra = []): array
+{
+    $uid = criarUsuario('mcp-bruto-' . bin2hex(random_bytes(4)) . '@test.com', 'servidor');
+
+    return Services\Mcp::atender($bruto, ['HTTP_AUTHORIZATION' => 'Bearer ' . mcpToken($uid)] + $extra);
+}
+
+function test_mcp_params_nao_objeto_400(): void
+{
+    $r = mcpBruto('{"jsonrpc":"2.0","id":1,"method":"tools/call","params":"x"}');
+    igual(400, $r['status']);
+    igual(-32602, $r['corpo']['error']['code']);
+}
+
+function test_mcp_versao_longa_no_initialize_200(): void
+{
+    $r = mcpBruto('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}', [
+        'HTTP_MCP_PROTOCOL_VERSION' => str_repeat('9', 40),
+    ]);
+    igual(200, $r['status']);
+}
+
+function test_mcp_json_valido_mas_nao_requisicao_32600(): void
+{
+    foreach (['[{"jsonrpc":"2.0","id":1,"method":"ping"}]', '{"jsonrpc":"2.0","id":1}', '{"jsonrpc":"1.0","id":1,"method":"ping"}', 'null'] as $bruto) {
+        $r = mcpBruto($bruto);
+        igual(400, $r['status'], $bruto);
+        igual(-32600, $r['corpo']['error']['code'], $bruto);
+    }
+}
+
+function test_mcp_id_invalido_32600(): void
+{
+    foreach (['{"jsonrpc":"2.0","id":{"a":1},"method":"ping"}', '{"jsonrpc":"2.0","id":1.5,"method":"ping"}', '{"jsonrpc":"2.0","id":null,"method":"ping"}'] as $bruto) {
+        $r = mcpBruto($bruto);
+        igual(400, $r['status'], $bruto);
+        igual(-32600, $r['corpo']['error']['code'], $bruto);
+    }
+    igual(200, mcpBruto('{"jsonrpc":"2.0","id":"abc","method":"ping"}')['status']);
+}
+
+function test_mcp_requisicao_invalida_grava_log_e_429_nao(): void
+{
+    $uid = criarUsuario('mcp-log400@test.com', 'servidor');
+    $token = mcpToken($uid);
+    Services\Mcp::atender('{nao json', ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
+    mcpChamar($token, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'], '1999-01-01');
+    $st = db()->prepare('SELECT COUNT(*) FROM mcp_log WHERE usuario_id = ? AND ok = 0');
+    $st->execute([$uid]);
+    igual(2, (int) $st->fetchColumn());
+
+    $tokenId = (int) db()->query('SELECT MAX(id) FROM oauth_token')->fetchColumn();
+    $ins = db()->prepare("INSERT INTO mcp_log (token_id, usuario_id, metodo) VALUES (?, ?, 'ping')");
+    for ($i = 0; $i < 60; $i++) {
+        $ins->execute([$tokenId, $uid]);
+    }
+    igual(429, mcpChamar($token, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'])['status']);
+    $st = db()->prepare('SELECT COUNT(*) FROM mcp_log WHERE usuario_id = ?');
+    $st->execute([$uid]);
+    igual(62, (int) $st->fetchColumn());
+}

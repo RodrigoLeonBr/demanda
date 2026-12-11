@@ -16,7 +16,15 @@ if (!is_dir($pastaSessoes)) {
 session_save_path($pastaSessoes);
 ini_set('session.gc_maxlifetime', (string) Http\Sessao::LEMBRAR_SEG);
 session_set_cookie_params(Http\Sessao::parametrosCookie($https));
-session_start();
+// Endpoints de máquina (Bearer/HMAC) não usam sessão: sem arquivo de sessão nem Set-Cookie. Mesmo cálculo de caminho de Requisicao::doAmbiente.
+$caminho = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+if (BASE !== '' && str_starts_with($caminho, BASE)) {
+    $caminho = substr($caminho, strlen(BASE));
+}
+$caminho = rtrim($caminho, '/') ?: '/';
+if (!in_array($caminho, ['/mcp', '/oauth/token'], true) && !str_starts_with($caminho, '/api/v1/')) {
+    session_start();
+}
 
 try {
     $resposta = (new Roteador(require RAIZ . '/app/rotas.php'))->despachar(Requisicao::doAmbiente());

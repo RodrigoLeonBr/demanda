@@ -26,25 +26,40 @@ final class Mcp
             ]);
         }
 
+        // ponytail: o transporte MCP pede validar Origin contra DNS rebinding; aqui não importa,
+        // porque a autenticação é token Bearer, não cookie, e o navegador da vítima não o tem.
         $msg = json_decode($bruto, true);
-        if (!is_array($msg) || ($msg['jsonrpc'] ?? '') !== '2.0' || !is_string($msg['method'] ?? null)) {
-            return self::resposta(400, self::erro(null, -32700, 'JSON-RPC inválido.'));
-        }
-        $id = $msg['id'] ?? null;
-        $metodo = $msg['method'];
+        $erroJson = json_last_error() !== JSON_ERROR_NONE;
+        $id = is_array($msg) && (is_int($msg['id'] ?? null) || is_string($msg['id'] ?? null)) ? $msg['id'] : null;
+        $metodo = is_array($msg) && is_string($msg['method'] ?? null) ? $msg['method'] : '(invalido)';
         $versao = (string) ($servidor['HTTP_MCP_PROTOCOL_VERSION'] ?? '');
-
-        if ($versao !== '' && $metodo !== 'initialize' && !in_array($versao, self::VERSOES, true)) {
-            return self::resposta(400, self::erro($id, -32602, 'Versão do protocolo não suportada.', ['supported' => self::VERSOES]));
-        }
+        $versaoLog = in_array($versao, self::VERSOES, true) ? $versao : null;
 
         if (self::excedeuLimite($ctx['token_id'])) {
             return self::resposta(429, self::erro($id, -32000, 'Muitas chamadas; aguarde um minuto.'));
         }
 
-        $ferramenta = $metodo === 'tools/call' ? (string) ($msg['params']['name'] ?? '') : null;
-        $r = self::despachar($metodo, $id, $msg['params'] ?? [], $ctx, $ip);
-        self::log($ctx, $metodo, $ferramenta, $r, $versao !== '' ? $versao : null, $ip);
+        $params = is_array($msg) ? ($msg['params'] ?? []) : [];
+        $falha = match (true) {
+            $erroJson => self::resposta(400, self::erro(null, -32700, 'JSON inválido.')),
+            !is_array($msg) || array_is_list($msg) || ($msg['jsonrpc'] ?? '') !== '2.0' || $metodo === '(invalido)'
+                || (array_key_exists('id', $msg) && $id === null)
+                => self::resposta(400, self::erro($id, -32600, 'Requisição JSON-RPC inválida.')),
+            !is_array($params) => self::resposta(400, self::erro($id, -32602, 'params deve ser objeto.')),
+            $versao !== '' && $metodo !== 'initialize' && $versaoLog === null
+                => self::resposta(400, self::erro($id, -32602, 'Versão do protocolo não suportada.', ['supported' => self::VERSOES])),
+            default => null,
+        };
+        if ($falha !== null) {
+            // Requisição inválida também conta no limite por minuto.
+            self::log($ctx, $metodo, null, $falha, $versaoLog, $ip);
+
+            return $falha;
+        }
+
+        $ferramenta = $metodo === 'tools/call' ? (string) ($params['name'] ?? '') : null;
+        $r = self::despachar($metodo, $id, $params, $ctx, $ip);
+        self::log($ctx, $metodo, $ferramenta, $r, $versaoLog, $ip);
 
         return $r;
     }
@@ -52,7 +67,7 @@ final class Mcp
     private static function despachar(string $metodo, mixed $id, array $params, array $ctx, string $ip): array
     {
         if ($id === null) {
-            // Sem id = notificação (JSON-RPC). ponytail: id explícito null também cai aqui; nenhum cliente MCP manda isso.
+            // Sem id = notificação (JSON-RPC). id explícito null já foi recusado em atender().
             return str_starts_with($metodo, 'notifications/')
                 ? self::resposta(202, null)
                 : self::resposta(400, self::erro(null, -32600, 'Requisição sem id.'));
@@ -141,6 +156,8 @@ final class Mcp
         ];
     }
 
+    // ponytail: confere e depois grava, não é atômico; uma rajada pode passar de 60 por mais ou menos
+    // a concorrência. Basta para 3–5 usuários; se importar, linha contadora com UPDATE.
     private static function excedeuLimite(int $tokenId): bool
     {
         $st = db()->prepare('SELECT COUNT(*) FROM mcp_log WHERE token_id = ? AND criado_em > DATE_SUB(NOW(), INTERVAL 1 MINUTE)');
