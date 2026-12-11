@@ -5,6 +5,22 @@ namespace Services;
 
 final class Subtarefas
 {
+    /**
+     * Subtarefas da demanda, com nome do responsável. Quem chama já conferiu a visibilidade da demanda.
+     * @return list<array<string,mixed>>
+     */
+    public static function daDemanda(int $demandaId): array
+    {
+        $st = db()->prepare(
+            'SELECT s.*, u.nome AS responsavel_nome
+             FROM subtarefa s LEFT JOIN usuario u ON u.id = s.responsavel_id
+             WHERE s.demanda_id = ? ORDER BY s.ordem, s.id'
+        );
+        $st->execute([$demandaId]);
+
+        return $st->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
     public static function adicionar(int $demandaId, array $entrada, array $usuario, string $ip): int
     {
         $demanda = Demandas::porId($demandaId, $usuario, $ip);

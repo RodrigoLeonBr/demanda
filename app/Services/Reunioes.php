@@ -359,6 +359,16 @@ final class Reunioes
     }
 
     /** @return list<array{id:int,titulo:string,data_hora:string,status:string}> */
+    /** Reunião completa se visível para o usuário. */
+    public static function porId(int $reuniaoId, array $usuario): ?array
+    {
+        $st = db()->prepare('SELECT id, titulo, data_hora, local, pauta, status, bloco_id, calendario_destino FROM reuniao WHERE id = ?');
+        $st->execute([$reuniaoId]);
+        $linha = $st->fetch(\PDO::FETCH_ASSOC);
+
+        return ($linha === false || !self::visivel($linha, $usuario)) ? null : $linha;
+    }
+
     public static function listar(array $usuario): array
     {
         $st = db()->query(
