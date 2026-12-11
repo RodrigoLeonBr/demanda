@@ -104,6 +104,12 @@ final class Mcp
         if ($faltando !== []) {
             return self::resposta(200, self::ok($id, self::resultado(['erro' => 'Faltam argumentos: ' . implode(', ', $faltando) . '.'], true)));
         }
+        // Só passa ao Service o que o schema declara (ex.: privada em atualizar_demanda não entra).
+        $props = $def['schema']['properties'] ?? [];
+        $sobrando = array_diff(array_keys($args), array_keys(is_array($props) ? $props : []));
+        if ($sobrando !== []) {
+            return self::resposta(200, self::ok($id, self::resultado(['erro' => 'Argumentos desconhecidos: ' . implode(', ', $sobrando) . '.'], true)));
+        }
 
         Auditoria::$origem = $def['escopo'] === 'escrever' ? 'mcp' : null;
         try {

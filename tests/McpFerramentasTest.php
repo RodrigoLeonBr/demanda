@@ -178,3 +178,73 @@ function test_mcp_marcar_e_remarcar_reuniao(): void
     $st->execute([$rid]);
     igual(['data_hora' => '2027-01-11 09:30:00', 'local' => 'Sala 2'], $st->fetch(PDO::FETCH_ASSOC), 'remarcar mantém o local');
 }
+
+function test_mcp_argumento_fora_do_schema_is_error(): void
+{
+    $c = mcpCenario();
+    $r = mcpTool($c['token'], 'atualizar_demanda', ['id' => $c['dMeu'], 'privada' => 1]);
+    igual(true, $r['isError']);
+    contem('Argumentos desconhecidos: privada', $r['content'][0]['text']);
+    $st = db()->prepare('SELECT privada FROM demanda WHERE id = ?');
+    $st->execute([$c['dMeu']]);
+    igual(0, (int) $st->fetchColumn());
+}
+
+function test_mcp_concluir_subtarefa_alheia_ja_concluida_nao_encontrada(): void
+{
+    $c = mcpCenario();
+    db()->prepare("INSERT INTO subtarefa (demanda_id, descricao, status, ordem) VALUES (?, 'x', 'concluida', 1)")->execute([$c['dAlheio']]);
+    $sub = (int) db()->lastInsertId();
+    $r = mcpTool($c['token'], 'concluir_subtarefa', ['id' => $sub]);
+    igual(true, $r['isError']);
+    contem('não encontrada', $r['content'][0]['text']);
+}
+
+function test_mcp_criar_subtarefa_alheia_nao_encontrada(): void
+{
+    $c = mcpCenario();
+    $r = mcpTool($c['token'], 'criar_subtarefa', ['demanda_id' => $c['dAlheio'], 'descricao' => 'X']);
+    igual(true, $r['isError']);
+    contem('Demanda não encontrada', $r['content'][0]['text']);
+}
+
+function test_mcp_marcar_reuniao_servidor_exige_bloco(): void
+{
+    $c = mcpCenario();
+    $r = mcpTool($c['token'], 'marcar_reuniao', ['titulo' => 'Sem bloco', 'data_hora' => '2027-01-10T14:00']);
+    igual(true, $r['isError']);
+    contem('Informe o bloco da reunião', $r['content'][0]['text']);
+}
+
+function test_mcp_reuniao_grava_movimentacao_mcp(): void
+{
+    $c = mcpCenario();
+    $rid = (int) mcpTool($c['token'], 'marcar_reuniao', ['titulo' => 'Audit', 'data_hora' => '2027-01-10T14:00', 'bloco_id' => $c['meu']])['structuredContent']['id'];
+    mcpTool($c['token'], 'remarcar_reuniao', ['id' => $rid, 'data_hora' => '2027-01-12T10:00']);
+    $st = db()->prepare("SELECT campo, valor_anterior, valor_novo, origem FROM movimentacao WHERE entidade = 'reuniao' AND entidade_id = ? ORDER BY id");
+    $st->execute([$rid]);
+    igual([
+        ['campo' => 'titulo', 'valor_anterior' => null, 'valor_novo' => 'Audit', 'origem' => 'mcp'],
+        ['campo' => 'data_hora', 'valor_anterior' => '2027-01-10 14:00:00', 'valor_novo' => '2027-01-12 10:00:00', 'origem' => 'mcp'],
+    ], $st->fetchAll(PDO::FETCH_ASSOC));
+}
+
+function test_mcp_escritas_fora_do_alcance_is_error(): void
+{
+    $c = mcpCenario();
+    $outro = criarUsuario('mcp-alc-' . bin2hex(random_bytes(3)) . '@test.com', 'servidor');
+    db()->prepare('INSERT INTO usuario_bloco (usuario_id, bloco_id) VALUES (?,?)')->execute([$outro, $c['meu']]);
+
+    igual(true, mcpTool($c['token'], 'delegar', ['demanda_id' => $c['dAlheio'], 'para_usuario_id' => $outro, 'prazo_retorno' => '2027-01-15'])['isError'], 'delegar alheia');
+    igual(true, mcpTool($c['token'], 'criar_demanda', ['titulo' => 'X', 'canal_origem' => 'email', 'prazo_status' => 'sem_prazo', 'bloco_id' => $c['alheio']])['isError'], 'criar em bloco alheio');
+
+    db()->prepare("INSERT INTO reuniao (titulo, data_hora, bloco_id, status, calendario_destino, criado_por) VALUES ('Alheia', '2027-01-10 10:00:00', ?, 'agendada', 'nenhum', ?)")
+        ->execute([$c['alheio'], $outro]);
+    $rid = (int) db()->lastInsertId();
+    igual(true, mcpTool($c['token'], 'remarcar_reuniao', ['id' => $rid, 'data_hora' => '2027-01-11T10:00'])['isError'], 'remarcar alheia');
+
+    db()->prepare("INSERT INTO delegacao (demanda_id, de_usuario_id, para_usuario_id, prazo_retorno, status_cobranca, proxima_cobranca_em) VALUES (?,?,?,'2027-01-15','pendente','2027-01-15')")
+        ->execute([$c['dMeu'], $outro, $c['uid']]);
+    $del = (int) db()->lastInsertId();
+    igual(true, mcpTool($c['token'], 'cobrar_delegacao', ['id' => $del, 'nova_data' => '2027-01-20', 'canal' => 'email'])['isError'], 'cobrar sem ser quem delegou');
+}

@@ -192,6 +192,9 @@ return [
         ], ['demanda_id', 'descricao']),
         'executar' => static function (array $a, array $u, string $ip): array {
             $demandaId = (int) $a['demanda_id'];
+            if (Services\Demandas::porId($demandaId, $u, $ip) === null) {
+                throw new InvalidArgumentException('Demanda não encontrada.');
+            }
             unset($a['demanda_id']);
 
             return ['id' => Services\Subtarefas::adicionar($demandaId, $a, $u, $ip)];
@@ -238,7 +241,7 @@ return [
         },
     ],
     'marcar_reuniao' => [
-        'descricao' => 'Agenda reunião. data_hora em aaaa-mm-ddTHH:MM.',
+        'descricao' => 'Agenda reunião. data_hora em aaaa-mm-ddTHH:MM. bloco_id é obrigatório para quem não é Diretor (use listar_blocos).',
         'escopo' => 'escrever', 'anotacoes' => $escrita,
         'schema' => $objeto([
             'titulo' => ['type' => 'string'],
@@ -248,7 +251,14 @@ return [
             'bloco_id' => ['type' => 'integer'],
             'calendario_destino' => ['type' => 'string', 'enum' => ['compartilhado', 'pessoal', 'ambos', 'nenhum']],
         ], ['titulo', 'data_hora']),
-        'executar' => static fn (array $a, array $u, string $ip): array => ['id' => Services\Reunioes::criar($a, $u, $ip)],
+        'executar' => static function (array $a, array $u, string $ip): array {
+            // Sem bloco, só o Diretor enxerga a reunião depois.
+            if (($u['papel'] ?? '') !== 'diretor' && in_array($a['bloco_id'] ?? null, [null, '', 0], true)) {
+                throw new InvalidArgumentException('Informe o bloco da reunião.');
+            }
+
+            return ['id' => Services\Reunioes::criar($a, $u, $ip)];
+        },
     ],
     'remarcar_reuniao' => [
         'descricao' => 'Muda data/hora, local, pauta ou título de reunião agendada. Campos omitidos ficam como estão.',
@@ -272,7 +282,7 @@ return [
                 'pauta' => $a['pauta'] ?? $atual['pauta'],
                 'calendario_destino' => $atual['calendario_destino'],
             ];
-            Services\Reunioes::atualizar((int) $a['id'], $entrada, $u);
+            Services\Reunioes::atualizar((int) $a['id'], $entrada, $u, $ip);
 
             return ['id' => (int) $a['id'], 'data_hora' => $entrada['data_hora']];
         },
