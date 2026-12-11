@@ -5,6 +5,22 @@ namespace Services;
 
 final class Subtarefas
 {
+    /**
+     * Subtarefas da demanda, com nome do responsável. Quem chama já conferiu a visibilidade da demanda.
+     * @return list<array<string,mixed>>
+     */
+    public static function daDemanda(int $demandaId): array
+    {
+        $st = db()->prepare(
+            'SELECT s.*, u.nome AS responsavel_nome
+             FROM subtarefa s LEFT JOIN usuario u ON u.id = s.responsavel_id
+             WHERE s.demanda_id = ? ORDER BY s.ordem, s.id'
+        );
+        $st->execute([$demandaId]);
+
+        return $st->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
     public static function adicionar(int $demandaId, array $entrada, array $usuario, string $ip): int
     {
         $demanda = Demandas::porId($demandaId, $usuario, $ip);
@@ -58,17 +74,11 @@ final class Subtarefas
         $st = db()->prepare('SELECT * FROM subtarefa WHERE id = ?');
         $st->execute([$id]);
         $sub = $st->fetch(\PDO::FETCH_ASSOC);
-        if ($sub === false) {
-            throw new \InvalidArgumentException('Subtarefa não encontrada.');
-        }
+        self::exigirAlcance($sub, $usuario, $ip);
         if ((string) $sub['status'] === 'concluida') {
             return;
         }
         $demandaId = (int) $sub['demanda_id'];
-        $demanda = Demandas::porId($demandaId, $usuario, $ip);
-        if ($demanda === null || !Acesso::podeEditar($usuario, (int) $demanda['bloco_id'])) {
-            throw new \InvalidArgumentException('Sem permissão.');
-        }
         $usuarioId = (int) $usuario['id'];
         db()->prepare('UPDATE subtarefa SET status = ?, concluida_em = NOW() WHERE id = ?')
             ->execute(['concluida', $id]);
@@ -82,21 +92,24 @@ final class Subtarefas
         $st = db()->prepare('SELECT * FROM subtarefa WHERE id = ?');
         $st->execute([$id]);
         $sub = $st->fetch(\PDO::FETCH_ASSOC);
-        if ($sub === false) {
-            throw new \InvalidArgumentException('Subtarefa não encontrada.');
-        }
+        self::exigirAlcance($sub, $usuario, $ip);
         $statusAntes = (string) $sub['status'];
         if ($statusAntes === 'cancelada' || $statusAntes === 'concluida') {
             return;
         }
         $demandaId = (int) $sub['demanda_id'];
-        $demanda = Demandas::porId($demandaId, $usuario, $ip);
-        if ($demanda === null || !Acesso::podeEditar($usuario, (int) $demanda['bloco_id'])) {
-            throw new \InvalidArgumentException('Sem permissão.');
-        }
         db()->prepare("UPDATE subtarefa SET status = 'cancelada' WHERE id = ?")->execute([$id]);
         Auditoria::registrar('subtarefa', $id, 'status', $statusAntes, 'cancelada', (int) $usuario['id'], $ip);
         self::tocarDemanda($demandaId);
+    }
+
+    /** Fora do alcance responde como inexistente, antes de qualquer retorno antecipado. */
+    private static function exigirAlcance(array|false $sub, array $usuario, string $ip): void
+    {
+        $demanda = $sub === false ? null : Demandas::porId((int) $sub['demanda_id'], $usuario, $ip);
+        if ($demanda === null || !Acesso::podeEditar($usuario, (int) $demanda['bloco_id'])) {
+            throw new \InvalidArgumentException('Subtarefa não encontrada.');
+        }
     }
 
     private static function tocarDemanda(int $demandaId): void

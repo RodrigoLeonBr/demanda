@@ -63,7 +63,10 @@ final class Reunioes
             (int) $usuario['id'],
         ]);
 
-        return (int) db()->lastInsertId();
+        $id = (int) db()->lastInsertId();
+        Auditoria::registrar('reuniao', $id, 'titulo', null, $titulo, (int) $usuario['id'], $ip);
+
+        return $id;
     }
 
     public static function adicionarDecisao(int $reuniaoId, string $texto, array $usuario): int
@@ -182,7 +185,7 @@ final class Reunioes
         ];
     }
 
-    public static function atualizar(int $reuniaoId, array $entrada, array $usuario): void
+    public static function atualizar(int $reuniaoId, array $entrada, array $usuario, string $ip = ''): void
     {
         if (($usuario['papel'] ?? '') === 'consulta') {
             throw new \RuntimeException('Sem permissão para editar reunião.');
@@ -219,6 +222,9 @@ final class Reunioes
         db()->prepare(
             'UPDATE reuniao SET titulo = ?, data_hora = ?, local = ?, pauta = ?, calendario_destino = ?, atualizado_em = NOW() WHERE id = ?'
         )->execute([$titulo, $dataHora, $local, $pauta, $calendario, $reuniaoId]);
+        if ($dataHora !== (string) $reuniao['data_hora']) {
+            Auditoria::registrar('reuniao', $reuniaoId, 'data_hora', (string) $reuniao['data_hora'], $dataHora, (int) $usuario['id'], $ip);
+        }
     }
 
     public static function converter(int $itemId, array $entrada, array $usuario, string $ip): int
@@ -356,6 +362,16 @@ final class Reunioes
         }
 
         return $lista;
+    }
+
+    /** Reunião completa se visível para o usuário. */
+    public static function porId(int $reuniaoId, array $usuario): ?array
+    {
+        $st = db()->prepare('SELECT id, titulo, data_hora, local, pauta, status, bloco_id, calendario_destino FROM reuniao WHERE id = ?');
+        $st->execute([$reuniaoId]);
+        $linha = $st->fetch(\PDO::FETCH_ASSOC);
+
+        return ($linha === false || !self::visivel($linha, $usuario)) ? null : $linha;
     }
 
     /** @return list<array{id:int,titulo:string,data_hora:string,status:string}> */
@@ -512,7 +528,7 @@ final class Reunioes
     /** @return ?array<string,mixed> */
     private static function reuniaoPorId(int $reuniaoId): ?array
     {
-        $st = db()->prepare('SELECT id, bloco_id, status FROM reuniao WHERE id = ?');
+        $st = db()->prepare('SELECT id, bloco_id, status, data_hora FROM reuniao WHERE id = ?');
         $st->execute([$reuniaoId]);
         $linha = $st->fetch(\PDO::FETCH_ASSOC);
 

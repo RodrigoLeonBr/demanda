@@ -253,7 +253,7 @@ $aberta = $subStatus !== 'concluida';
 <?php foreach ($timeline as $evt): ?>
 <li>
 <span class="timeline-campo"><?= e((string) $evt['campo_rotulo']) ?>: <?= e((string) $evt['antes']) ?> → <?= e((string) $evt['depois']) ?></span>
-<span class="timeline-quando"><?= e((string) $evt['quando']) ?> · <?= e((string) ($evt['usuario_nome'] ?? '—')) ?></span>
+<span class="timeline-quando"><?= e((string) $evt['quando']) ?> · <?= e((string) ($evt['usuario_nome'] ?? '—')) ?><?= ($evt['origem'] ?? null) === 'mcp' ? ' · via Claude' : '' ?></span>
 </li>
 <?php endforeach ?>
 </ul>

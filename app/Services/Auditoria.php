@@ -5,6 +5,9 @@ namespace Services;
 
 final class Auditoria
 {
+    /** 'mcp' enquanto a ponte executa uma ferramenta; null = tela. Services\Mcp liga e desliga. */
+    public static ?string $origem = null;
+
     public static function registrar(
         string $entidade,
         int $entidadeId,
@@ -15,7 +18,7 @@ final class Auditoria
         ?string $ip,
     ): void {
         db()->prepare(
-            'INSERT INTO movimentacao (entidade, entidade_id, campo, valor_anterior, valor_novo, usuario_id, ip) VALUES (?,?,?,?,?,?,?)'
+            'INSERT INTO movimentacao (entidade, entidade_id, campo, valor_anterior, valor_novo, usuario_id, ip, origem) VALUES (?,?,?,?,?,?,?,?)'
         )->execute([
             $entidade,
             $entidadeId,
@@ -24,6 +27,7 @@ final class Auditoria
             $depois,
             $usuarioId,
             $ip !== '' ? $ip : null,
+            self::$origem,
         ]);
     }
 

@@ -118,7 +118,7 @@ final class Reunioes
         }
 
         try {
-            ReunioesService::atualizar($id, $req->corpo, $usuario);
+            ReunioesService::atualizar($id, $req->corpo, $usuario, (string) ($req->servidor['REMOTE_ADDR'] ?? ''));
         } catch (\InvalidArgumentException $e) {
             return Resposta::redirecionar('/reunioes/' . $id . '/editar?erro=' . rawurlencode($e->getMessage()));
         } catch (\RuntimeException $e) {

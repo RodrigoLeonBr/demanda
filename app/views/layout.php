@@ -58,6 +58,7 @@ if ($usuario !== null) {
 <?php if ($usuario !== null): ?>
 <header class="topo">
   <a class="topo-marca" href="<?= BASE ?>/">SCDA</a>
+  <a class="topo-link" href="<?= BASE ?>/conexoes"<?= $ativo === 'conexoes' ? ' aria-current="page"' : '' ?>>Conexões</a>
   <?php if ($diretor): ?>
     <a class="topo-link" href="<?= BASE ?>/admin"<?= $ativo === 'admin' ? ' aria-current="page"' : '' ?>>Administração</a>
   <?php endif ?>
@@ -87,6 +88,7 @@ if ($usuario !== null) {
     </ul>
     <?php if ($usuario !== null): ?>
     <div class="nav-rodape">
+      <a class="nav-extra" href="<?= BASE ?>/conexoes" title="Conexões"<?= $ativo === 'conexoes' ? ' aria-current="page"' : '' ?>><?= $icone('blocos') ?><span class="nav-rotulo">Conexões</span></a>
       <?php if ($diretor): ?>
         <a class="nav-extra" href="<?= BASE ?>/admin" title="Administração"<?= $ativo === 'admin' ? ' aria-current="page"' : '' ?>><?= $icone('admin') ?><span class="nav-rotulo">Administração</span></a>
       <?php endif ?>

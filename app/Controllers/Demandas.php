@@ -272,7 +272,7 @@ final class Demandas
         $podeEditar = Acesso::podeEditar($usuario, (int) $demanda['bloco_id']);
         $csrf = $req->sessao !== null ? Csrf::emitir($req->sessao) : '';
         $destinos = StatusDemanda::destinos((string) $demanda['status']);
-        $subtarefas = $this->subtarefasDaDemanda($id);
+        $subtarefas = SubtarefasService::daDemanda($id);
         $resumoSub = $this->resumoSubtarefas($subtarefas);
         $timeline = $this->linhaDoTempo($id);
         $pessoas = PessoasService::listar(null);
@@ -557,19 +557,6 @@ final class Demandas
             'prioridade' => $corpo['prioridade'] ?? '',
             'confirmar_duplicidade' => (int) ($corpo['confirmar_duplicidade'] ?? 0),
         ];
-    }
-
-    /** @return list<array<string,mixed>> */
-    private function subtarefasDaDemanda(int $demandaId): array
-    {
-        $st = db()->prepare(
-            'SELECT s.*, u.nome AS responsavel_nome
-             FROM subtarefa s LEFT JOIN usuario u ON u.id = s.responsavel_id
-             WHERE s.demanda_id = ? ORDER BY s.ordem, s.id'
-        );
-        $st->execute([$demandaId]);
-
-        return $st->fetchAll(\PDO::FETCH_ASSOC);
     }
 
     /**
