@@ -201,6 +201,8 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
   background: transparent; color: var(--texto-sec); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
 .topo-link:hover { color: var(--acao-texto); }
 .topo-link[aria-current="page"] { color: var(--acao-texto); }
+/* Diretor a 360 px: Conexões + Administração + tema + Sair só cabem com menos respiro lateral. */
+@media (max-width: 400px) { .topo-link { padding: 0 6px; } }
 @media (min-width: 1024px) { .topo { display: none; } }
 
 /* Captura: tela cheia no celular, Registrar sempre à vista */

@@ -58,6 +58,7 @@ if ($usuario !== null) {
 <?php if ($usuario !== null): ?>
 <header class="topo">
   <a class="topo-marca" href="<?= BASE ?>/">SCDA</a>
+  <a class="topo-link" href="<?= BASE ?>/conexoes"<?= $ativo === 'conexoes' ? ' aria-current="page"' : '' ?>>Conexões</a>
   <?php if ($diretor): ?>
     <a class="topo-link" href="<?= BASE ?>/admin"<?= $ativo === 'admin' ? ' aria-current="page"' : '' ?>>Administração</a>
   <?php endif ?>
