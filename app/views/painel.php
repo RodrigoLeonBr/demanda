@@ -2,6 +2,7 @@
 /** @var array<string,mixed> $painel @var list<array{id:int,titulo:string,hora:string}> $reunioes_hoje */
 $c = $painel['contadores'];
 $reunioes_hoje = $reunioes_hoje ?? [];
+$subtarefasProximas = $painel['subtarefas_proximas'] ?? [];
 ?>
 <p class="painel-data"><?= e($painel['data_rotulo']) ?></p>
 <h1>Hoje</h1>
@@ -74,7 +75,6 @@ $reunioes_hoje = $reunioes_hoje ?? [];
 <section class="painel-secao" aria-labelledby="t-proximos">
 <div class="painel-cabeca"><h2 id="t-proximos">Próximos 7 dias</h2><span class="texto-sec">além das prioridades</span></div>
 <?php
-$subtarefasProximas = $painel['subtarefas_proximas'] ?? [];
 $demais = $painel['demais'] ?? [];
 $mostrarLista = $painel['proximos'] !== [] || $subtarefasProximas !== [] || $demais !== [];
 $statusAbrev = ['entrada' => 'Entr.', 'triagem' => 'Tri.', 'em_revisao' => 'Rev.', 'aguardando_terceiros' => 'Ag.'];
