@@ -3,6 +3,8 @@ AddType font/woff2 .woff2
 AddType application/manifest+json .webmanifest
 
 RewriteEngine On
+# Bearer do /mcp: Apache/CGI não repassa Authorization ao PHP por padrão.
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^ index.php [QSA,L]
 
